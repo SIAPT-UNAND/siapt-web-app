@@ -1,3 +1,5 @@
+import './Sidebar.css';
+
 export default function Sidebar({
   role,
   activeMenu,
@@ -93,12 +95,53 @@ export default function Sidebar({
         return [
           {
             id: 'dashboard-analitik',
-            label: 'Dashboard Analitik',
+            label: 'Ringkasan',
             icon: (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="18" y1="20" x2="18" y2="10"></line>
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            ),
+          },
+          {
+            id: 'dashboard-koleksi',
+            label: 'Koleksi & Inventaris',
+            icon: (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+            ),
+          },
+          {
+            id: 'dashboard-sirkulasi',
+            label: 'Sirkulasi',
+            icon: (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+            ),
+          },
+          {
+            id: 'dashboard-denda',
+            label: 'Denda & Pembayaran',
+            icon: (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                <line x1="1" y1="10" x2="23" y2="10"></line>
+              </svg>
+            ),
+          },
+          {
+            id: 'dashboard-layanan',
+            label: 'Layanan & Chatbot',
+            icon: (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
             ),
           },
@@ -129,6 +172,15 @@ export default function Sidebar({
             ),
           },
           {
+            id: 'kelola-hak-akses',
+            label: 'Hak Akses',
+            icon: (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            ),
+          },
+          {
             id: 'kelola-konfigurasi',
             label: 'Kelola Konfigurasi Sistem',
             icon: (
@@ -152,7 +204,7 @@ export default function Sidebar({
       {/* Backdrop for mobile drawer */}
       {isOpen && <div className="sidebar-backdrop" onClick={onClose}></div>}
 
-      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`}>
+      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`} aria-label="Navigasi utama">
         <div className="sidebar-header">
           <span className="sidebar-role-tag">Portal {role}</span>
           <button className="sidebar-close-btn" onClick={onClose} aria-label="Tutup Menu">
@@ -160,7 +212,7 @@ export default function Sidebar({
           </button>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label={`Menu ${role}`}>
           <ul className="nav-list">
             {menuItems.map((item) => {
               const isActive = activeMenu === item.id;
@@ -168,15 +220,15 @@ export default function Sidebar({
                 <li key={item.id} className="nav-item">
                   <button
                     className={`nav-button ${isActive ? 'active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => {
                       onSelectMenu(item.id);
                       if (onClose) onClose();
                     }}
                     type="button"
                   >
-                    <span className="nav-icon">{item.icon}</span>
+                    <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                     <span className="nav-label">{item.label}</span>
-                    {isActive && <span className="active-indicator"></span>}
                   </button>
                 </li>
               );

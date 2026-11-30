@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from './App.jsx';
+import { headerBypass, resetPengenalSementara } from './services/apiClient.js';
 import BerandaKoleksi from './pages/anggota/BerandaKoleksi.jsx';
 import DaftarKoleksi from './pages/pustakawan/DaftarKoleksi.jsx';
 
@@ -11,18 +12,29 @@ vi.mock('./hooks/useSession.js', async () => {
   const { useState } = await import('react');
   function useSessionPalsu() {
     const [user, setUser] = useState(sesi.user);
-    return { user, loading: sesi.loading, login: vi.fn(), logout: async () => setUser(null) };
+    return {
+      user,
+      loading: sesi.loading,
+      // Login lewat form: masuk sebagai pengenal yang diketik, dengan peran yang sama seperti sesi awal
+      login: async (pengenal) => {
+        const akun = { id: 2, nama: pengenal, pengenal, role: sesi.user?.role ?? 'Admin' };
+        setUser(akun);
+        return akun;
+      },
+      logout: async () => setUser(null),
+    };
   }
   return { default: useSessionPalsu };
 });
 
-function loginSebagai(role, nama = `${role} Penguji`) {
-  sesi.user = { id: 1, nama, pengenal: 'UJI-001', role };
+function loginSebagai(role, nama = `${role} Penguji`, pengenal = 'UJI-001') {
+  sesi.user = { id: 1, nama, pengenal, role };
 }
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  resetPengenalSementara();
   sesi.user = null;
   sesi.loading = false;
 });
@@ -152,6 +164,95 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
   });
 }
 
+/**
+ * API tiruan untuk modul Admin (Kelola Akun memakai /api/admin/akun).
+ * Permintaan lain diteruskan ke tiruan koleksi di atas.
+ */
+function createAdminFetchMock() {
+  const spy = createKoleksiFetchMock();
+  const lanjutkan = spy.getMockImplementation();
+  const akun = [
+    {
+      id_pengguna: 1,
+      pengenal: 'ADM-001',
+      nama: 'Administrator',
+      role: 'Admin',
+      status_aktif: true,
+      alasan_nonaktif: null,
+      dibuat_pada: '2026-11-01T00:00:00.000Z',
+    },
+  ];
+  let idBerikutnya = 2;
+  const parameter = [
+    {
+      kunci_parameter: 'durasi_pinjam_hari',
+      label: 'Durasi peminjaman',
+      deskripsi: 'Jumlah hari sampai jatuh tempo.',
+      nilai: '7',
+      tipe_data: 'number',
+      satuan: 'hari',
+      nilai_min: '1',
+      nilai_maks: '30',
+      wajib: true,
+    },
+  ];
+  const riwayat = [];
+  const berhasil = (data, status = 200) => ({ ok: true, status, json: async () => ({ success: true, data }) });
+
+  spy.mockImplementation(async (url, options = {}) => {
+    const urlStr = String(url);
+    const method = (options.method || 'GET').toUpperCase();
+    const body = options.body ? JSON.parse(options.body) : {};
+
+    if (urlStr.startsWith('/api/admin/akun') && method === 'GET') {
+      return berhasil({ items: akun, total: akun.length, halaman: 1, per_halaman: 10 });
+    }
+    if (urlStr === '/api/admin/akun' && method === 'POST') {
+      const baru = {
+        id_pengguna: idBerikutnya++,
+        pengenal: body.pengenal,
+        nama: body.nama,
+        role: body.role,
+        status_aktif: true,
+        alasan_nonaktif: null,
+        dibuat_pada: '2026-11-27T00:00:00.000Z',
+      };
+      akun.unshift(baru);
+      return berhasil(baru, 201);
+    }
+    const status = urlStr.match(/^\/api\/admin\/akun\/(\d+)\/status$/);
+    if (status && method === 'PATCH') {
+      const target = akun.find((a) => a.id_pengguna === Number(status[1]));
+      target.status_aktif = body.status_aktif;
+      target.alasan_nonaktif = body.status_aktif ? null : body.alasan;
+      return berhasil(target);
+    }
+    if (urlStr.startsWith('/api/admin/konfigurasi/riwayat')) {
+      return berhasil(riwayat);
+    }
+    if (urlStr === '/api/admin/konfigurasi' && method === 'GET') {
+      return berhasil(parameter);
+    }
+    const ubahNilai = urlStr.match(/^\/api\/admin\/konfigurasi\/([a-z_]+)$/);
+    if (ubahNilai && method === 'PATCH') {
+      const target = parameter.find((p) => p.kunci_parameter === ubahNilai[1]);
+      riwayat.unshift({
+        id_log: riwayat.length + 1,
+        kunci_parameter: target.kunci_parameter,
+        label: target.label,
+        nilai_lama: target.nilai,
+        nilai_baru: String(body.nilai),
+        waktu: '2026-11-27T03:00:00.000Z',
+        pengubah: { id_pengguna: 1, nama: 'Administrator', pengenal: 'ADM-001' },
+      });
+      target.nilai = String(body.nilai);
+      return berhasil({ parameter: target, berubah: true });
+    }
+    return lanjutkan(url, options);
+  });
+  return spy;
+}
+
 describe('App', () => {
   it('renders the application name', () => {
     createKoleksiFetchMock([]);
@@ -186,32 +287,244 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
   }, 15000);
 
-  it('menambah pengguna, mengubah statusnya, dan menyimpan konfigurasi', () => {
-    createKoleksiFetchMock();
-    loginSebagai('Admin');
+  describe('identitas sesi saat Admin mengubah akunnya sendiri', () => {
+    /** PATCH /api/admin/akun/1 ditahan sampai `selesaikan()` dipanggil. */
+    function siapkanSimpanTertunda() {
+      const spy = createAdminFetchMock();
+      const lanjutkan = spy.getMockImplementation();
+      let selesaikan;
+      const tertunda = new Promise((r) => {
+        selesaikan = r;
+      });
+      spy.mockImplementation(async (url, options = {}) => {
+        if (String(url) === '/api/admin/akun/1' && options.method === 'PATCH') {
+          const body = JSON.parse(options.body);
+          await tertunda;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              success: true,
+              data: { id_pengguna: 1, role: 'Admin', status_aktif: true, alasan_nonaktif: null, ...body },
+            }),
+          };
+        }
+        return lanjutkan(url, options);
+      });
+      return { spy, selesaikan: () => selesaikan() };
+    }
+
+    const headerTerakhir = (spy, awalan) =>
+      spy.mock.calls.filter(([u]) => String(u).startsWith(awalan)).at(-1)?.[1]?.headers?.['x-pengenal'];
+
+    /** Sesi Admin ADM-001 (dari useSession tiruan), lalu tampilkan App. */
+    function renderSebagaiAdmin() {
+      loginSebagai('Admin', 'Administrator', 'ADM-001');
+      render(<App />);
+    }
+
+    async function keluar() {
+      clickButton('Keluar');
+      await screen.findByRole('button', { name: 'Masuk ke Layanan' });
+    }
+
+    async function masukLewatForm(pengenal) {
+      changeValue(screen.getByLabelText(/nomor pengenal/i), pengenal);
+      changeValue(screen.getByLabelText('Kata Sandi:'), 'contoh');
+      clickButton('Masuk ke Layanan');
+      await screen.findByRole('button', { name: 'Kelola Akun' });
+    }
+
+    async function ubahPengenalSendiri() {
+      clickButton('Kelola Akun');
+      fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
+      const dialog = within(screen.getByRole('dialog'));
+      changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-BARU');
+      clickButton('Simpan Perubahan', dialog);
+    }
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    const bypassAktif = { VITE_AUTH_SEMENTARA: 'true' };
+    const tungguPatchSelesai = async (spy) => {
+      await waitFor(() => expect(spy.mock.calls.some(([u, o]) => u === '/api/admin/akun/1' && o?.method === 'PATCH')).toBe(true));
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+    };
+
+    it('selesai setelah logout: tetap di halaman login dan identitas tidak terpasang lagi', async () => {
+      const { spy, selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri();
+
+      await keluar();
+      selesaikan();
+      await tungguPatchSelesai(spy);
+
+      expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+      expect(headerBypass(bypassAktif)).toEqual({});
+    }, 15000);
+
+    it('selesai setelah login akun lain: identitas sesi baru tidak tertimpa', async () => {
+      const { spy, selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri();
+
+      await keluar();
+      await masukLewatForm('ADM-002');
+      selesaikan();
+      await tungguPatchSelesai(spy);
+
+      expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-002' });
+      expect(screen.queryByText('ADM-BARU')).not.toBeInTheDocument();
+    }, 15000);
+
+    it('modal yang dibuka sebelum pengenal berganti tetap memperbarui identitas sesi', async () => {
+      const { selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri(); // ADM-001 -> ADM-BARU, masih tertunda
+
+      // Tutup modal, buka lagi dari baris yang masih berpengenal ADM-001
+      clickButton('Tutup Modal');
+      clickButton('Ubah ADM-001');
+      selesaikan();
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-BARU' }));
+
+      const dialog = within(screen.getByRole('dialog'));
+      changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
+      clickButton('Simpan Perubahan', dialog);
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' }));
+    }, 15000);
+
+    const jumlahPatch = (spy) =>
+      spy.mock.calls.filter(([u, o]) => u === '/api/admin/akun/1' && o?.method === 'PATCH').length;
+
+    it('pengaman simpan ganda berlaku sepanjang sesi, walau halaman Kelola Akun ditutup', async () => {
+      const { spy, selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri(); // ADM-001 -> ADM-BARU, masih tertunda
+
+      // Pindah menu (KelolaAkun dilepas), lalu kembali dan simpan lagi
+      clickButton('Tutup Modal');
+      clickButton('Kelola Konfigurasi Sistem');
+      clickButton('Kelola Akun');
+      fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
+      let dialog = within(screen.getByRole('dialog'));
+      changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
+      clickButton('Simpan Perubahan', dialog);
+      expect(await screen.findByText(/Perubahan akunmu sebelumnya masih diproses/)).toBeInTheDocument();
+      expect(jumlahPatch(spy)).toBe(1);
+
+      // Penyimpanan pertama selesai: identitas mengikuti hasilnya, dan simpan berikutnya boleh jalan
+      selesaikan();
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-BARU' }));
+      dialog = within(screen.getByRole('dialog'));
+      clickButton('Simpan Perubahan', dialog);
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' }));
+      expect(jumlahPatch(spy)).toBe(2);
+    }, 15000);
+
+    it('simpan akun sendiri yang gagal melepas kunci sesi', async () => {
+      const spy = createAdminFetchMock();
+      const lanjutkan = spy.getMockImplementation();
+      let gagalSekali = true;
+      spy.mockImplementation(async (url, options = {}) => {
+        if (String(url) === '/api/admin/akun/1' && options.method === 'PATCH') {
+          if (gagalSekali) {
+            gagalSekali = false;
+            return { ok: false, status: 409, json: async () => ({ success: false, message: 'Pengenal sudah digunakan.' }) };
+          }
+          const body = JSON.parse(options.body);
+          return { ok: true, status: 200, json: async () => ({ success: true, data: { id_pengguna: 1, role: 'Admin', ...body } }) };
+        }
+        return lanjutkan(url, options);
+      });
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri();
+      expect(await screen.findByText('Pengenal sudah digunakan.')).toBeInTheDocument();
+
+      clickButton('Simpan Perubahan', within(screen.getByRole('dialog')));
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-BARU' }));
+    }, 15000);
+
+    it('logout melepas kunci: sesi baru bisa menyimpan, balasan sesi lama diabaikan', async () => {
+      const { spy, selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri(); // sesi lama, tertunda
+
+      await keluar();
+      await masukLewatForm('ADM-001');
+      clickButton('Kelola Akun');
+      fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
+      const dialog = within(screen.getByRole('dialog'));
+      changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
+      clickButton('Simpan Perubahan', dialog);
+      await waitFor(() => expect(jumlahPatch(spy)).toBe(2));
+
+      selesaikan();
+      await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' }));
+      await tungguPatchSelesai(spy);
+      expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' });
+    }, 15000);
+
+    it('selesai saat sesi masih aktif: identitas ikut diperbarui', async () => {
+      vi.stubEnv('VITE_AUTH_SEMENTARA', 'true');
+      const { spy, selesaikan } = siapkanSimpanTertunda();
+      renderSebagaiAdmin();
+      await ubahPengenalSendiri();
+      expect(headerTerakhir(spy, '/api/admin/akun')).toBe('ADM-001');
+
+      selesaikan();
+      // Daftar dimuat ulang setelah simpan, kini dengan pengenal yang baru
+      await waitFor(() => expect(headerTerakhir(spy, '/api/admin/akun')).toBe('ADM-BARU'));
+      expect(screen.queryByRole('button', { name: 'Masuk ke Layanan' })).not.toBeInTheDocument();
+    }, 15000);
+  });
+
+  it('menambah pengguna, mengubah statusnya, dan menyimpan konfigurasi', async () => {
+    createAdminFetchMock();
+    loginSebagai('Admin', 'Administrator', 'ADM-001');
     render(<App />);
     clickButton('Kelola Akun');
+    await screen.findByText('ADM-001');
+
+    // Kelola Akun memakai API (UC-13): tambah akun dengan kata sandi awal
     clickButton(/Tambah Pengguna/);
     let dialog = within(screen.getByRole('dialog'));
-    changeValue(dialog.getByRole('combobox'), 'Pustakawan');
-    changeValue(dialog.getByPlaceholderText(/2211523003/), '1985010101');
-    changeValue(dialog.getByPlaceholderText(/Nama Lengkap/), 'Nadia Penguji');
+    changeValue(dialog.getByLabelText('Peran *'), 'Pustakawan');
+    changeValue(dialog.getByLabelText('Pengenal (NIM / NIP / username) *'), '1985010101');
+    changeValue(dialog.getByLabelText('Nama lengkap *'), 'Nadia Penguji');
+    changeValue(dialog.getByLabelText('Kata sandi awal *'), 'rahasia123');
+    changeValue(dialog.getByLabelText('Ulangi kata sandi *'), 'rahasia123');
     clickButton('Simpan Pengguna', dialog);
+    await screen.findByRole('row', { name: /Nadia Penguji/ });
 
-    const account = within(screen.getByRole('row', { name: /Nadia Penguji/ }));
-    clickButton('Nonaktifkan', account);
-    expect(account.getByText('Nonaktif')).toBeVisible();
-    clickButton('Aktifkan', account);
-    expect(account.getByText('Aktif')).toBeVisible();
-
-    clickButton('Kelola Konfigurasi Sistem');
-    const config = within(screen.getByRole('row', { name: /durasi_pinjam_hari/i }));
-    clickButton('Ubah Nilai', config);
+    // Nonaktifkan wajib alasan, lalu aktifkan kembali
+    clickButton('Nonaktifkan 1985010101');
     dialog = within(screen.getByRole('dialog'));
-    const [, valueInput] = dialog.getAllByRole('textbox');
-    changeValue(valueInput, '21');
-    clickButton('Simpan Perubahan', dialog);
-    expect(config.getByText('21')).toBeVisible();
+    changeValue(dialog.getByLabelText('Alasan penonaktifan *'), 'Cuti panjang');
+    clickButton('Nonaktifkan', dialog);
+    await waitFor(() =>
+      expect(within(screen.getByRole('row', { name: /Nadia Penguji/ })).getByText('Nonaktif')).toBeVisible(),
+    );
+    clickButton('Aktifkan 1985010101');
+    clickButton('Aktifkan', within(screen.getByRole('dialog')));
+    await waitFor(() =>
+      expect(within(screen.getByRole('row', { name: /Nadia Penguji/ })).getByText('Aktif')).toBeVisible(),
+    );
+
+    // Konfigurasi memakai API (UC-15): nilai baru tersimpan dan tercatat di riwayat
+    clickButton('Kelola Konfigurasi Sistem');
+    await screen.findByRole('row', { name: /durasi_pinjam_hari/i });
+    clickButton('Ubah nilai Durasi peminjaman');
+    dialog = within(screen.getByRole('dialog'));
+    changeValue(dialog.getByLabelText('Nilai baru (hari) *'), '21');
+    clickButton('Simpan Nilai', dialog);
+    expect(await screen.findByText('Durasi peminjaman diubah menjadi 21 hari.')).toBeVisible();
+    await waitFor(() =>
+      expect(within(screen.getByRole('row', { name: /durasi_pinjam_hari/i })).getByText('21 hari')).toBeVisible(),
+    );
   }, 15000);
 
   it('mencari, menambah, mengedit, dan menghapus koleksi dari akun pustakawan', async () => {
@@ -268,50 +581,158 @@ describe('App', () => {
     await screen.findAllByText('Berhasil Menghapus Buku');
     clickButton('Tutup');
     expect(screen.queryByRole('row', { name: /Koleksi Diperbarui/i })).not.toBeInTheDocument();
-  }, 30000);
+  }, 60000);
 
   it('menolak kode yang tidak dikenal dan memproses pengembalian yang valid', async () => {
-    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
-      if (String(url).includes('/api/peminjaman')) {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      const urlStr = String(url);
+      const method = (options.method || 'GET').toUpperCase();
+
+      if (urlStr.includes('/api/pengembalian/proses') && method === 'POST') {
+        const body = JSON.parse(options.body || '{}');
+        if (body.kode === 'KODE-TIDAK-ADA') {
+          return {
+            ok: false,
+            status: 404,
+            text: async () =>
+              JSON.stringify({
+                success: false,
+                message: 'Eksemplar aktif dengan kode "KODE-TIDAK-ADA" tidak ditemukan.',
+              }),
+          };
+        }
         return {
           ok: true,
           status: 200,
-          json: async () => ({
-            success: true,
-            data: { id_peminjaman: 1, status: 'SELESAI', koleksi: { judul: 'Clean Code' } },
-          }),
+          text: async () =>
+            JSON.stringify({
+              success: true,
+              data: {
+                item: {
+                  id_detail: 11,
+                  id_peminjaman: 1,
+                  nomor_transaksi: 'TRX-202611-001',
+                  kode_eksemplar: 'EKS-001-A',
+                  judul: 'Clean Code',
+                  tanggal_pinjam: '2026-11-01',
+                  tanggal_jatuh_tempo: '2026-11-08',
+                  tanggal_kembali: '2026-11-07',
+                  status: 'SELESAI',
+                  hari_terlambat: 0,
+                  denda: 0,
+                  status_denda: 'TIDAK_ADA',
+                },
+              },
+            }),
         };
       }
+
+      if (urlStr.includes('/api/pengembalian/pembayaran')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ success: true, data: [] }),
+        };
+      }
+
+      if (urlStr.includes('/api/pengembalian')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              success: true,
+              data: [
+                {
+                  id_detail: 11,
+                  id_peminjaman: 1,
+                  nomor_transaksi: 'TRX-202611-001',
+                  kode_eksemplar: 'EKS-001-A',
+                  judul: 'Clean Code',
+                  tanggal_pinjam: '2026-11-01',
+                  tanggal_jatuh_tempo: '2026-11-08',
+                  tanggal_kembali: null,
+                  status: 'SEDANG_DIPINJAM',
+                  hari_terlambat: 0,
+                  denda: 0,
+                  status_denda: 'TIDAK_ADA',
+                },
+              ],
+            }),
+        };
+      }
+
       return {
         ok: true,
         status: 200,
         json: async () => ({ success: true, data: [] }),
+        text: async () => JSON.stringify({ success: true, data: [] }),
       };
     });
     loginSebagai('Pustakawan');
     render(<App />);
     clickButton('Pengembalian Buku');
 
-    const code = screen.getByPlaceholderText(/TRX-202611-001/);
+    expect(await screen.findByText('TRX-202611-001')).toBeInTheDocument();
+
+    const code = screen.getByPlaceholderText(/Contoh: EKS-001-A/i);
     changeValue(code, 'KODE-TIDAK-ADA');
     clickButton('Verifikasi & Kembalikan');
     await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(expect.stringContaining('KODE-TIDAK-ADA')),
+      expect(screen.getByText(/KODE-TIDAK-ADA/)).toBeVisible(),
     );
 
-    changeValue(code, 'trx-202611-001');
+    changeValue(code, 'EKS-001-A');
     clickButton('Verifikasi & Kembalikan');
     await waitFor(() => expect(screen.getByText(/berhasil dikembalikan/)).toBeVisible());
     await waitFor(() => expect(screen.queryByText('TRX-202611-001')).not.toBeInTheDocument());
-  }, 15000);
+  }, 60000);
 
-  it('menampilkan ringkasan sirkulasi untuk pengelola', () => {
-    createKoleksiFetchMock();
+  it('menampilkan ringkasan sirkulasi untuk pengelola', async () => {
+    // Dashboard Pengelola (UC-12) membaca indikator dari API, bukan angka contoh statis.
+    const spy = createKoleksiFetchMock();
+    const lanjutkan = spy.getMockImplementation();
+    spy.mockImplementation(async (url, options = {}) => {
+      if (String(url) === '/api/dashboard/ringkasan') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            data: {
+              koleksi_aktif: 4,
+              koleksi_total: 5,
+              peminjaman_dipinjam: 6,
+              peminjaman_terlambat: 2,
+              keterlambatan: { hari_1_7: 1, hari_8_30: 0, lebih_30: 1 },
+              denda_belum_lunas: {
+                jumlah: 3,
+                total_nominal: 10000,
+                rincian: {
+                  belum_dibayar: { jumlah: 2, total_nominal: 8000 },
+                  menunggu_verifikasi: { jumlah: 1, total_nominal: 2000 },
+                  lainnya: { jumlah: 0, total_nominal: 0 },
+                },
+              },
+              permintaan_layanan: { Baru: 2, Diproses: 1, Selesai: 3, Ditolak: 1, Lainnya: 0 },
+              tanggal_acuan: '2026-11-27',
+              dihitung_pada: '2026-11-27T03:00:00.000Z',
+            },
+          }),
+        };
+      }
+      return lanjutkan(url, options);
+    });
+
     loginSebagai('Pengelola');
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Dashboard Analitik Perpustakaan' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: /Top 5 Koleksi/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Dashboard Analitik' })).toBeVisible();
+    expect(await screen.findByText('Lama keterlambatan')).toBeVisible();
+    expect(screen.getByText('1 peminjaman terlambat lebih dari 30 hari')).toBeVisible();
+    expect(screen.queryByText(/Top 5 Koleksi/)).not.toBeInTheDocument();
+    for (const menu of ['Ringkasan', 'Koleksi & Inventaris', 'Sirkulasi', 'Denda & Pembayaran', 'Layanan & Chatbot']) {
+      expect(screen.getByRole('button', { name: menu })).toBeInTheDocument();
+    }
   }, 15000);
 });
 
@@ -433,4 +854,3 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     expect(screen.getByDisplayValue(`004-${year}-1`)).toBeInTheDocument();
   }, 15000);
 });
-

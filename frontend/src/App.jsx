@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 
 import Navbar from './components/Navbar.jsx';
@@ -11,12 +11,10 @@ import PengelolaPage from './pages/pengelola/index.jsx';
 import AdminPage from './pages/admin/index.jsx';
 import PermintaanLayanan from './pages/pustakawan/PermintaanLayanan.jsx';
 import useSession from './hooks/useSession.js';
-import { kembalikanPeminjaman } from './api/peminjaman.js';
+import { aturPengenalSementara } from './services/apiClient.js';
 
 import {
   initialLoans,
-  initialUsers,
-  initialConfigurations,
 } from './mockData.js';
 
 // Default menu per role
@@ -39,7 +37,28 @@ export default function App() {
   // Session dari backend (menggantikan login mock lama)
   const { user, loading, sessionError, retrySession, login, logout } = useSession();
   const [logoutError, setLogoutError] = useState('');
-  const currentUser = user;
+  // Perubahan nama/pengenal akun sendiri (Admin) yang belum tercermin di session backend
+  const [perubahanAkun, setPerubahanAkun] = useState(null);
+  const currentUser = user ? { ...user, ...perubahanAkun } : null;
+  // Nomor sesi login: naik setiap login/logout. Hasil simpan yang selesai setelah sesinya
+  // berganti tidak boleh mengubah identitas sesi yang baru.
+  const sesiAktifRef = useRef(0);
+  const [idSesi, setIdSesi] = useState(0);
+  // Penyimpanan akun sendiri yang sedang berjalan (milik seluruh sesi, bukan milik halaman),
+  // agar tetap tercatat walau halaman Kelola Akun ditutup lalu dibuka lagi.
+  const simpanSendiriRef = useRef(null);
+  const gantiSesi = () => {
+    sesiAktifRef.current += 1;
+    setIdSesi(sesiAktifRef.current);
+    simpanSendiriRef.current = null; // sesi baru tidak ikut terkunci oleh penyimpanan sesi lama
+    setPerubahanAkun(null);
+  };
+
+  // Bypass auth sementara (lihat services/apiClient.js): identitas mengikuti akun session
+  const pengenalSesi = user?.pengenal;
+  useEffect(() => {
+    if (pengenalSesi) aturPengenalSementara(pengenalSesi);
+  }, [pengenalSesi]);
 
   // Active Menu State
   const [activeMenu, setActiveMenu] = useState('beranda');
@@ -56,9 +75,7 @@ export default function App() {
   const [isLoadingCollections, setIsLoadingCollections] = useState(true);
   const [collectionError, setCollectionError] = useState(null);
 
-  const [loans, setLoans] = useState(initialLoans);
-  const [users, setUsers] = useState(initialUsers);
-  const [configurations, setConfigurations] = useState(initialConfigurations);
+  const [loans] = useState(initialLoans);
 
   // Fungsi mengambil daftar koleksi, kategori, penulis, dan penerbit dari database
   const fetchCollectionsFromDb = useCallback(async () => {
@@ -197,6 +214,7 @@ export default function App() {
   // Login Handler: muat ulang katalog setelah berhasil masuk
   const handleLogin = async (pengenal, kataSandi) => {
     const akun = await login(pengenal, kataSandi);
+    gantiSesi();
     fetchCollectionsFromDb();
     return akun;
   };
@@ -204,13 +222,51 @@ export default function App() {
   // Logout Handler
   const handleLogout = async () => {
     setLogoutError('');
+    gantiSesi();
     try {
       await logout();
+      aturPengenalSementara(null);
       setIsSidebarOpen(false);
     } catch {
+      aturPengenalSementara(currentUser?.pengenal);
       setLogoutError('Gagal keluar. Kamu masih login, periksa koneksi lalu coba lagi.');
     }
   };
+
+  // Admin mengubah nama/pengenal akunnya sendiri: identitas sesi ikut diperbarui,
+  // tetapi hanya jika sesi yang memulai penyimpanan masih aktif.
+  const handleAkunSendiriBerubah = useCallback(
+    (akun) => {
+      if (sesiAktifRef.current !== idSesi) return;
+      aturPengenalSementara(akun.pengenal);
+      setPerubahanAkun({
+        id_pengguna: akun.id_pengguna,
+        nama: akun.nama || akun.pengenal,
+        pengenal: akun.pengenal,
+      });
+    },
+    [idSesi],
+  );
+
+  // Hanya satu penyimpanan akun sendiri per sesi pada satu waktu, sehingga balasan yang datang
+  // terlambat tidak bisa menimpa identitas dari penyimpanan yang lebih baru.
+  const jalankanSimpanAkunSendiri = useCallback(
+    async (simpan) => {
+      if (simpanSendiriRef.current) {
+        throw new Error('Perubahan akunmu sebelumnya masih diproses. Tunggu sebentar lalu coba lagi.');
+      }
+      const giliran = {};
+      simpanSendiriRef.current = giliran;
+      try {
+        const akun = await simpan();
+        if (akun && simpanSendiriRef.current === giliran) handleAkunSendiriBerubah(akun);
+        return akun;
+      } finally {
+        if (simpanSendiriRef.current === giliran) simpanSendiriRef.current = null;
+      }
+    },
+    [handleAkunSendiriBerubah],
+  );
 
   // Collection Handlers (Terhubung ke Database via REST API)
   const handleAddCollection = async (newBookPayload) => {
@@ -307,52 +363,6 @@ export default function App() {
     return json.data;
   };
 
-  // Loan Handlers
-  const handleReturnLoan = async (id_peminjaman) => {
-    const returnedLoan = await kembalikanPeminjaman(currentUser?.pengenal, id_peminjaman);
-
-    setLoans((sebelum) =>
-      sebelum.map((l) =>
-        l.id_peminjaman === id_peminjaman
-          ? { ...l, status: 'SELESAI', denda: 0, status_denda: 'LUNAS' }
-          : l,
-      ),
-    );
-
-    setCollections((sebelum) =>
-      sebelum.map((b) => {
-        if (b.judul === returnedLoan.koleksi?.judul) {
-          return { ...b, stok_tersedia: Math.min(b.stok_tersedia + 1, b.total_stok) };
-        }
-        return b;
-      }),
-    );
-
-    return returnedLoan;
-  };
-
-  // User Handlers
-  const handleAddUser = (newUser) => {
-    setUsers([newUser, ...users]);
-  };
-
-  const handleToggleUserStatus = (id_pengguna) => {
-    setUsers(
-      users.map((u) =>
-        u.id_pengguna === id_pengguna ? { ...u, status_aktif: !u.status_aktif } : u
-      )
-    );
-  };
-
-  // Configuration Handlers
-  const handleUpdateConfig = (id_konfigurasi, newValue) => {
-    setConfigurations(
-      configurations.map((cfg) =>
-        cfg.id_konfigurasi === id_konfigurasi ? { ...cfg, nilai: newValue } : cfg
-      )
-    );
-  };
-
   // Sedang mengecek sesi ke backend
   if (loading) {
     return (
@@ -385,7 +395,7 @@ export default function App() {
     <div className="app-root-layout">
       {/* Navbar Atas */}
       <Navbar
-        currentUser={user}
+        currentUser={currentUser}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         onLogout={handleLogout}
       />
@@ -441,7 +451,6 @@ export default function App() {
               onUpdateCollection={handleUpdateCollection}
               onDeleteCollection={handleDeleteCollection}
               loans={loans}
-              onReturnLoan={handleReturnLoan}
             />
           )}
 
@@ -449,21 +458,14 @@ export default function App() {
             <PermintaanLayanan />
           )}
 
-          {user.role === 'Pengelola' && (
-            <PengelolaPage
-              collections={collections}
-              loans={loans}
-            />
-          )}
+          {user.role === 'Pengelola' && <PengelolaPage activeMenu={activeMenu} />}
 
           {user.role === 'Admin' && (
             <AdminPage
               activeMenu={activeMenu}
-              users={users}
-              onAddUser={handleAddUser}
-              onToggleUserStatus={handleToggleUserStatus}
-              configurations={configurations}
-              onUpdateConfig={handleUpdateConfig}
+              currentUser={currentUser}
+              onSelectMenu={setActiveMenu}
+              onSimpanAkunSendiri={jalankanSimpanAkunSendiri}
             />
           )}
         </main>

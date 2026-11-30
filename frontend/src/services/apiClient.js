@@ -1,3 +1,10 @@
+/**
+ * Bypass auth SEMENTARA (hanya untuk uji lokal, default MATI):
+ * - frontend/.env.local   VITE_AUTH_SEMENTARA=true
+ * - backend/app/.env      AUTH_SEMENTARA=true
+ * Header `x-pengenal` diambil dari akun yang sedang login (session).
+ * VITE_PENGENAL_SEMENTARA hanya dipakai sebelum ada login/logout; setelah logout tidak ada header.
+ */
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
 export class ApiError extends Error {
@@ -8,13 +15,35 @@ export class ApiError extends Error {
   }
 }
 
+// undefined = belum pernah diatur (boleh pakai cadangan env); null = sudah logout (tanpa identitas).
+let pengenalSementara;
+
+export function aturPengenalSementara(pengenal) {
+  pengenalSementara = (pengenal ? String(pengenal).trim() : '') || null;
+}
+
+/** Hanya untuk tes: kembali ke keadaan awal "belum pernah diatur". */
+export function resetPengenalSementara() {
+  pengenalSementara = undefined;
+}
+
+export function headerBypass(env = import.meta.env) {
+  if (env.VITE_AUTH_SEMENTARA !== 'true') return {};
+  const pengenal =
+    pengenalSementara === undefined ? String(env.VITE_PENGENAL_SEMENTARA ?? '').trim() : pengenalSementara;
+  return pengenal ? { 'x-pengenal': pengenal } : {};
+}
+
 export async function apiRequest(path, { method = 'GET', body } = {}) {
+  const headers = { ...headerBypass() };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: 'include',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
