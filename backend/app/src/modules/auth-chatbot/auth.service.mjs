@@ -2,8 +2,14 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { getJwtSecret, SESSION_HOURS } from './config.mjs';
 
-// Hash palsu agar waktu respons sama baik akun ada maupun tidak
-const DUMMY_HASH = bcrypt.hashSync('dummy-password-untuk-menyamakan-waktu', 10);
+// Hash palsu agar waktu respons sama baik akun ada maupun tidak.
+// Dibuat saat pertama dibutuhkan, bukan saat file diimpor, supaya test lain
+// yang meniru bcryptjs tidak gagal hanya karena memuat app.js.
+let dummyHash;
+function getDummyHash() {
+  dummyHash ??= bcrypt.hashSync('dummy-password-untuk-menyamakan-waktu', 10);
+  return dummyHash;
+}
 
 export class AuthError extends Error {
   constructor(status, message) {
@@ -41,7 +47,7 @@ export async function authenticate(prisma, pengenal, kataSandi) {
     include: { role: true },
   });
 
-  const hash = akun?.kata_sandi_hash || DUMMY_HASH;
+  const hash = akun?.kata_sandi_hash || getDummyHash();
   const cocok = await bcrypt.compare(kataSandi, hash);
 
   // Pesan umum agar tidak membocorkan apakah akun ada atau tidak
