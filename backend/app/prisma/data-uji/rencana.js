@@ -19,6 +19,34 @@ export const PENANDA = {
 };
 
 export const PANJANG_MIN_KATA_SANDI = 8;
+
+// ---------------------------------------------------------------------------
+// Pengaman target database (dipakai seed-uji.js dan scripts/db-reset.js)
+// ---------------------------------------------------------------------------
+export const HOST_LOKAL = ['localhost', '127.0.0.1', '::1'];
+
+/** Host dari DATABASE_URL (huruf kecil, tanpa kurung IPv6), atau null bila tidak terbaca. */
+export function hostDatabase(databaseUrl) {
+  try {
+    const host = new URL(String(databaseUrl)).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    return host || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Menolak target yang bukan database lokal: NODE_ENV=production atau host selain localhost/127.0.0.1/::1.
+ * Mengembalikan pesan masalah, atau null bila aman. `izinkanServer` (flag --izinkan-server) melewati cek.
+ */
+export function periksaTarget({ nodeEnv, databaseUrl, izinkanServer = false }) {
+  if (izinkanServer) return null;
+  if (nodeEnv === 'production') return 'NODE_ENV=production.';
+  const host = hostDatabase(databaseUrl);
+  if (!host) return 'DATABASE_URL tidak dapat dibaca.';
+  if (!HOST_LOKAL.includes(host)) return `Host database "${host}" bukan database lokal.`;
+  return null;
+}
 export const TARIF_DENDA = 1000;
 export const DURASI_PINJAM = 7;
 
@@ -212,6 +240,21 @@ export const ALASAN_KOREKSI = '1 hari keterlambatan bertepatan dengan libur faku
  */
 export const LOG_TARIF_UJI = { oleh: 'UJI-ADM-01', hari: -120, nilaiLama: '500', nilaiBaru: '1000' };
 
+/**
+ * Log tarif (bukan milik akun uji) sesudah log H-120 yang MENGUBAH tarif menjadi selain 1.000.
+ * Log seperti itu membuat tarif di rentang data uji berbeda dari Rp1.000, sehingga denda uji
+ * berubah saat penjadwal berjalan. Log 500 -> 1000 dari seed bawaan tidak termasuk.
+ */
+export function logTarifBentrok(logs, h) {
+  const batas = waktuWib(h, LOG_TARIF_UJI.hari, 9).getTime();
+  return logs.filter(
+    (l) =>
+      l.waktu instanceof Date &&
+      l.waktu.getTime() > batas &&
+      String(l.nilai_baru ?? '').trim() !== LOG_TARIF_UJI.nilaiBaru,
+  );
+}
+
 // Nominal pembayaran = nominal dendanya (dihitung saat seed dijalankan).
 export const PEMBAYARAN = [
   {
@@ -220,7 +263,7 @@ export const PEMBAYARAN = [
     denda: 'D3',
     status: 'MENUNGGU VERIFIKASI',
     unggah: -1,
-    berkas: 'bukti-uji-b1.jpg',
+    berkas: 'bukti-uji-b1.webp',
   },
   {
     kode: 'B2',
@@ -230,7 +273,7 @@ export const PEMBAYARAN = [
     unggah: -15,
     verifikasi: -15,
     alasan: 'Bukti transfer tidak terbaca',
-    berkas: 'bukti-uji-b2.jpg',
+    berkas: 'bukti-uji-b2.webp',
   },
   {
     kode: 'B3',
@@ -239,7 +282,7 @@ export const PEMBAYARAN = [
     status: 'TERVERIFIKASI',
     unggah: -14,
     verifikasi: -13,
-    berkas: 'bukti-uji-b3.jpg',
+    berkas: 'bukti-uji-b3.webp',
   },
 ];
 
@@ -263,6 +306,16 @@ export function bangunDenda(transaksi, tarif = TARIF_DENDA) {
       terbayar: d.lunas ? nominal : 0,
     };
   });
+}
+
+/**
+ * Bukti pembayaran mengikuti format modul denda: berkas WebP di backend/app/public/denda,
+ * kolom path_bukti = "denda/<nama>". Berkas contohnya disimpan di prisma/data-uji/bukti/.
+ */
+export const TIPE_BUKTI = 'image/webp';
+
+export function pathBukti(berkas) {
+  return `denda/${berkas}`;
 }
 
 /** Pembayaran lengkap dengan nominal = nominal dendanya. */

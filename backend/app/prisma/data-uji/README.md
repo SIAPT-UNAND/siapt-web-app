@@ -11,6 +11,7 @@ Koleksi diambil dari katalog Perpustakaan Unand (data bibliografis, bukan data p
 | `rencana.js` | Isi data uji: akun, transaksi, denda, pembayaran, FAQ, chatbot, permintaan, usulan |
 | `rencana.test.js` | Test isi data uji (tanpa database) |
 | `koleksi-uji.json` | 40 judul, 80 eksemplar |
+| `bukti/` | Gambar bukti pembayaran contoh (WebP, fiktif) untuk pembayaran B1–B3; disalin ke `backend/app/public/denda` saat seed |
 
 ## Cara menjalankan (di laptop)
 
@@ -33,7 +34,10 @@ dibandingkan dengan tampilan dashboard.
 
 `npm run seed` tidak lagi menghapus data, jadi `db:reset` adalah satu-satunya langkah yang
 mengosongkan database (menghapus semua tabel lalu membuat ulang dari migrasi, tanpa seed).
-**Hanya untuk database di laptop.** Jangan jalankan di server staging/production.
+**Hanya untuk database di laptop.** Script menolak berjalan bila `NODE_ENV=production` atau host
+database bukan `localhost`/`127.0.0.1`/`::1` (pengaman yang sama dipakai `seed:uji`, karena seed uji
+membuat akun Admin dengan kata sandi bersama). Flag `--izinkan-server` melewati pengaman ini; pakai
+hanya bila database tujuan memang boleh dikosongkan atau diisi data uji.
 
 Pakai `db:reset` bila butuh kondisi bersih:
 - sebelum UAT atau putaran black-box dari awal;
@@ -83,5 +87,8 @@ dipinjam (stok habis), `KOL-UJI-006` untuk uji ISBN/kode ganda.
   Bandingkan angka dashboard pada hari yang sama dengan saat seed dijalankan.
 - Seed uji menambah satu riwayat tarif (500 -> 1000, oleh `UJI-ADM-01`, 120 hari lalu) agar tarif
   Rp1.000 berlaku di seluruh rentang data uji.
+- `seed:uji` berjalan dalam satu transaksi: bila gagal di tengah, database kembali seperti sebelum dijalankan.
+  Bila data uji sudah terkait dengan data lain (mis. ditanggapi staf non-uji), script berhenti tanpa
+  mengubah apa pun dan meminta `db:reset`.
 - Nilai status mengikuti yang ditulis aplikasi saat ini. Beberapa memicu bug antar modul yang
   memang ingin dimunculkan saat black-box (mis. Anggota yang punya denda masih bisa meminjam).

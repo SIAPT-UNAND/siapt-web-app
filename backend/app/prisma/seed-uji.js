@@ -9,15 +9,21 @@
  *
  * Script ini idempoten: hanya menghapus lalu membuat ulang data berpenanda uji
  * (pengenal UJI-/99000000, kode KOL-UJI-, transaksi TRX-UJI-, FAQ [UJI]).
+ * Semua perubahan database berjalan dalam SATU transaksi: gagal di tengah = tidak ada yang berubah.
  * Kata sandi semua akun uji dibaca dari SEED_UJI_PASSWORD di backend/app/.env.
+ * Hanya untuk database lokal (lihat periksaTarget); server hanya dengan --izinkan-server.
  */
 import '../src/config/database.js';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import * as R from './data-uji/rencana.js';
 
-const OPSI_TRANSAKSI = { maxWait: 10_000, timeout: 120_000 };
+const OPSI_TRANSAKSI = { maxWait: 10_000, timeout: 300_000 };
+const PESAN_RESET =
+  'Kosongkan database dulu dengan npm run db:reset (hanya di laptop), lalu jalankan ' +
+  'npm run seed, npm run seed:auth-chatbot, dan npm run seed:uji.';
 const BCRYPT_COST = 10;
 
 const prisma = new PrismaClient();
@@ -28,10 +34,15 @@ function berhenti(pesan) {
 }
 
 function periksaLingkungan() {
-  if (process.env.NODE_ENV === 'production' && !process.argv.includes('--izinkan-server')) {
+  const masalah = R.periksaTarget({
+    nodeEnv: process.env.NODE_ENV,
+    databaseUrl: process.env.DATABASE_URL,
+    izinkanServer: process.argv.includes('--izinkan-server'),
+  });
+  if (masalah) {
     berhenti(
-      'NODE_ENV=production. Seed uji tidak dijalankan di server tanpa flag --izinkan-server ' +
-        '(dan persetujuan pengelola server).',
+      `${masalah} Seed uji membuat akun Admin dengan kata sandi bersama, jadi hanya dijalankan ke ` +
+        'database lokal. Untuk server, pakai flag --izinkan-server (dengan persetujuan pengelola server).',
     );
   }
   const kataSandi = String(process.env.SEED_UJI_PASSWORD ?? '');
@@ -58,7 +69,7 @@ const filterAkunUji = {
 // ---------------------------------------------------------------------------
 // 1. Bersihkan data uji lama
 // ---------------------------------------------------------------------------
-async function bersihkan(tx) {
+async function bersihkan(tx, h) {
   const idAkun = (await tx.pengguna.findMany({ where: filterAkunUji, select: { id_pengguna: true } })).map(
     (a) => a.id_pengguna,
   );
@@ -75,28 +86,43 @@ async function bersihkan(tx) {
   // Peminjaman milik uji: nomor TRX-UJI- atau dipinjam oleh Anggota uji (termasuk hasil pengujian)
   const peminjamanUji = { OR: [{ nomor_transaksi: { startsWith: R.PENANDA.nomorTransaksi } }, { id_anggota: { in: idAkun } }] };
   const bukanMilikUji = { NOT: peminjamanUji };
+  const pesanUji = { id_anggota: { in: idAkun } };
 
-  // Data bawaan yang tersentuh akun/koleksi uji selama pengujian tidak dihapus diam-diam
-  const tersentuh = await Promise.all([
-    tx.detailPeminjaman.count({ where: { id_eksemplar: { in: idEksemplar }, peminjaman: bukanMilikUji } }),
-    tx.peminjaman.count({ where: { ...bukanMilikUji, id_pustakawan_peminjaman: { in: idAkun } } }),
-    tx.detailPeminjaman.count({ where: { peminjaman: bukanMilikUji, id_pustakawan_pengembalian: { in: idAkun } } }),
-    tx.koreksiDenda.count({
-      where: { id_pustakawan: { in: idAkun }, denda: { detail_peminjaman: { peminjaman: bukanMilikUji } } },
-    }),
-    tx.pembayaranDenda.count({ where: { id_anggota: { notIn: idAkun }, id_pemverifikasi: { in: idAkun } } }),
-    tx.tanggapanPermintaan.count({
-      where: {
-        id_pustakawan: { in: idAkun },
-        permintaan_layanan: { pesan_chatbot: { id_anggota: { notIn: idAkun } } },
-      },
-    }),
-  ]);
-  if (tersentuh.some((n) => n > 0)) {
+  // Keterkaitan dua arah antara data uji dan data non-uji. Bila ada, pembersihan akan menghapus
+  // atau memutus data non-uji lewat relasi (cascade/set null), jadi script berhenti tanpa mengubah apa pun.
+  const cek = [
+    // Data bawaan yang disentuh akun/koleksi uji
+    ['detail bawaan memakai eksemplar uji', tx.detailPeminjaman.count({ where: { id_eksemplar: { in: idEksemplar }, peminjaman: bukanMilikUji } })],
+    ['transaksi bawaan dicatat staf uji', tx.peminjaman.count({ where: { ...bukanMilikUji, id_pustakawan_peminjaman: { in: idAkun } } })],
+    ['pengembalian bawaan diproses staf uji', tx.detailPeminjaman.count({ where: { peminjaman: bukanMilikUji, id_pustakawan_pengembalian: { in: idAkun } } })],
+    ['denda bawaan dikoreksi staf uji', tx.koreksiDenda.count({ where: { id_pustakawan: { in: idAkun }, denda: { detail_peminjaman: { peminjaman: bukanMilikUji } } } })],
+    ['pembayaran bawaan diverifikasi staf uji', tx.pembayaranDenda.count({ where: { id_anggota: { notIn: idAkun }, id_pemverifikasi: { in: idAkun } } })],
+    ['permintaan bawaan ditanggapi staf uji', tx.tanggapanPermintaan.count({ where: { id_pustakawan: { in: idAkun }, permintaan_layanan: { pesan_chatbot: { id_anggota: { notIn: idAkun } } } } })],
+    // Data uji yang disentuh staf/data non-uji (akan ikut terhapus atau terputus)
+    ['transaksi uji dicatat staf non-uji', tx.peminjaman.count({ where: { ...peminjamanUji, id_pustakawan_peminjaman: { notIn: idAkun, not: null } } })],
+    ['pengembalian uji diproses staf non-uji', tx.detailPeminjaman.count({ where: { peminjaman: peminjamanUji, id_pustakawan_pengembalian: { notIn: idAkun, not: null } } })],
+    ['denda uji dikoreksi staf non-uji', tx.koreksiDenda.count({ where: { id_pustakawan: { notIn: idAkun }, denda: { detail_peminjaman: { peminjaman: peminjamanUji } } } })],
+    ['pembayaran uji diverifikasi staf non-uji', tx.pembayaranDenda.count({ where: { id_anggota: { in: idAkun }, id_pemverifikasi: { notIn: idAkun, not: null } } })],
+    ['permintaan uji ditanggapi staf non-uji', tx.tanggapanPermintaan.count({ where: { id_pustakawan: { notIn: idAkun }, permintaan_layanan: { pesan_chatbot: pesanUji } } })],
+    ['pesan non-uji memakai FAQ uji', tx.pesanChatbot.count({ where: { id_anggota: { notIn: idAkun }, faq: { pertanyaan: { startsWith: R.PENANDA.faq } } } })],
+    ['usulan non-uji menunjuk koleksi uji', tx.usulanKoleksi.count({ where: { id_koleksi: { in: idKoleksi }, permintaan_layanan: { pesan_chatbot: { id_anggota: { notIn: idAkun } } } } })],
+  ];
+  const jumlah = await Promise.all(cek.map(([, n]) => n));
+  const terkait = cek.map(([nama], i) => (jumlah[i] > 0 ? `${nama} (${jumlah[i]})` : null)).filter(Boolean);
+  if (terkait.length) {
+    throw new Error(`Data uji sudah terkait dengan data non-uji: ${terkait.join('; ')}. ${PESAN_RESET}`);
+  }
+
+  // Riwayat tarif lain di rentang data uji yang mengubah tarif selain 1.000 (lihat logTarifBentrok)
+  const logTarif = await tx.logKonfigurasi.findMany({
+    where: { id_pengubah: { notIn: idAkun }, konfigurasi: { kunci_parameter: 'tarif_denda_per_hari' } },
+    select: { waktu: true, nilai_baru: true },
+  });
+  const bentrok = R.logTarifBentrok(logTarif, h);
+  if (bentrok.length) {
     throw new Error(
-      'Ada transaksi pengujian yang melibatkan data bawaan (mis. Pustakawan uji memproses pinjaman ' +
-        'Anggota seed). Kosongkan database dulu dengan npm run db:reset (hanya di laptop), lalu jalankan ' +
-        'npm run seed, npm run seed:auth-chatbot, dan npm run seed:uji.',
+      `Ada ${bentrok.length} riwayat perubahan tarif denda (selain ke 1.000) sesudah ` +
+        `${R.LOG_TARIF_UJI.hari} hari lalu, sehingga tarif data uji tidak konsisten. ${PESAN_RESET}`,
     );
   }
 
@@ -278,8 +304,8 @@ async function buatSirkulasi(tx, h, akun, eksemplar) {
         id_anggota: akun[b.anggota].id_pengguna,
         id_pemverifikasi: b.verifikasi !== undefined ? pustakawan.id_pengguna : null,
         nominal_bayar: b.nominal,
-        path_bukti: `/uploads/bukti/${b.berkas}`,
-        tipe_berkas: 'image/jpeg',
+        path_bukti: R.pathBukti(b.berkas),
+        tipe_berkas: R.TIPE_BUKTI,
         status: b.status,
         alasan_penolakan: b.alasan ?? null,
         waktu_unggah: R.waktuWib(h, b.unggah, 13),
@@ -365,11 +391,11 @@ async function buatLayanan(tx, h, akun) {
 // ---------------------------------------------------------------------------
 // 6. Konfigurasi acuan dan ringkasan dari database
 // ---------------------------------------------------------------------------
-async function kembalikanKonfigurasi(h, akun) {
+async function kembalikanKonfigurasi(tx, h, akun) {
   // Riwayat tarif lama (lihat LOG_TARIF_UJI) agar tarif 1.000 berlaku untuk seluruh data uji
-  const tarif = await prisma.konfigurasiSistem.findUnique({ where: { kunci_parameter: 'tarif_denda_per_hari' } });
+  const tarif = await tx.konfigurasiSistem.findUnique({ where: { kunci_parameter: 'tarif_denda_per_hari' } });
   if (tarif) {
-    await prisma.logKonfigurasi.create({
+    await tx.logKonfigurasi.create({
       data: {
         id_konfigurasi: tarif.id_konfigurasi,
         id_pengubah: akun[R.LOG_TARIF_UJI.oleh].id_pengguna,
@@ -381,10 +407,20 @@ async function kembalikanKonfigurasi(h, akun) {
   }
   const hasil = [];
   for (const [kunci, nilai] of Object.entries(R.KONFIGURASI_ACUAN)) {
-    const { count } = await prisma.konfigurasiSistem.updateMany({ where: { kunci_parameter: kunci }, data: { nilai } });
+    const { count } = await tx.konfigurasiSistem.updateMany({ where: { kunci_parameter: kunci }, data: { nilai } });
     hasil.push(`${kunci}=${count ? nilai : '(tidak ada di database)'}`);
   }
   return hasil;
+}
+
+/** Menyalin berkas bukti contoh ke folder yang dibaca modul denda (backend/app/public/denda). */
+function salinBukti() {
+  const tujuan = fileURLToPath(new URL('../public/denda/', import.meta.url));
+  mkdirSync(tujuan, { recursive: true });
+  for (const b of R.PEMBAYARAN) {
+    copyFileSync(fileURLToPath(new URL(`./data-uji/bukti/${b.berkas}`, import.meta.url)), `${tujuan}${b.berkas}`);
+  }
+  return R.PEMBAYARAN.length;
 }
 
 async function ringkasanDatabase(h) {
@@ -417,20 +453,26 @@ async function main() {
   const hash = await bcrypt.hash(kataSandi, BCRYPT_COST);
 
   console.log(`[seed-uji] H = ${h.toISOString().slice(0, 10)} (WIB)`);
-  const lama = await prisma.$transaction((tx) => bersihkan(tx), OPSI_TRANSAKSI);
+  // Satu transaksi untuk semua perubahan database: gagal di tengah = database kembali seperti semula
+  const hasil = await prisma.$transaction(async (tx) => {
+    const lama = await bersihkan(tx, h);
+    const akun = await buatAkun(tx, h, hash);
+    const eksemplar = await buatKoleksi(tx, h, koleksi);
+    const sirkulasi = await buatSirkulasi(tx, h, akun, eksemplar);
+    const layanan = await buatLayanan(tx, h, akun);
+    const konfigurasi = await kembalikanKonfigurasi(tx, h, akun);
+    return { lama, akun, eksemplar, sirkulasi, layanan, konfigurasi };
+  }, OPSI_TRANSAKSI);
+  const { lama, akun, eksemplar, sirkulasi, layanan, konfigurasi } = hasil;
   console.log(`[seed-uji] Data uji lama dibersihkan: ${lama.akun} akun, ${lama.koleksi} koleksi.`);
-
-  const akun = await prisma.$transaction((tx) => buatAkun(tx, h, hash), OPSI_TRANSAKSI);
   console.log(`[seed-uji] Akun uji: ${Object.keys(akun).length}`);
-  const eksemplar = await prisma.$transaction((tx) => buatKoleksi(tx, h, koleksi), OPSI_TRANSAKSI);
   console.log(`[seed-uji] Koleksi uji: ${koleksi.length}, eksemplar: ${Object.values(eksemplar).flat().length}`);
-  const sirkulasi = await prisma.$transaction((tx) => buatSirkulasi(tx, h, akun, eksemplar), OPSI_TRANSAKSI);
   console.log(
     `[seed-uji] Transaksi: ${sirkulasi.transaksi}, denda: ${sirkulasi.denda}, pembayaran: ${sirkulasi.pembayaran}`,
   );
-  const layanan = await prisma.$transaction((tx) => buatLayanan(tx, h, akun), OPSI_TRANSAKSI);
   console.log(`[seed-uji] FAQ uji: ${layanan.faq}, pesan: ${layanan.pesan}, permintaan: ${layanan.permintaan}`);
-  console.log(`[seed-uji] Konfigurasi acuan: ${(await kembalikanKonfigurasi(h, akun)).join(', ')}`);
+  console.log(`[seed-uji] Konfigurasi acuan: ${konfigurasi.join(', ')}`);
+  console.log(`[seed-uji] Berkas bukti pembayaran disalin ke public/denda: ${salinBukti()}`);
 
   console.log('\n[seed-uji] Kontribusi data uji (dokumen 09 §7, kolom "Dari seed uji"):');
   console.table(R.ringkasanHarapanUji(koleksi, h));

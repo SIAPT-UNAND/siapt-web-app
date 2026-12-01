@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as R from './rencana.js';
 
 const koleksi = JSON.parse(readFileSync(new URL('./koleksi-uji.json', import.meta.url), 'utf8'));
@@ -259,5 +259,66 @@ describe('kontribusi ke dashboard (dokumen 09 §7)', () => {
       tarif_denda_per_hari: String(R.TARIF_DENDA),
       chatbot_aktif: 'true',
     });
+  });
+});
+
+describe('pengaman target database', () => {
+  it('hostDatabase membaca host dari DATABASE_URL', () => {
+    expect(R.hostDatabase('mysql://root@127.0.0.1:3306/siapt')).toBe('127.0.0.1');
+    expect(R.hostDatabase('mysql://u:p@LOCALHOST/siapt')).toBe('localhost');
+    expect(R.hostDatabase('mysql://u:p@[::1]:3306/siapt')).toBe('::1');
+    expect(R.hostDatabase('mysql://u:p@db.contoh.id:3306/siapt')).toBe('db.contoh.id');
+    expect(R.hostDatabase('bukan url')).toBeNull();
+    expect(R.hostDatabase(undefined)).toBeNull();
+  });
+
+  it('hanya database lokal di luar production yang lolos, kecuali --izinkan-server', () => {
+    const lokal = 'mysql://root@localhost:3306/siapt';
+    expect(R.periksaTarget({ nodeEnv: 'development', databaseUrl: lokal })).toBeNull();
+    expect(R.periksaTarget({ nodeEnv: 'development', databaseUrl: 'mysql://root@127.0.0.1/siapt' })).toBeNull();
+    expect(R.periksaTarget({ nodeEnv: 'production', databaseUrl: lokal })).toBe('NODE_ENV=production.');
+    expect(R.periksaTarget({ nodeEnv: 'development', databaseUrl: 'mysql://u@db:3306/siapt' })).toBe(
+      'Host database "db" bukan database lokal.',
+    );
+    expect(R.periksaTarget({ nodeEnv: 'development', databaseUrl: '' })).toBe('DATABASE_URL tidak dapat dibaca.');
+    expect(R.periksaTarget({ nodeEnv: 'production', databaseUrl: 'mysql://u@db/siapt', izinkanServer: true })).toBeNull();
+  });
+});
+
+describe('riwayat tarif yang bentrok dengan data uji', () => {
+  const batas = R.waktuWib(H, R.LOG_TARIF_UJI.hari, 9);
+  const sesudah = (hari, nilaiBaru) => ({ waktu: R.waktuWib(H, hari, 10), nilai_baru: nilaiBaru });
+
+  it('log 500 -> 1000 dari seed bawaan tidak dianggap bentrok', () => {
+    expect(R.logTarifBentrok([sesudah(0, '1000'), sesudah(-30, ' 1000 ')], H)).toEqual([]);
+  });
+
+  it('log sesudah H-120 yang mengubah tarif selain 1.000 dianggap bentrok', () => {
+    const log = [sesudah(-5, '2000'), sesudah(-1, '1000')];
+    expect(R.logTarifBentrok(log, H)).toEqual([log[0]]);
+  });
+
+  it('log sebelum log H-120 atau tanpa waktu diabaikan', () => {
+    const sebelum = { waktu: new Date(batas.getTime() - 1), nilai_baru: '500' };
+    expect(R.logTarifBentrok([sebelum, { waktu: null, nilai_baru: '2000' }], H)).toEqual([]);
+  });
+});
+
+describe('berkas bukti pembayaran', () => {
+  it('format path dan tipe sama dengan modul denda (WebP di public/denda)', () => {
+    expect(R.pathBukti('bukti-uji-b1.webp')).toBe('denda/bukti-uji-b1.webp');
+    expect(R.TIPE_BUKTI).toBe('image/webp');
+  });
+
+  it('setiap pembayaran punya berkas WebP asli di bawah 100 KB', () => {
+    for (const b of R.PEMBAYARAN) {
+      expect(b.berkas).toMatch(/^bukti-uji-b\d\.webp$/);
+      const url = new URL(`./bukti/${b.berkas}`, import.meta.url);
+      expect(existsSync(url), b.berkas).toBe(true);
+      const isi = readFileSync(url);
+      expect(isi.subarray(0, 4).toString('latin1')).toBe('RIFF');
+      expect(isi.subarray(8, 12).toString('latin1')).toBe('WEBP');
+      expect(statSync(url).size).toBeLessThanOrEqual(100 * 1024);
+    }
   });
 });
