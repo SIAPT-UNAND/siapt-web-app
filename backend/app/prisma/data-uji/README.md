@@ -1,0 +1,73 @@
+# Data dan Akun Uji (#183)
+
+Data uji untuk black-box testing (#184) dan UAT. Semua akun, nama, dan transaksi **fiktif**.
+Koleksi diambil dari katalog Perpustakaan Unand (data bibliografis, bukan data pribadi).
+
+## Isi folder
+
+| File | Isi |
+|---|---|
+| `../seed-uji.js` | Script seed (`npm run seed:uji`) |
+| `rencana.js` | Isi data uji: akun, transaksi, denda, pembayaran, FAQ, chatbot, permintaan, usulan |
+| `rencana.test.js` | Test isi data uji (tanpa database) |
+| `koleksi-uji.json` | 40 judul, 80 eksemplar |
+
+## Cara menjalankan (di laptop)
+
+1. Isi `SEED_UJI_PASSWORD` di `backend/app/.env` (minimal 8 karakter). Semua akun uji memakai
+   kata sandi ini. **Jangan** ditulis di dokumen, issue, atau grup.
+2. Pastikan `JWT_SECRET` juga terisi (wajib untuk login).
+3. Jalankan dari folder `siapt-web-app`:
+
+```bash
+npm run seed -w @siapt/backend-app              # seed bawaan, MENGHAPUS SEMUA DATA
+npm run seed:auth-chatbot -w @siapt/backend-app # role Pengelola, parameter chatbot, FAQ
+npm run seed:uji -w @siapt/backend-app          # data uji
+```
+
+Di akhir, script mencetak angka indikator dashboard yang dihitung dari database, untuk
+dibandingkan dengan hitungan manual.
+
+`npm run seed:uji` boleh dijalankan ulang sendiri untuk mengembalikan data uji ke kondisi awal.
+Kalau selama pengujian akun uji sempat memproses data bawaan (mis. Pustakawan uji mengembalikan
+pinjaman Anggota bawaan), script berhenti dan meminta urutan lengkap 3 langkah di atas.
+Akun lain yang dibuat saat pengujian (mis. lewat Kelola Akun) tidak ikut dihapus.
+
+Script menolak berjalan bila `NODE_ENV=production` kecuali dengan `--izinkan-server`
+(hanya dengan persetujuan pengelola server).
+
+## Akun uji
+
+Login lewat halaman login atau `POST /api/auth/login` dengan pengenal di bawah.
+
+| Pengenal | Peran | Kondisi awal |
+|---|---|---|
+| `UJI-ADM-01` | Admin | Akun utama pengujian Admin |
+| `UJI-ADM-02` | Admin | Objek ubah/nonaktif sesama Admin |
+| `UJI-PST-01` | Pustakawan | Pencatat transaksi, verifikator, penanggap |
+| `UJI-PST-02` | Pustakawan | Uji akses dan transaksi paralel |
+| `UJI-PGL-01` | Pengelola | Akses dashboard |
+| `9900000001` | Anggota | Bersih, boleh pinjam |
+| `9900000002` | Anggota | 2 pinjaman aktif (batas 3) |
+| `9900000003` | Anggota | 3 pinjaman aktif (batas penuh) |
+| `9900000004` | Anggota | 2 pinjaman terlambat (3 dan 28 hari) dengan denda berjalan |
+| `9900000005` | Anggota | 2 denda belum lunas (satu pernah dikoreksi) |
+| `9900000006` | Anggota | 1 denda dengan pembayaran menunggu verifikasi |
+| `9900000007` | Anggota | **Nonaktif** ("Masa keanggotaan berakhir") |
+| `9900000008` | Anggota | Calon diubah perannya |
+| `9900000009` | Anggota | Jatuh tempo hari ini, denda lunas setelah 1 bukti ditolak, riwayat chatbot & permintaan |
+
+Koleksi khusus: `KOL-UJI-035` dan `KOL-UJI-039` nonaktif, kedua eksemplar `KOL-UJI-021` sedang
+dipinjam (stok habis), `KOL-UJI-006` untuk uji ISBN/kode ganda.
+
+## Catatan
+
+- Tanggal relatif terhadap hari script dijalankan (WIB), jadi status terlambat selalu benar.
+- Hari terlambat tidak menghitung hari Minggu (aturan modul denda), jadi nominal denda bergantung
+  pada hari seed dijalankan. Angka yang benar dicetak di akhir `npm run seed:uji`.
+- Denda pinjaman yang masih terlambat dihitung ulang saat backend dinyalakan dan setiap 00:00.
+  Bandingkan angka dashboard pada hari yang sama dengan saat seed dijalankan.
+- Seed uji menambah satu riwayat tarif (500 -> 1000, oleh `UJI-ADM-01`, 120 hari lalu) agar tarif
+  Rp1.000 berlaku di seluruh rentang data uji.
+- Nilai status mengikuti yang ditulis aplikasi saat ini. Beberapa memicu bug antar modul yang
+  memang ingin dimunculkan saat black-box (mis. Anggota yang punya denda masih bisa meminjam).
