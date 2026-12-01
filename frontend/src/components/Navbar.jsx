@@ -30,19 +30,11 @@ export default function Navbar({
 
         <div className="brand-logo">
           <div className="brand-badge-icon">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
+            <img
+              src="/siapt_logo.png"
+              alt="Logo SIAPT UNAND"
+              className="brand-logo-img"
+            />
           </div>
           <div className="brand-text">
             <span className="brand-title">SIAPT UNAND</span>

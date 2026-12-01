@@ -20,9 +20,9 @@ export function isProduction() {
   return process.env.NODE_ENV === 'production';
 }
 
-// Nomor WhatsApp Pustakawan, hanya digit dengan kode negara. Default: +62 823-6950-2005
+// Nomor WhatsApp Pustakawan/Admin dari WA_NUMBER di backend/app/.env (hanya digit dengan kode negara).
 export function getWhatsAppNumber() {
-  return String(process.env.WA_NUMBER || '6282369502005').replace(/\D/g, '');
+  return String(process.env.WA_NUMBER || '').replace(/\D/g, '');
 }
 
 export function getGeminiConfig() {

@@ -262,6 +262,31 @@ describe('App', () => {
     expect(screen.getByText('SIAPT UNAND')).toBeInTheDocument();
   });
 
+  it('menampilkan landing page dengan card Login dan Katalog Buku serta navigasi publik tanpa login', async () => {
+    createKoleksiFetchMock(sampleCollections);
+
+    render(<App />);
+
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: 'Login' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: 'Katalog Buku' })).toBeVisible();
+
+    // Masuk ke Katalog Buku publik tanpa login
+    clickButton(/Buka Katalog Buku/i);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Clean Code' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Pinjam Mandiri/i })).not.toBeInTheDocument();
+
+    // Kembali ke Beranda lalu ke halaman Login, lalu kembali lagi ke Beranda
+    clickButton(/Beranda/i);
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+
+    clickButton(/Masuk ke Halaman Login/i);
+    expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+
+    clickButton(/Kembali ke Beranda/i);
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+  }, 15000);
+
   it('menampilkan status memuat saat sesi sedang dicek', () => {
     createKoleksiFetchMock([]);
     sesi.loading = true;
