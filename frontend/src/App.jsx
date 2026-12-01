@@ -3,20 +3,43 @@ import './App.css';
 
 import Navbar from './components/Navbar.jsx';
 import Sidebar from './components/Sidebar.jsx';
-import AuthPage from './pages/auth/AuthPage.jsx';
+import ChatbotWidget from './components/ChatbotWidget.jsx';
+import LoginPage from './pages/auth/LoginPage.jsx';
 import AnggotaPage from './pages/anggota/index.jsx';
 import PustakawanPage from './pages/pustakawan/index.jsx';
 import PengelolaPage from './pages/pengelola/index.jsx';
 import AdminPage from './pages/admin/index.jsx';
+import PermintaanLayanan from './pages/pustakawan/PermintaanLayanan.jsx';
+import useSession from './hooks/useSession.js';
 import { aturPengenalSementara } from './services/apiClient.js';
 
 import {
   initialLoans,
 } from './mockData.js';
 
+// Default menu per role
+const getDefaultMenuForRole = (role) => {
+  switch (role) {
+    case 'Anggota':
+      return 'beranda';
+    case 'Pustakawan':
+      return 'daftar-koleksi';
+    case 'Pengelola':
+      return 'dashboard-analitik';
+    case 'Admin':
+      return 'home';
+    default:
+      return 'beranda';
+  }
+};
+
 export default function App() {
-  // Session User State
-  const [currentUser, setCurrentUser] = useState(null);
+  // Session dari backend (menggantikan login mock lama)
+  const { user, loading, sessionError, retrySession, login, logout } = useSession();
+  const [logoutError, setLogoutError] = useState('');
+  // Perubahan nama/pengenal akun sendiri (Admin) yang belum tercermin di session backend
+  const [perubahanAkun, setPerubahanAkun] = useState(null);
+  const currentUser = user ? { ...user, ...perubahanAkun } : null;
   // Nomor sesi login: naik setiap login/logout. Hasil simpan yang selesai setelah sesinya
   // berganti tidak boleh mengubah identitas sesi yang baru.
   const sesiAktifRef = useRef(0);
@@ -28,7 +51,14 @@ export default function App() {
     sesiAktifRef.current += 1;
     setIdSesi(sesiAktifRef.current);
     simpanSendiriRef.current = null; // sesi baru tidak ikut terkunci oleh penyimpanan sesi lama
+    setPerubahanAkun(null);
   };
+
+  // Bypass auth sementara (lihat services/apiClient.js): identitas mengikuti akun session
+  const pengenalSesi = user?.pengenal;
+  useEffect(() => {
+    if (pengenalSesi) aturPengenalSementara(pengenalSesi);
+  }, [pengenalSesi]);
 
   // Active Menu State
   const [activeMenu, setActiveMenu] = useState('beranda');
@@ -173,38 +203,34 @@ export default function App() {
     if (newPubs.length > 0) setDbPublishers((prev) => Array.from(new Set([...prev, ...newPubs])));
   };
 
-  // Default menu per role
-  const getDefaultMenuForRole = (role) => {
-    switch (role) {
-      case 'Anggota':
-        return 'beranda';
-      case 'Pustakawan':
-        return 'daftar-koleksi';
-      case 'Pengelola':
-        return 'dashboard-analitik';
-      case 'Admin':
-        return 'home';
-      default:
-        return 'beranda';
+  // Setiap kali user berubah (login / logout), reset menu ke default perannya
+  useEffect(() => {
+    if (user) {
+      setActiveMenu(getDefaultMenuForRole(user.role));
     }
-  };
-
-  // Login Handler
-  const handleLogin = (user) => {
-    gantiSesi();
-    aturPengenalSementara(user.pengenal); // bypass auth sementara, lihat services/apiClient.js
-    setCurrentUser(user);
-    setActiveMenu(getDefaultMenuForRole(user.role));
     setIsSidebarOpen(false);
+  }, [user]);
+
+  // Login Handler: muat ulang katalog setelah berhasil masuk
+  const handleLogin = async (pengenal, kataSandi) => {
+    const akun = await login(pengenal, kataSandi);
+    gantiSesi();
     fetchCollectionsFromDb();
+    return akun;
   };
 
   // Logout Handler
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    setLogoutError('');
     gantiSesi();
-    aturPengenalSementara(null);
-    setCurrentUser(null);
-    setIsSidebarOpen(false);
+    try {
+      await logout();
+      aturPengenalSementara(null);
+      setIsSidebarOpen(false);
+    } catch {
+      aturPengenalSementara(currentUser?.pengenal);
+      setLogoutError('Gagal keluar. Kamu masih login, periksa koneksi lalu coba lagi.');
+    }
   };
 
   // Admin mengubah nama/pengenal akunnya sendiri: identitas sesi ikut diperbarui,
@@ -213,11 +239,11 @@ export default function App() {
     (akun) => {
       if (sesiAktifRef.current !== idSesi) return;
       aturPengenalSementara(akun.pengenal);
-      setCurrentUser((lama) =>
-        lama
-          ? { ...lama, id_pengguna: akun.id_pengguna, nama: akun.nama || akun.pengenal, pengenal: akun.pengenal }
-          : lama,
-      );
+      setPerubahanAkun({
+        id_pengguna: akun.id_pengguna,
+        nama: akun.nama || akun.pengenal,
+        pengenal: akun.pengenal,
+      });
     },
     [idSesi],
   );
@@ -337,9 +363,32 @@ export default function App() {
     return json.data;
   };
 
-  // Jika belum login, tampilkan halaman autentikasi
-  if (!currentUser) {
-    return <AuthPage onLogin={handleLogin} />;
+  // Sedang mengecek sesi ke backend
+  if (loading) {
+    return (
+      <div className="auth-wrapper">
+        <p>Memuat…</p>
+      </div>
+    );
+  }
+
+  // Gagal mengecek sesi (jaringan/server): jangan dianggap belum login
+  if (sessionError && !user) {
+    return (
+      <div className="auth-wrapper">
+        <div className="auth-card">
+          <div className="alert-error" role="alert">{sessionError}</div>
+          <button type="button" className="btn-primary btn-block" onClick={retrySession}>
+            Coba lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Belum login: tampilkan halaman login
+  if (!user) {
+    return <LoginPage onLogin={handleLogin} />;
   }
 
   return (
@@ -354,7 +403,7 @@ export default function App() {
       <div className="app-main-layout">
         {/* Sidebar Navigasi Berdasarkan Peran */}
         <Sidebar
-          role={currentUser.role}
+          role={user.role}
           activeMenu={activeMenu}
           onSelectMenu={(menuId) => setActiveMenu(menuId)}
           isOpen={isSidebarOpen}
@@ -363,7 +412,16 @@ export default function App() {
 
         {/* Konten Halaman Berdasarkan Peran */}
         <main className="app-content-body">
-          {currentUser.role === 'Anggota' && (
+          {logoutError && (
+            <div className="alert-error" role="alert">
+              {logoutError}{' '}
+              <button type="button" className="btn-outline-sm" onClick={handleLogout}>
+                Coba keluar lagi
+              </button>
+            </div>
+          )}
+
+          {user.role === 'Anggota' && (
             <AnggotaPage
               activeMenu={activeMenu}
               currentUser={currentUser}
@@ -376,7 +434,7 @@ export default function App() {
             />
           )}
 
-          {currentUser.role === 'Pustakawan' && (
+          {user.role === 'Pustakawan' && activeMenu !== 'permintaan-layanan' && (
             <PustakawanPage
               activeMenu={activeMenu}
               currentUser={currentUser}
@@ -396,9 +454,13 @@ export default function App() {
             />
           )}
 
-          {currentUser.role === 'Pengelola' && <PengelolaPage activeMenu={activeMenu} />}
+          {user.role === 'Pustakawan' && activeMenu === 'permintaan-layanan' && (
+            <PermintaanLayanan />
+          )}
 
-          {currentUser.role === 'Admin' && (
+          {user.role === 'Pengelola' && <PengelolaPage activeMenu={activeMenu} />}
+
+          {user.role === 'Admin' && (
             <AdminPage
               activeMenu={activeMenu}
               currentUser={currentUser}
@@ -408,6 +470,9 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Chatbot hanya untuk Anggota */}
+      {user.role === 'Anggota' && <ChatbotWidget />}
     </div>
   );
 }

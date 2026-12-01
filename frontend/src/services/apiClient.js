@@ -1,12 +1,8 @@
 /**
- * SEMENTARA: antarmuka disalin dari apiClient.js milik Clara (feat/clara-auth-chatbot):
- * `apiRequest(path, { method, body })` dan `ApiError`. Saat PR Clara masuk staging,
- * pakai file milik Clara dan hapus bagian "bypass auth" di bawah.
- *
- * Bypass auth (hanya untuk uji lokal, default MATI):
+ * Bypass auth SEMENTARA (hanya untuk uji lokal, default MATI):
  * - frontend/.env.local   VITE_AUTH_SEMENTARA=true
  * - backend/app/.env      AUTH_SEMENTARA=true
- * Header `x-pengenal` diambil dari akun yang dipilih di halaman login mock.
+ * Header `x-pengenal` diambil dari akun yang sedang login (session).
  * VITE_PENGENAL_SEMENTARA hanya dipakai sebelum ada login/logout; setelah logout tidak ada header.
  */
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
