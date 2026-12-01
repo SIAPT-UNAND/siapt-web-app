@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
+import '../src/config/database.js';
+import { FAQ_AWAL } from '../src/modules/auth-chatbot/faq.data.mjs';
 
 const prisma = new PrismaClient();
 
@@ -33,46 +35,6 @@ const KONFIGURASI = [
     nilai_min: '20',
     nilai_maks: '2000',
     wajib: true,
-  },
-];
-
-const FAQ_AWAL = [
-  {
-    pertanyaan: 'Bagaimana cara meminjam koleksi?',
-    jawaban:
-      'Cari koleksi di halaman Beranda, lalu pilih Pinjam Mandiri. Sistem akan memeriksa status akun, denda yang belum lunas, ketersediaan koleksi, dan batas peminjaman aktif. Jika semua aturan terpenuhi, peminjaman langsung tercatat dengan status Dipinjam.',
-    kata_kunci: 'pinjam,meminjam,peminjaman,cara pinjam,mau pinjam,pinjam buku',
-  },
-  {
-    pertanyaan: 'Bagaimana cara mencari koleksi?',
-    jawaban:
-      'Gunakan kolom pencarian di halaman Beranda, lalu masukkan judul, pengarang, kategori, atau kata kunci. Kamu juga bisa memakai filter kategori.',
-    kata_kunci: 'cari,mencari,pencarian,judul,pengarang,kategori',
-  },
-  {
-    pertanyaan: 'Bagaimana cara mengembalikan koleksi?',
-    jawaban:
-      'Pengembalian diproses oleh Pustakawan. Serahkan koleksi secara fisik kepada Pustakawan, lalu Pustakawan mengonfirmasi pengembalian di sistem.',
-    kata_kunci: 'kembali,mengembalikan,dikembalikan,pengembalian,balikin',
-  },
-  {
-    pertanyaan: 'Kapan denda dikenakan?',
-    jawaban:
-      'Denda terbentuk jika koleksi dikembalikan setelah tanggal jatuh tempo. Nominalnya mengikuti tarif denda per hari pada konfigurasi sistem.',
-    kata_kunci: 'denda,terlambat,telat,keterlambatan,jatuh tempo',
-  },
-  {
-    pertanyaan: 'Bagaimana cara membayar denda?',
-    jawaban:
-      'Pembayaran dilakukan di luar sistem sesuai informasi pembayaran yang ditampilkan, lalu unggah bukti pembayarannya. Status menjadi Menunggu verifikasi dan baru Lunas setelah disetujui Pustakawan.',
-    kata_kunci:
-      'bayar denda,membayar denda,pembayaran denda,bayar,membayar,bukti pembayaran,unggah bukti',
-  },
-  {
-    pertanyaan: 'Saya lupa kata sandi, bagaimana?',
-    jawaban:
-      'Pilih Lupa kata sandi di halaman login, lalu hubungi Admin lewat WhatsApp. Admin akan membantu mengatur ulang akunmu.',
-    kata_kunci: 'lupa,kata sandi,password,sandi,reset',
   },
 ];
 
@@ -111,9 +73,17 @@ async function main() {
     });
   }
 
-  if ((await prisma.faq.count()) === 0) {
-    await prisma.faq.createMany({ data: FAQ_AWAL.map((f) => ({ ...f, status_aktif: true })) });
+  // Tambahkan FAQ yang belum ada. FAQ yang sudah ada (termasuk hasil ubahan Pustakawan) tidak disentuh.
+  const sudahAda = new Set(
+    (await prisma.faq.findMany({ select: { pertanyaan: true } })).map((f) =>
+      String(f.pertanyaan ?? '').trim().toLowerCase(),
+    ),
+  );
+  const faqBaru = FAQ_AWAL.filter((f) => !sudahAda.has(f.pertanyaan.toLowerCase()));
+  if (faqBaru.length) {
+    await prisma.faq.createMany({ data: faqBaru.map((f) => ({ ...f, status_aktif: true })) });
   }
+  console.log(`FAQ baru ditambahkan: ${faqBaru.length}`);
 
   console.log('Seed selesai.');
   console.log('Akun demo (kata sandi akun yang baru dibuat: ' + PASSWORD_DEMO + '):');

@@ -71,7 +71,7 @@ beforeEach(() => {
   db.detailPeminjaman.updateMany.mockResolvedValue({ count: 1 });
   db.peminjaman.findUnique.mockResolvedValue(null);
   db.peminjaman.create.mockResolvedValue({ id_peminjaman: 5 });
-  db.peminjaman.update.mockResolvedValue(hasilTersimpan({ tanggal_jatuh_tempo: new Date('2026-11-30') }));
+  db.peminjaman.update.mockResolvedValue(hasilTersimpan({ tanggal_jatuh_tempo: new Date('2099-11-30') }));
 });
 
 describe('POST /api/peminjaman/mandiri', () => {

@@ -4,9 +4,10 @@ import PermintaanSaya from './PermintaanSaya.jsx';
 import TombolAjukan from './TombolAjukan.jsx';
 import './chatbot.css';
 
-const SAPAAN = 'Halo! Aku asisten SIAPT. Tanyakan apa saja seputar layanan perpustakaan ya.';
+const SAPAAN = 'Halo! Aku asisten SIAPT. Tanya seputar layanan perpustakaan, atau minta rekomendasi, misalnya "buku tentang jaringan".';
 
 const PERTANYAAN_CEPAT = [
+  'Rekomendasikan buku untukku',
   'Bagaimana cara meminjam koleksi?',
   'Kapan denda dikenakan?',
   'Bagaimana cara membayar denda?',
@@ -15,6 +16,7 @@ const PERTANYAAN_CEPAT = [
 
 const LABEL_SUMBER = {
   faq: 'Dari FAQ perpustakaan',
+  katalog: 'Dari katalog perpustakaan',
   gemini: 'Dijawab AI, bisa keliru',
 };
 
@@ -179,7 +181,7 @@ export default function ChatbotWidget() {
           <header className="chatbot-header">
             <div>
               <h2 className="chatbot-title">Chatbot AI SIAPT</h2>
-              <p className="chatbot-subtitle">Tanya seputar layanan perpustakaan</p>
+              <p className="chatbot-subtitle">Tanya layanan dan cari rekomendasi buku</p>
             </div>
             <button
               type="button"

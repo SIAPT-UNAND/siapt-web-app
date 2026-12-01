@@ -10,19 +10,31 @@ import {
 import { createRateLimiter, sendFail, sendOk } from './http.mjs';
 import { requireAuth, requireRole } from './auth.middleware.mjs';
 import { answerQuestion, buildChatbotWhatsApp } from './chatbot.service.mjs';
+import { buatPencariBuku, sumberDariRiwayat } from './rekomendasi.service.mjs';
 
 const router = Router();
 
 const chatLimiter = createRateLimiter({
   windowMs: 60 * 1000,
-  max: 15,
+  max: 20,
   message: 'Terlalu banyak pesan. Tunggu sebentar lalu coba lagi.',
   keyFn: (req) => `chat|${req.user?.id ?? req.ip}`,
 });
 
+// Kunci ketentuan peminjaman (sama dengan konfigurasi yang diatur Admin)
+const KUNCI_KETENTUAN = {
+  maks_pinjam: 'maks_pinjam_eksemplar',
+  durasi_hari: 'durasi_pinjam_hari',
+  tarif_denda: 'tarif_denda_per_hari',
+};
+
 async function bacaKonfigurasi() {
   const rows = await prisma.konfigurasiSistem.findMany({
-    where: { kunci_parameter: { in: [KUNCI_CHATBOT_AKTIF, KUNCI_CHATBOT_PANJANG] } },
+    where: {
+      kunci_parameter: {
+        in: [KUNCI_CHATBOT_AKTIF, KUNCI_CHATBOT_PANJANG, ...Object.values(KUNCI_KETENTUAN)],
+      },
+    },
   });
   const map = Object.fromEntries(rows.map((r) => [r.kunci_parameter, r.nilai]));
 
@@ -35,7 +47,12 @@ async function bacaKonfigurasi() {
   if (!Number.isInteger(panjangMaks) || panjangMaks < 20 || panjangMaks > 2000) {
     panjangMaks = PANJANG_PESAN_DEFAULT;
   }
-  return { aktif, panjangMaks };
+  const ketentuan = {};
+  for (const [nama, kunci] of Object.entries(KUNCI_KETENTUAN)) {
+    const angka = Number(map[kunci]);
+    if (Number.isFinite(angka) && angka > 0) ketentuan[nama] = angka;
+  }
+  return { aktif, panjangMaks, ketentuan };
 }
 
 router.get('/chatbot/riwayat', requireAuth, requireRole('Anggota'), async (req, res, next) => {
@@ -56,7 +73,7 @@ router.get('/chatbot/riwayat', requireAuth, requireRole('Anggota'), async (req, 
       jawaban: r.jawaban ?? '',
       is_fallback: Boolean(r.is_fallback),
       diajukan: Boolean(r.permintaan_layanan),
-      sumber: r.is_fallback ? 'whatsapp' : r.id_faq ? 'faq' : 'gemini',
+      sumber: sumberDariRiwayat(r),
       waktu: r.waktu,
       whatsapp: r.is_fallback
         ? buildChatbotWhatsApp({
@@ -76,7 +93,7 @@ router.get('/chatbot/riwayat', requireAuth, requireRole('Anggota'), async (req, 
 
 router.post('/chatbot/pesan', requireAuth, requireRole('Anggota'), chatLimiter, async (req, res) => {
   try {
-    const { aktif, panjangMaks } = await bacaKonfigurasi();
+    const { aktif, panjangMaks, ketentuan } = await bacaKonfigurasi();
 
     const pesan = String(req.body?.pesan ?? '').trim();
     if (!pesan) {
@@ -103,6 +120,8 @@ router.post('/chatbot/pesan', requireAuth, requireRole('Anggota'), chatLimiter, 
       pesan,
       riwayat: riwayatDesc.reverse(),
       faqs,
+      ketentuan,
+      cariBuku: buatPencariBuku(prisma),
       user: req.user,
       aktif,
       gemini: getGeminiConfig(),
