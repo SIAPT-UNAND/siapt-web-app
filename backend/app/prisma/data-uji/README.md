@@ -20,18 +20,32 @@ Koleksi diambil dari katalog Perpustakaan Unand (data bibliografis, bukan data p
 3. Jalankan dari folder `siapt-web-app`:
 
 ```bash
-npm run seed -w @siapt/backend-app              # seed bawaan, MENGHAPUS SEMUA DATA
+npm run db:reset -w @siapt/backend-app          # opsional: MENGOSONGKAN SEMUA DATA (lihat di bawah)
+npm run seed -w @siapt/backend-app              # seed bawaan (tidak menghapus data yang sudah ada)
 npm run seed:auth-chatbot -w @siapt/backend-app # role Pengelola, parameter chatbot, FAQ
 npm run seed:uji -w @siapt/backend-app          # data uji
 ```
 
 Di akhir, script mencetak angka indikator dashboard yang dihitung dari database, untuk
-dibandingkan dengan hitungan manual.
+dibandingkan dengan tampilan dashboard.
 
-`npm run seed:uji` boleh dijalankan ulang sendiri untuk mengembalikan data uji ke kondisi awal.
-Kalau selama pengujian akun uji sempat memproses data bawaan (mis. Pustakawan uji mengembalikan
-pinjaman Anggota bawaan), script berhenti dan meminta urutan lengkap 3 langkah di atas.
-Akun lain yang dibuat saat pengujian (mis. lewat Kelola Akun) tidak ikut dihapus.
+### Kapan perlu `npm run db:reset`
+
+`npm run seed` tidak lagi menghapus data, jadi `db:reset` adalah satu-satunya langkah yang
+mengosongkan database (menghapus semua tabel lalu membuat ulang dari migrasi, tanpa seed).
+**Hanya untuk database di laptop.** Jangan jalankan di server staging/production.
+
+Pakai `db:reset` bila butuh kondisi bersih:
+- sebelum UAT atau putaran black-box dari awal;
+- bila ingin angka dashboard sama persis dengan hitungan manual dokumen pengujian
+  (data bawaan dibuat relatif terhadap hari pertama kali di-seed, lalu "menua");
+- bila `npm run seed:uji` berhenti karena akun uji sempat memproses data bawaan
+  (mis. Pustakawan uji mengembalikan pinjaman Anggota bawaan).
+
+Tanpa `db:reset`, `npm run seed:uji` tetap boleh dijalankan ulang kapan saja untuk mengembalikan
+data uji ke kondisi awal. Untuk uji dashboard, bandingkan layar dengan angka total yang dicetak
+`seed:uji` pada hari yang sama. Akun lain yang dibuat saat pengujian (mis. lewat Kelola Akun)
+tidak ikut dihapus oleh `seed:uji`.
 
 Script menolak berjalan bila `NODE_ENV=production` kecuali dengan `--izinkan-server`
 (hanya dengan persetujuan pengelola server).

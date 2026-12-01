@@ -1,8 +1,9 @@
 /**
  * Seed data dan akun uji (#183) untuk black-box testing (#184) dan UAT.
  *
- * Urutan lengkap (lihat prisma/data-uji/README.md):
- *   1. npm run seed -w @siapt/backend-app              (seed bawaan, menghapus semua data)
+ * Urutan dari kondisi bersih (lihat prisma/data-uji/README.md):
+ *   0. npm run db:reset -w @siapt/backend-app          (opsional: MENGOSONGKAN database, hanya di laptop)
+ *   1. npm run seed -w @siapt/backend-app              (seed bawaan, tidak menghapus data)
  *   2. npm run seed:auth-chatbot -w @siapt/backend-app (role Pengelola, parameter chatbot, FAQ)
  *   3. npm run seed:uji -w @siapt/backend-app          (script ini)
  *
@@ -94,7 +95,8 @@ async function bersihkan(tx) {
   if (tersentuh.some((n) => n > 0)) {
     throw new Error(
       'Ada transaksi pengujian yang melibatkan data bawaan (mis. Pustakawan uji memproses pinjaman ' +
-        'Anggota seed). Jalankan urutan lengkap: npm run seed, npm run seed:auth-chatbot, lalu npm run seed:uji.',
+        'Anggota seed). Kosongkan database dulu dengan npm run db:reset (hanya di laptop), lalu jalankan ' +
+        'npm run seed, npm run seed:auth-chatbot, dan npm run seed:uji.',
     );
   }
 
