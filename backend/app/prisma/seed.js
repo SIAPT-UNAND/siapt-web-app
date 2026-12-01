@@ -1,7 +1,35 @@
 import '../src/config/database.js';
 import { PrismaClient } from '@prisma/client';
+import { pathToFileURL } from 'node:url';
 
 const prisma = new PrismaClient();
+
+function assertSeedIdentity(existing, data, identityFields) {
+  for (const field of identityFields) {
+    const existingValue = existing[field];
+    const seedValue = data[field];
+    const matches = existingValue === seedValue
+      || (existingValue != null && seedValue != null && String(existingValue) === String(seedValue));
+    if (!matches) {
+      throw new Error(`Seed data conflicts with existing "${field}"`);
+    }
+  }
+}
+
+export async function upsertSeedRecord(model, where, data, identityFields = []) {
+  const record = await model.upsert({ where, create: data, update: {} });
+  assertSeedIdentity(record, data, identityFields);
+  return record;
+}
+
+export async function createSeedRecordIfMissing(model, where, data, identityFields = []) {
+  const existing = await model.findFirst({ where });
+  if (existing) {
+    assertSeedIdentity(existing, data, identityFields);
+    return existing;
+  }
+  return model.create({ data });
+}
 
 /**
  * Helper untuk membuat objek Date (UTC midnight) mundur sebanyak `days` hari dari hari ini.
@@ -36,46 +64,38 @@ function countOverdueDaysDifference(dueDate, referenceDate) {
 }
 
 async function main() {
+  await prisma.$transaction(
+    (transaction) => seedData(transaction),
+    { maxWait: 10_000, timeout: 120_000 }
+  );
+}
+
+async function seedData(prisma) {
   console.log('🌱 Memulai proses seeding database SIAPT...');
-
-  // 1. Bersihkan data lama dengan urutan aman (menghindari pelanggaran foreign key)
-  console.log('🧹 Membersihkan data sebelumnya...');
-  await prisma.rincianPembayaran.deleteMany();
-  await prisma.pembayaranDenda.deleteMany();
-  await prisma.koreksiDenda.deleteMany();
-  await prisma.denda.deleteMany();
-  await prisma.detailPeminjaman.deleteMany();
-  await prisma.peminjaman.deleteMany();
-  await prisma.usulanKoleksi.deleteMany();
-  await prisma.tanggapanPermintaan.deleteMany();
-  await prisma.permintaanLayanan.deleteMany();
-  await prisma.pesanChatbot.deleteMany();
-  await prisma.logKonfigurasi.deleteMany();
-  await prisma.eksemplar.deleteMany();
-  await prisma.koleksiPengarang.deleteMany();
-  await prisma.koleksi.deleteMany();
-  await prisma.pengguna.deleteMany();
-  await prisma.konfigurasiSistem.deleteMany();
-  await prisma.faq.deleteMany();
-  await prisma.pengarang.deleteMany();
-  await prisma.kategori.deleteMany();
-  await prisma.role.deleteMany();
-
   // ==========================================
   // 1. SEED TABEL MASTER
   // ==========================================
   console.log('📌 Seeding Master Data...');
 
   // Role
-  const roleAdmin = await prisma.role.create({
-    data: { nama_role: 'Admin' },
-  });
-  const rolePustakawan = await prisma.role.create({
-    data: { nama_role: 'Pustakawan' },
-  });
-  const roleAnggota = await prisma.role.create({
-    data: { nama_role: 'Anggota' },
-  });
+  const roleAdmin = await upsertSeedRecord(
+    prisma.role,
+    { nama_role: 'Admin' },
+    { nama_role: 'Admin' },
+    ['nama_role']
+  );
+  const rolePustakawan = await upsertSeedRecord(
+    prisma.role,
+    { nama_role: 'Pustakawan' },
+    { nama_role: 'Pustakawan' },
+    ['nama_role']
+  );
+  const roleAnggota = await upsertSeedRecord(
+    prisma.role,
+    { nama_role: 'Anggota' },
+    { nama_role: 'Anggota' },
+    ['nama_role']
+  );
 
   // Kategori (10 Kategori Utama Perpustakaan)
   const categoryNames = [
@@ -93,12 +113,15 @@ async function main() {
 
   const kategoriMap = {};
   for (const nama_kategori of categoryNames) {
-    const createdKat = await prisma.kategori.create({
-      data: {
+    const createdKat = await upsertSeedRecord(
+      prisma.kategori,
+      { nama_kategori },
+      {
         nama_kategori,
         status_aktif: true,
       },
-    });
+      ['nama_kategori']
+    );
     kategoriMap[nama_kategori] = createdKat;
   }
 
@@ -118,35 +141,48 @@ async function main() {
 
   const pengarangMap = {};
   for (const nama_pengarang of authorNames) {
-    const createdAuthor = await prisma.pengarang.create({
-      data: { nama_pengarang },
-    });
+    const createdAuthor = await createSeedRecordIfMissing(
+      prisma.pengarang,
+      { nama_pengarang },
+      { nama_pengarang },
+      ['nama_pengarang']
+    );
     pengarangMap[nama_pengarang] = createdAuthor;
   }
 
   // FAQ
-  const faqPinjam = await prisma.faq.create({
-    data: {
+  const faqPinjamData = {
       pertanyaan: 'Berapa batas waktu peminjaman buku untuk mahasiswa?',
       jawaban:
         'Batas waktu peminjaman buku adalah 7 hari kalender dan dapat diperpanjang maksimal 2 kali bila tidak sedang dipesan oleh pengguna lain.',
       kata_kunci: 'pinjam, durasi, perpanjangan, batas waktu',
       status_aktif: true,
-    },
-  });
-  await prisma.faq.create({
-    data: {
+  };
+  const faqPinjam = await createSeedRecordIfMissing(
+    prisma.faq,
+    { pertanyaan: faqPinjamData.pertanyaan },
+    faqPinjamData,
+    ['pertanyaan']
+  );
+  const faqDendaData = {
       pertanyaan: 'Bagaimana prosedur penyelesaian denda keterlambatan?',
       jawaban:
         'Penyelesaian denda dapat dilakukan dengan transfer ke rekening resmi perpustakaan dan mengunggah bukti bayar di aplikasi, atau langsung di loket sirkulasi.',
       kata_kunci: 'denda, bayar, transfer, loket',
       status_aktif: true,
-    },
-  });
+  };
+  await createSeedRecordIfMissing(
+    prisma.faq,
+    { pertanyaan: faqDendaData.pertanyaan },
+    faqDendaData,
+    ['pertanyaan']
+  );
 
   // Konfigurasi Sistem
-  await prisma.konfigurasiSistem.create({
-    data: {
+  await upsertSeedRecord(
+    prisma.konfigurasiSistem,
+    { kunci_parameter: 'maks_pinjam_eksemplar' },
+    {
       kunci_parameter: 'maks_pinjam_eksemplar',
       nilai: '3',
       tipe_data: 'number',
@@ -155,9 +191,12 @@ async function main() {
       nilai_maks: '10',
       wajib: true,
     },
-  });
-  const konfigTarifDenda = await prisma.konfigurasiSistem.create({
-    data: {
+    ['kunci_parameter']
+  );
+  const konfigTarifDenda = await upsertSeedRecord(
+    prisma.konfigurasiSistem,
+    { kunci_parameter: 'tarif_denda_per_hari' },
+    {
       kunci_parameter: 'tarif_denda_per_hari',
       nilai: '1000',
       tipe_data: 'decimal',
@@ -166,9 +205,12 @@ async function main() {
       nilai_maks: '10000',
       wajib: true,
     },
-  });
-  await prisma.konfigurasiSistem.create({
-    data: {
+    ['kunci_parameter']
+  );
+  await upsertSeedRecord(
+    prisma.konfigurasiSistem,
+    { kunci_parameter: 'durasi_pinjam_hari' },
+    {
       kunci_parameter: 'durasi_pinjam_hari',
       nilai: '7',
       tipe_data: 'number',
@@ -177,34 +219,43 @@ async function main() {
       nilai_maks: '30',
       wajib: true,
     },
-  });
+    ['kunci_parameter']
+  );
 
   // ==========================================
   // 2. SEED PENGGUNA (1 ADMIN, 1 PUSTAKAWAN, 10 ANGGOTA)
   // ==========================================
   console.log('📌 Seeding Pengguna (Admin, Pustakawan & 10 Anggota)...');
 
-  const userAdmin = await prisma.pengguna.create({
-    data: {
+  const userAdminData = {
       id_role: roleAdmin.id_role,
       pengenal: 'ADM-001',
       nama: 'Administrator Sistem SIAPT',
       kata_sandi_hash: '$2b$10$eO1v0T31RjRz2gqV.exampleHashedPasswordAdmin',
       status_aktif: true,
       dibuat_pada: new Date(),
-    },
-  });
+  };
+  const userAdmin = await upsertSeedRecord(
+    prisma.pengguna,
+    { pengenal: userAdminData.pengenal },
+    userAdminData,
+    ['nama', 'id_role']
+  );
 
-  const userPustakawan = await prisma.pengguna.create({
-    data: {
+  const userPustakawanData = {
       id_role: rolePustakawan.id_role,
       pengenal: '198805122014042001',
       nama: 'Siti Rahmawati, S.I.Pust.',
       kata_sandi_hash: '$2b$10$eO1v0T31RjRz2gqV.exampleHashedPasswordPustakawan',
       status_aktif: true,
       dibuat_pada: new Date(),
-    },
-  });
+  };
+  const userPustakawan = await upsertSeedRecord(
+    prisma.pengguna,
+    { pengenal: userPustakawanData.pengenal },
+    userPustakawanData,
+    ['nama', 'id_role']
+  );
 
   const anggotaSeedList = [
     { pengenal: '2211521001', nama: 'Ahmad Fauzan' },
@@ -221,16 +272,20 @@ async function main() {
 
   const anggotaUsers = [];
   for (const m of anggotaSeedList) {
-    const createdUser = await prisma.pengguna.create({
-      data: {
+    const userData = {
         id_role: roleAnggota.id_role,
         pengenal: m.pengenal,
         nama: m.nama,
         kata_sandi_hash: '$2b$10$eO1v0T31RjRz2gqV.exampleHashedPasswordAnggota',
         status_aktif: true,
         dibuat_pada: new Date(),
-      },
-    });
+    };
+    const createdUser = await upsertSeedRecord(
+      prisma.pengguna,
+      { pengenal: m.pengenal },
+      userData,
+      ['nama', 'id_role']
+    );
     anggotaUsers.push(createdUser);
   }
 
@@ -433,8 +488,7 @@ async function main() {
   // Simpan seluruh koleksi, pengarang, dan eksemplar (default status TERSEDIA dulu)
   const eksemplarByCode = {};
   for (const book of booksSeedData) {
-    const createdKol = await prisma.koleksi.create({
-      data: {
+    const koleksiData = {
         kode_koleksi: book.kode_koleksi,
         id_kategori: kategoriMap[book.kategori].id_kategori,
         judul: book.judul,
@@ -447,27 +501,44 @@ async function main() {
         deskripsi: book.deskripsi,
         sampul: null,
         status_aktif: true,
-      },
-    });
+    };
+    const createdKol = await upsertSeedRecord(
+      prisma.koleksi,
+      { kode_koleksi: book.kode_koleksi },
+      koleksiData,
+      ['judul']
+    );
 
-    await prisma.koleksiPengarang.create({
-      data: {
+    await upsertSeedRecord(
+      prisma.koleksiPengarang,
+      {
+        id_koleksi_id_pengarang: {
+          id_koleksi: createdKol.id_koleksi,
+          id_pengarang: pengarangMap[book.pengarang].id_pengarang,
+        },
+      },
+      {
         id_koleksi: createdKol.id_koleksi,
         id_pengarang: pengarangMap[book.pengarang].id_pengarang,
         urutan: 1,
       },
-    });
+      ['id_koleksi', 'id_pengarang']
+    );
 
     for (const eks of book.eksemplarCodes) {
-      const createdEks = await prisma.eksemplar.create({
-        data: {
+      const eksemplarData = {
           id_koleksi: createdKol.id_koleksi,
           kode_eksemplar: eks.kode,
           lokasi_rak: eks.rak,
           status: 'TERSEDIA',
           dibuat_pada: new Date(),
-        },
-      });
+      };
+      const createdEks = await upsertSeedRecord(
+        prisma.eksemplar,
+        { kode_eksemplar: eks.kode },
+        eksemplarData,
+        ['id_koleksi']
+      );
       eksemplarByCode[eks.kode] = createdEks;
     }
   }
@@ -477,40 +548,62 @@ async function main() {
   // ==========================================
   console.log('📌 Seeding Log & Fitur Chatbot/Layanan...');
 
-  await prisma.logKonfigurasi.create({
-    data: {
+  await createSeedRecordIfMissing(
+    prisma.logKonfigurasi,
+    {
+      id_konfigurasi: konfigTarifDenda.id_konfigurasi,
+      id_pengubah: userAdmin.id_pengguna,
+      nilai_lama: '500',
+      nilai_baru: '1000',
+    },
+    {
       id_konfigurasi: konfigTarifDenda.id_konfigurasi,
       id_pengubah: userAdmin.id_pengguna,
       nilai_lama: '500',
       nilai_baru: '1000',
       waktu: new Date(),
     },
-  });
+    ['id_konfigurasi', 'id_pengubah', 'nilai_lama', 'nilai_baru']
+  );
 
-  await prisma.pesanChatbot.create({
-    data: {
+  const pesanPinjamData = {
       id_anggota: anggotaUsers[0].id_pengguna,
       id_faq: faqPinjam.id_faq,
       pertanyaan: 'Berapa hari saya bisa meminjam buku?',
       jawaban: faqPinjam.jawaban,
       is_fallback: false,
       waktu: new Date(),
+  };
+  await createSeedRecordIfMissing(
+    prisma.pesanChatbot,
+    {
+      id_anggota: pesanPinjamData.id_anggota,
+      id_faq: pesanPinjamData.id_faq,
+      pertanyaan: pesanPinjamData.pertanyaan,
     },
-  });
+    pesanPinjamData,
+    ['id_anggota', 'id_faq', 'pertanyaan']
+  );
 
-  const pesanUsulan = await prisma.pesanChatbot.create({
-    data: {
+  const pesanUsulanData = {
       id_anggota: anggotaUsers[0].id_pengguna,
       pertanyaan: 'Saya ingin mengusulkan pengadaan buku Designing Data-Intensive Applications',
       jawaban:
         'Permintaan usulan buku Anda telah kami daftarkan ke sistem dan akan ditinjau pustakawan.',
       is_fallback: true,
       waktu: new Date(),
+  };
+  const pesanUsulan = await createSeedRecordIfMissing(
+    prisma.pesanChatbot,
+    {
+      id_anggota: pesanUsulanData.id_anggota,
+      pertanyaan: pesanUsulanData.pertanyaan,
     },
-  });
+    pesanUsulanData,
+    ['id_anggota', 'pertanyaan']
+  );
 
-  const permintaanUsulan = await prisma.permintaanLayanan.create({
-    data: {
+  const permintaanUsulanData = {
       id_pesan: pesanUsulan.id_pesan,
       jenis_permintaan: 'USULAN_KOLEKSI',
       isi_permintaan:
@@ -518,29 +611,46 @@ async function main() {
       status: 'DISETUJUI',
       dibuat_pada: new Date(),
       diperbarui_pada: new Date(),
-    },
-  });
+  };
+  const permintaanUsulan = await upsertSeedRecord(
+    prisma.permintaanLayanan,
+    { id_pesan: pesanUsulan.id_pesan },
+    permintaanUsulanData,
+    ['id_pesan']
+  );
 
-  await prisma.tanggapanPermintaan.create({
-    data: {
+  const tanggapanData = {
       id_permintaan: permintaanUsulan.id_permintaan,
       id_pustakawan: userPustakawan.id_pengguna,
       catatan: 'Buku sangat relevan untuk kebutuhan kurikulum rekayasa data. Disetujui untuk pengadaan.',
       status_hasil: 'DISETUJUI',
       waktu: new Date(),
+  };
+  await createSeedRecordIfMissing(
+    prisma.tanggapanPermintaan,
+    {
+      id_permintaan: tanggapanData.id_permintaan,
+      id_pustakawan: tanggapanData.id_pustakawan,
+      catatan: tanggapanData.catatan,
     },
-  });
+    tanggapanData,
+    ['id_permintaan', 'id_pustakawan', 'catatan']
+  );
 
-  await prisma.usulanKoleksi.create({
-    data: {
+  const usulanKoleksiData = {
       id_permintaan: permintaanUsulan.id_permintaan,
       judul_usulan: 'Designing Data-Intensive Applications',
       pengarang_usulan: 'Martin Kleppmann',
       status_pengadaan: 'RENCANA_PENGADAAN',
       tahun_rencana: 2027,
       diperbarui_pada: new Date(),
-    },
-  });
+  };
+  await upsertSeedRecord(
+    prisma.usulanKoleksi,
+    { id_permintaan: permintaanUsulan.id_permintaan },
+    usulanKoleksiData,
+    ['id_permintaan']
+  );
 
   // ==========================================
   // 5. SEED TRANSAKSI PEMINJAMAN (22 BUKU DIPINJAM OLEH 10 ANGGOTA + VARIASI TANGGAL MULAI 15 HARI LALU)
@@ -634,8 +744,7 @@ async function main() {
     const overdueDays = countOverdueDaysDifference(tanggalJatuhTempo, today);
     const isLate = overdueDays > 0;
 
-    const createdLoan = await prisma.peminjaman.create({
-      data: {
+    const loanData = {
         nomor_transaksi: plan.nomor_transaksi,
         id_anggota: anggotaUsers[plan.anggotaIdx].id_pengguna,
         id_pustakawan_peminjaman: userPustakawan.id_pengguna,
@@ -644,8 +753,13 @@ async function main() {
         tanggal_jatuh_tempo: tanggalJatuhTempo,
         status: isLate ? 'TERLAMBAT' : 'SEDANG_DIPINJAM',
         kunci_idempotensi: `IDEMP-${plan.nomor_transaksi}`,
-      },
-    });
+    };
+    const createdLoan = await upsertSeedRecord(
+      prisma.peminjaman,
+      { nomor_transaksi: plan.nomor_transaksi },
+      loanData,
+      ['id_anggota']
+    );
 
     for (const kodeEks of plan.codes) {
       const eksRecord = eksemplarByCode[kodeEks];
@@ -653,28 +767,36 @@ async function main() {
         throw new Error(`Kode eksemplar ${kodeEks} tidak ditemukan saat seeding`);
       }
 
-      const detailRecord = await prisma.detailPeminjaman.create({
-        data: {
-          id_peminjaman: createdLoan.id_peminjaman,
-          id_eksemplar: eksRecord.id_eksemplar,
-          id_pustakawan_pengembalian: null,
-          tanggal_kembali: null,
-          status: 'DIPINJAM',
-        },
-      });
+      const detailWhere = {
+        id_peminjaman: createdLoan.id_peminjaman,
+        id_eksemplar: eksRecord.id_eksemplar,
+      };
+      let detailRecord = await prisma.detailPeminjaman.findFirst({ where: detailWhere });
+      if (!detailRecord) {
+        detailRecord = await prisma.detailPeminjaman.create({
+          data: {
+            id_peminjaman: createdLoan.id_peminjaman,
+            id_eksemplar: eksRecord.id_eksemplar,
+            id_pustakawan_pengembalian: null,
+            tanggal_kembali: null,
+            status: 'DIPINJAM',
+          },
+        });
 
-      // Tandai eksemplar sebagai DIPINJAM di tabel inventaris
-      await prisma.eksemplar.update({
-        where: { id_eksemplar: eksRecord.id_eksemplar },
-        data: { status: 'DIPINJAM' },
-      });
+        await prisma.eksemplar.updateMany({
+          where: { id_eksemplar: eksRecord.id_eksemplar, status: 'TERSEDIA' },
+          data: { status: 'DIPINJAM' },
+        });
+      }
 
       totalDipinjamCount++;
 
       // Catat denda berjalan untuk peminjaman yang sudah melewati tanggal jatuh tempo
-      if (isLate) {
-        await prisma.denda.create({
-          data: {
+      if (isLate && detailRecord.status === 'DIPINJAM') {
+        await upsertSeedRecord(
+          prisma.denda,
+          { id_detail: detailRecord.id_detail },
+          {
             id_detail: detailRecord.id_detail,
             hari_terlambat: overdueDays,
             tarif_per_hari: TARIF_DENDA,
@@ -683,7 +805,8 @@ async function main() {
             status: 'BELUM_LUNAS',
             dibuat_pada: new Date(),
           },
-        });
+          ['id_detail']
+        );
       }
     }
   }
@@ -691,8 +814,7 @@ async function main() {
   // Riwayat Transaksi Selesai (sudah dikembalikan terlambat + pembayaran denda terverifikasi)
   // Menggunakan salah satu eksemplar yang saat ini statusnya TERSEDIA (EKS-003-B)
   const eksRiwayat = eksemplarByCode['EKS-003-B'];
-  const peminjamanSelesai = await prisma.peminjaman.create({
-    data: {
+  const peminjamanSelesaiData = {
       nomor_transaksi: 'TRX-202611-001',
       id_anggota: anggotaUsers[0].id_pengguna,
       id_pustakawan_peminjaman: userPustakawan.id_pengguna,
@@ -701,21 +823,32 @@ async function main() {
       tanggal_jatuh_tempo: dateDaysAgo(today, 18),
       status: 'SELESAI',
       kunci_idempotensi: 'IDEMP-TRX-202611-001',
-    },
-  });
+  };
+  const peminjamanSelesai = await upsertSeedRecord(
+    prisma.peminjaman,
+    { nomor_transaksi: peminjamanSelesaiData.nomor_transaksi },
+    peminjamanSelesaiData,
+    ['id_anggota']
+  );
 
-  const detailPinjamSelesai = await prisma.detailPeminjaman.create({
-    data: {
+  const detailPinjamSelesaiData = {
       id_peminjaman: peminjamanSelesai.id_peminjaman,
       id_eksemplar: eksRiwayat.id_eksemplar,
       id_pustakawan_pengembalian: userPustakawan.id_pengguna,
       tanggal_kembali: dateDaysAgo(today, 16), // Terlambat 2 hari
       status: 'KEMBALI',
+  };
+  const detailPinjamSelesai = await createSeedRecordIfMissing(
+    prisma.detailPeminjaman,
+    {
+      id_peminjaman: detailPinjamSelesaiData.id_peminjaman,
+      id_eksemplar: detailPinjamSelesaiData.id_eksemplar,
     },
-  });
+    detailPinjamSelesaiData,
+    ['id_peminjaman', 'id_eksemplar']
+  );
 
-  const dendaTerlambatLunas = await prisma.denda.create({
-    data: {
+  const dendaLunasData = {
       id_detail: detailPinjamSelesai.id_detail,
       hari_terlambat: 2,
       tarif_per_hari: 1000.0,
@@ -723,22 +856,36 @@ async function main() {
       total_terbayar: 2000.0,
       status: 'LUNAS',
       dibuat_pada: dateDaysAgo(today, 16),
-    },
-  });
+  };
+  const dendaTerlambatLunas = await upsertSeedRecord(
+    prisma.denda,
+    { id_detail: detailPinjamSelesai.id_detail },
+    dendaLunasData,
+    ['id_detail']
+  );
 
-  await prisma.koreksiDenda.create({
-    data: {
+  const koreksiDendaData = {
       id_denda: dendaTerlambatLunas.id_denda,
       id_pustakawan: userPustakawan.id_pengguna,
       nominal_lama: 3000.0,
       nominal_baru: 2000.0,
       alasan: 'Penyesuaian hari libur fakultas pada hari minggu.',
       waktu: dateDaysAgo(today, 16),
+  };
+  await createSeedRecordIfMissing(
+    prisma.koreksiDenda,
+    {
+      id_denda: koreksiDendaData.id_denda,
+      id_pustakawan: koreksiDendaData.id_pustakawan,
+      nominal_lama: koreksiDendaData.nominal_lama,
+      nominal_baru: koreksiDendaData.nominal_baru,
+      alasan: koreksiDendaData.alasan,
     },
-  });
+    koreksiDendaData,
+    ['id_denda', 'id_pustakawan', 'nominal_lama', 'nominal_baru', 'alasan']
+  );
 
-  const bayarDenda = await prisma.pembayaranDenda.create({
-    data: {
+  const pembayaranDendaData = {
       id_anggota: anggotaUsers[0].id_pengguna,
       id_pemverifikasi: userPustakawan.id_pengguna,
       nominal_bayar: 2000.0,
@@ -747,27 +894,48 @@ async function main() {
       status: 'TERVERIFIKASI',
       waktu_unggah: dateDaysAgo(today, 16),
       waktu_verifikasi: dateDaysAgo(today, 16),
+  };
+  const bayarDenda = await createSeedRecordIfMissing(
+    prisma.pembayaranDenda,
+    {
+      id_anggota: pembayaranDendaData.id_anggota,
+      id_pemverifikasi: pembayaranDendaData.id_pemverifikasi,
+      nominal_bayar: pembayaranDendaData.nominal_bayar,
+      path_bukti: pembayaranDendaData.path_bukti,
+      status: pembayaranDendaData.status,
     },
-  });
+    pembayaranDendaData,
+    ['id_anggota', 'id_pemverifikasi', 'nominal_bayar', 'path_bukti', 'status']
+  );
 
-  await prisma.rincianPembayaran.create({
-    data: {
+  await upsertSeedRecord(
+    prisma.rincianPembayaran,
+    {
+      id_pembayaran_id_denda: {
+        id_pembayaran: bayarDenda.id_pembayaran,
+        id_denda: dendaTerlambatLunas.id_denda,
+      },
+    },
+    {
       id_pembayaran: bayarDenda.id_pembayaran,
       id_denda: dendaTerlambatLunas.id_denda,
       nominal_dialokasikan: 2000.0,
     },
-  });
+    ['id_pembayaran', 'id_denda']
+  );
 
   console.log(
     `✅ Seeding selesai: ${categoryNames.length} kategori, ${booksSeedData.length} buku (${Object.keys(eksemplarByCode).length} eksemplar), ${anggotaUsers.length} anggota, ${totalDipinjamCount} buku sedang dipinjam!`
   );
 }
 
-main()
-  .catch((e) => {
-    console.error('❌ Terjadi kesalahan saat seeding:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main()
+    .catch((e) => {
+      console.error('❌ Terjadi kesalahan saat seeding:', e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}
