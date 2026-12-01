@@ -78,7 +78,11 @@ router.get('/auth/me', requireAuth, (req, res) => {
 router.get('/auth/bantuan', (req, res) => {
   const teks =
     'Halo Admin SIAPT UNAND, saya lupa kata sandi akun saya. NIM/NIP saya: ';
-  return sendOk(res, { whatsapp: buildWhatsAppLink(getWhatsAppNumber(), teks) });
+  const whatsapp = buildWhatsAppLink(getWhatsAppNumber(), teks);
+  if (!whatsapp) {
+    return sendFail(res, 503, 'Nomor WhatsApp Admin belum diatur di konfigurasi server.');
+  }
+  return sendOk(res, { whatsapp });
 });
 
 export default router;

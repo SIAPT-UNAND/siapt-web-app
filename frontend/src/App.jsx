@@ -5,6 +5,7 @@ import Navbar from './components/Navbar.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import ChatbotWidget from './components/ChatbotWidget.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
+import { LandingPage, KatalogPublik } from './pages/publik/index.jsx';
 import AnggotaPage from './pages/anggota/index.jsx';
 import PustakawanPage from './pages/pustakawan/index.jsx';
 import PengelolaPage from './pages/pengelola/index.jsx';
@@ -62,6 +63,8 @@ export default function App() {
 
   // Active Menu State
   const [activeMenu, setActiveMenu] = useState('beranda');
+  // Tampilan publik saat belum login: 'landing' | 'login' | 'katalog'
+  const [publicView, setPublicView] = useState('landing');
 
   // Mobile Sidebar Toggle
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -227,6 +230,7 @@ export default function App() {
       await logout();
       aturPengenalSementara(null);
       setIsSidebarOpen(false);
+      setPublicView('login');
     } catch {
       aturPengenalSementara(currentUser?.pengenal);
       setLogoutError('Gagal keluar. Kamu masih login, periksa koneksi lalu coba lagi.');
@@ -386,9 +390,36 @@ export default function App() {
     );
   }
 
-  // Belum login: tampilkan halaman login
+  // Belum login: tampilkan landing page publik, katalog buku umum, atau halaman login
   if (!user) {
-    return <LoginPage onLogin={handleLogin} />;
+    if (publicView === 'katalog') {
+      return (
+        <KatalogPublik
+          collections={collections}
+          dbCategories={dbCategories}
+          isLoadingCollections={isLoadingCollections}
+          collectionError={collectionError}
+          onRefreshCollections={fetchCollectionsFromDb}
+          onBackToLanding={() => setPublicView('landing')}
+        />
+      );
+    }
+
+    if (publicView === 'login') {
+      return (
+        <LoginPage
+          onLogin={handleLogin}
+          onBackToLanding={() => setPublicView('landing')}
+        />
+      );
+    }
+
+    return (
+      <LandingPage
+        onGoToLogin={() => setPublicView('login')}
+        onGoToCatalog={() => setPublicView('katalog')}
+      />
+    );
   }
 
   return (
