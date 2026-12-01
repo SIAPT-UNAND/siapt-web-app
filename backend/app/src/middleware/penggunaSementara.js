@@ -1,30 +1,38 @@
 import prisma from '../lib/prisma.js';
+import { requireAuth } from '../modules/auth-chatbot/auth.middleware.mjs';
+
+const PESAN_BELUM_LOGIN = 'Silakan login terlebih dahulu.';
+
+const cariPengguna = (where) => prisma.pengguna.findUnique({ where, include: { role: true } });
 
 /**
- * SEMENTARA: pengganti login sampai modul autentikasi (UC-01) selesai.
- * Identitas diambil dari header `x-pengenal` (NIM/NIP/username, kolom pengguna.pengenal).
- * Ganti middleware ini dengan middleware autentikasi asli nanti;
- * route cukup membutuhkan `req.pengguna` berisi data pengguna + role.
+ * Autentikasi untuk route Koleksi, Peminjaman, dan Pengembalian.
+ * Identitas dibaca dari cookie sesi hasil login, lalu disimpan di req.pengguna (termasuk role).
+ * Header `x-pengenal` hanya diterima saat test otomatis (NODE_ENV=test).
  */
 export const penggunaSementara = async (req, res, next) => {
   try {
-    const pengenal = req.get('x-pengenal')?.trim();
-    if (!pengenal) {
-      return res.status(401).json({ success: false, message: 'Silakan login terlebih dahulu.' });
+    const pengenal = process.env.NODE_ENV === 'test' ? req.get('x-pengenal')?.trim() : '';
+    if (pengenal) {
+      const pengguna = await cariPengguna({ pengenal });
+      if (!pengguna) {
+        return res.status(401).json({ success: false, message: PESAN_BELUM_LOGIN });
+      }
+      req.pengguna = pengguna;
+      return next();
     }
 
-    const pengguna = await prisma.pengguna.findUnique({
-      where: { pengenal },
-      include: { role: true },
+    return await requireAuth(req, res, async (err) => {
+      if (err) return next(err);
+      try {
+        req.pengguna = await cariPengguna({ id_pengguna: req.user.id });
+        return next();
+      } catch (error) {
+        return next(error);
+      }
     });
-    if (!pengguna) {
-      return res.status(401).json({ success: false, message: 'Silakan login terlebih dahulu.' });
-    }
-
-    req.pengguna = pengguna;
-    next();
   } catch (err) {
-    next(err);
+    return next(err);
   }
 };
 

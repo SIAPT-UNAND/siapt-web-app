@@ -6,16 +6,12 @@ import { FAQ_AWAL } from '../src/modules/auth-chatbot/faq.data.mjs';
 
 const prisma = new PrismaClient();
 
-const PASSWORD_DEMO = 'Password123';
-
 const ROLES = ['Anggota', 'Pustakawan', 'Admin', 'Pengelola'];
 
-const AKUN_DEMO = [
-  { role: 'Anggota', pengenal: 'anggota01', nama: 'Anggota Demo' },
-  { role: 'Pustakawan', pengenal: 'pustakawan01', nama: 'Pustakawan Demo' },
-  { role: 'Pengelola', pengenal: 'pengelola01', nama: 'Pengelola Demo' },
-  { role: 'Admin', pengenal: 'admin01', nama: 'Admin Demo' },
-];
+// Akun Admin pertama diambil dari variabel lingkungan, tidak ditulis di kode
+const ADMIN_PENGENAL = String(process.env.ADMIN_PENGENAL ?? '').trim();
+const ADMIN_NAMA = String(process.env.ADMIN_NAMA ?? '').trim();
+const ADMIN_KATA_SANDI = String(process.env.ADMIN_KATA_SANDI ?? '');
 
 const KONFIGURASI = [
   {
@@ -39,30 +35,31 @@ const KONFIGURASI = [
 ];
 
 async function main() {
-  // Akun demo memakai kata sandi yang tertulis di kode, jadi ditolak di server produksi
-  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
-    throw new Error('Seed akun demo dinonaktifkan saat NODE_ENV=production.');
-  }
-
   for (const nama_role of ROLES) {
     await prisma.role.upsert({ where: { nama_role }, update: {}, create: { nama_role } });
   }
 
-  const hash = await bcrypt.hash(PASSWORD_DEMO, 10);
-  for (const akun of AKUN_DEMO) {
-    const role = await prisma.role.findUnique({ where: { nama_role: akun.role } });
+  if (ADMIN_PENGENAL && ADMIN_KATA_SANDI) {
+    if (ADMIN_KATA_SANDI.length < 8) {
+      throw new Error('ADMIN_KATA_SANDI minimal 8 karakter.');
+    }
+    const role = await prisma.role.findUnique({ where: { nama_role: 'Admin' } });
+    const hash = await bcrypt.hash(ADMIN_KATA_SANDI, 10);
     await prisma.pengguna.upsert({
-      where: { pengenal: akun.pengenal },
+      where: { pengenal: ADMIN_PENGENAL },
       update: {}, // akun yang sudah ada tidak diubah atau direset
       create: {
         id_role: role.id_role,
-        pengenal: akun.pengenal,
-        nama: akun.nama,
+        pengenal: ADMIN_PENGENAL,
+        nama: ADMIN_NAMA || ADMIN_PENGENAL,
         kata_sandi_hash: hash,
         status_aktif: true,
         dibuat_pada: new Date(),
       },
     });
+    console.log(`Akun Admin siap: ${ADMIN_PENGENAL}`);
+  } else {
+    console.log('ADMIN_PENGENAL / ADMIN_KATA_SANDI kosong, akun Admin tidak dibuat.');
   }
 
   for (const k of KONFIGURASI) {
@@ -86,8 +83,6 @@ async function main() {
   console.log(`FAQ baru ditambahkan: ${faqBaru.length}`);
 
   console.log('Seed selesai.');
-  console.log('Akun demo (kata sandi akun yang baru dibuat: ' + PASSWORD_DEMO + '):');
-  for (const a of AKUN_DEMO) console.log(`  ${a.role.padEnd(11)} ${a.pengenal}`);
 }
 
 main()
