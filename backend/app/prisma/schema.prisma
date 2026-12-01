@@ -349,4 +349,3 @@ model RincianPembayaran {
   @@index([id_denda])
   @@map("rincian_pembayaran")
 }
-
