@@ -252,6 +252,21 @@ describe('kontribusi ke dashboard (dokumen 09 §7)', () => {
     });
   });
 
+  it('ringkasan konfigurasi menampilkan nilai lama yang ditimpa', () => {
+    expect(
+      R.ringkasPerubahanKonfigurasi({
+        maks_pinjam_eksemplar: '3',
+        durasi_pinjam_hari: '14',
+        tarif_denda_per_hari: null,
+      }),
+    ).toEqual([
+      'maks_pinjam_eksemplar=3',
+      'durasi_pinjam_hari: 14 -> 7',
+      'tarif_denda_per_hari: (kosong) -> 1000',
+      'chatbot_aktif=(tidak ada di database)',
+    ]);
+  });
+
   it('konfigurasi acuan sesuai nilai yang dipakai data uji', () => {
     expect(R.KONFIGURASI_ACUAN).toEqual({
       maks_pinjam_eksemplar: '3',

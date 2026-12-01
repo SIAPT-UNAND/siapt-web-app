@@ -405,12 +405,19 @@ async function kembalikanKonfigurasi(tx, h, akun) {
       },
     });
   }
-  const hasil = [];
+  // Nilai lama dicatat sebelum ditimpa, agar bisa dikembalikan manual bila perlu
+  const sebelum = Object.fromEntries(
+    (
+      await tx.konfigurasiSistem.findMany({
+        where: { kunci_parameter: { in: Object.keys(R.KONFIGURASI_ACUAN) } },
+        select: { kunci_parameter: true, nilai: true },
+      })
+    ).map((k) => [k.kunci_parameter, k.nilai]),
+  );
   for (const [kunci, nilai] of Object.entries(R.KONFIGURASI_ACUAN)) {
-    const { count } = await tx.konfigurasiSistem.updateMany({ where: { kunci_parameter: kunci }, data: { nilai } });
-    hasil.push(`${kunci}=${count ? nilai : '(tidak ada di database)'}`);
+    await tx.konfigurasiSistem.updateMany({ where: { kunci_parameter: kunci }, data: { nilai } });
   }
-  return hasil;
+  return R.ringkasPerubahanKonfigurasi(sebelum);
 }
 
 /** Menyalin berkas bukti contoh ke folder yang dibaca modul denda (backend/app/public/denda). */
@@ -453,6 +460,8 @@ async function main() {
   const hash = await bcrypt.hash(kataSandi, BCRYPT_COST);
 
   console.log(`[seed-uji] H = ${h.toISOString().slice(0, 10)} (WIB)`);
+  // Berkas disalin SEBELUM database diubah: bila penyalinan gagal, tidak ada data yang tersimpan
+  console.log(`[seed-uji] Berkas bukti pembayaran disalin ke public/denda: ${salinBukti()}`);
   // Satu transaksi untuk semua perubahan database: gagal di tengah = database kembali seperti semula
   const hasil = await prisma.$transaction(async (tx) => {
     const lama = await bersihkan(tx, h);
@@ -471,8 +480,7 @@ async function main() {
     `[seed-uji] Transaksi: ${sirkulasi.transaksi}, denda: ${sirkulasi.denda}, pembayaran: ${sirkulasi.pembayaran}`,
   );
   console.log(`[seed-uji] FAQ uji: ${layanan.faq}, pesan: ${layanan.pesan}, permintaan: ${layanan.permintaan}`);
-  console.log(`[seed-uji] Konfigurasi acuan: ${konfigurasi.join(', ')}`);
-  console.log(`[seed-uji] Berkas bukti pembayaran disalin ke public/denda: ${salinBukti()}`);
+  console.log(`[seed-uji] Konfigurasi dikembalikan ke acuan: ${konfigurasi.join(', ')}`);
 
   console.log('\n[seed-uji] Kontribusi data uji (dokumen 09 §7, kolom "Dari seed uji"):');
   console.table(R.ringkasanHarapanUji(koleksi, h));

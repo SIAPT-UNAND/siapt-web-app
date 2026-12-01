@@ -87,7 +87,10 @@ dipinjam (stok habis), `KOL-UJI-006` untuk uji ISBN/kode ganda.
   Bandingkan angka dashboard pada hari yang sama dengan saat seed dijalankan.
 - Seed uji menambah satu riwayat tarif (500 -> 1000, oleh `UJI-ADM-01`, 120 hari lalu) agar tarif
   Rp1.000 berlaku di seluruh rentang data uji.
+- `seed:uji` mengembalikan konfigurasi ke nilai acuan (batas 3, durasi 7, tarif 1.000, chatbot aktif) dan
+  mencetak nilai lama yang ditimpa (mis. `durasi_pinjam_hari: 14 -> 7`) agar bisa dikembalikan manual.
 - `seed:uji` berjalan dalam satu transaksi: bila gagal di tengah, database kembali seperti sebelum dijalankan.
+  Berkas bukti disalin sebelum database diubah.
   Bila data uji sudah terkait dengan data lain (mis. ditanggapi staf non-uji), script berhenti tanpa
   mengubah apa pun dan meminta `db:reset`.
 - Nilai status mengikuti yang ditulis aplikasi saat ini. Beberapa memicu bug antar modul yang

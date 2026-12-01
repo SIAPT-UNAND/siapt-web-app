@@ -425,6 +425,18 @@ export const KONFIGURASI_ACUAN = {
   chatbot_aktif: 'true',
 };
 
+/**
+ * Ringkasan pengembalian konfigurasi. `sebelum` = { kunci: nilai lama } untuk parameter yang ada di
+ * database. Parameter yang berubah ditampilkan dengan nilai lamanya agar bisa dikembalikan manual.
+ */
+export function ringkasPerubahanKonfigurasi(sebelum) {
+  return Object.entries(KONFIGURASI_ACUAN).map(([kunci, baru]) => {
+    if (!Object.hasOwn(sebelum, kunci)) return `${kunci}=(tidak ada di database)`;
+    const lama = sebelum[kunci];
+    return lama === baru ? `${kunci}=${baru}` : `${kunci}: ${lama ?? '(kosong)'} -> ${baru}`;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Kontribusi data uji ke indikator dashboard (dokumen 09 §7, kolom "Dari seed uji")
 // ---------------------------------------------------------------------------
