@@ -1614,17 +1614,17 @@ describe('Pengembalian & Denda API', () => {
       await vi.advanceTimersByTimeAsync(2000);
       expect(mockPrisma.detailPeminjaman.findMany).toHaveBeenCalledTimes(2);
 
-      // Polling lanjutan di tanggal yang sama tidak menjalankan ulang syncDendaHarian
-      await vi.advanceTimersByTimeAsync(6000);
+      // Polling lanjutan di tanggal yang sama (interval 30 detik) tidak menjalankan ulang syncDendaHarian
+      await vi.advanceTimersByTimeAsync(90000);
       expect(mockPrisma.detailPeminjaman.findMany).toHaveBeenCalledTimes(2);
 
-      // Pergantian tanggal ke 2030-01-11 memicu sinkronisasi satu kali untuk tanggal baru
+      // Pergantian tanggal ke 2030-01-11 memicu sinkronisasi satu kali pada siklus polling berikutnya (30 detik)
       vi.setSystemTime(new Date(2030, 0, 11, 0, 0, 0));
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(30000);
       expect(mockPrisma.detailPeminjaman.findMany).toHaveBeenCalledTimes(3);
 
       // Tidak dijalankan ulang setelah berhasil pada 2030-01-11
-      await vi.advanceTimersByTimeAsync(4000);
+      await vi.advanceTimersByTimeAsync(60000);
       expect(mockPrisma.detailPeminjaman.findMany).toHaveBeenCalledTimes(3);
     } finally {
       stopMidnightDendaScheduler();

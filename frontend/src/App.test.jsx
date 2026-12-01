@@ -841,7 +841,7 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     expect(await screen.findAllByText('Berhasil Menambahkan Buku')).toBeTruthy();
   }, 15000);
 
-  it('generates kode eksemplar using <3-digit seq>-<full year>-<id_buku> for both new and existing books', () => {
+  it('generates kode eksemplar using <2-digit seq><4-digit year><6-digit id_buku> without hyphens for both new and existing books', () => {
     const year = String(new Date().getFullYear());
 
     render(
@@ -858,24 +858,24 @@ describe('DaftarKoleksi (Pustakawan)', () => {
       />
     );
 
-    // 1. Uji Generate pada Modal Tambah Buku (menggunakan nextBookId = 11)
+    // 1. Uji Generate pada Modal Tambah Buku (menggunakan nextBookId = 11 -> 000011)
     fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
 
-    expect(screen.getByDisplayValue(`001-${year}-11`)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(`002-${year}-11`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`01${year}000011`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`02${year}000011`)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Batal/i }));
 
-    // 2. Uji Generate pada Modal Edit Buku (Clean Code id_koleksi = 1 sudah punya 2 eksemplar)
+    // 2. Uji Generate pada Modal Edit Buku (Clean Code id_koleksi = 1 -> 000001, sudah punya 2 eksemplar)
     const editButtons = screen.getAllByRole('button', { name: /Edit/i });
     fireEvent.click(editButtons[1]); // Baris ke-2 adalah Clean Code (id_koleksi: 1)
 
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
 
-    expect(screen.getByDisplayValue(`003-${year}-1`)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(`004-${year}-1`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`03${year}000001`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`04${year}000001`)).toBeInTheDocument();
   }, 15000);
 });

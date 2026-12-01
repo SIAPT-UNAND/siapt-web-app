@@ -252,6 +252,7 @@ export default function DaftarKoleksi({
           ? selectedBook.id_koleksi
           : Math.max(Number(nextBookId) || 0, maxExistingBookId + 1);
       const currentYear = String(new Date().getFullYear());
+      const paddedBookId = String(targetBookId).padStart(6, '0');
       let seqCounter = preservedManualRows.length + 1;
 
       const generatedRows = [];
@@ -259,8 +260,8 @@ export default function DaftarKoleksi({
         let candidateCode = '';
         // Pastikan kode kandidat belum pernah ada di database maupun di form saat ini
         do {
-          const seq = String(seqCounter).padStart(3, '0');
-          candidateCode = `${seq}-${currentYear}-${targetBookId}`;
+          const seq = String(seqCounter).padStart(2, '0');
+          candidateCode = `${seq}${currentYear}${paddedBookId}`;
           seqCounter++;
         } while (usedCodes.has(candidateCode.toLowerCase()));
 
@@ -1206,7 +1207,7 @@ export default function DaftarKoleksi({
                     <input
                       type="text"
                       className="form-control"
-                      placeholder={`Opsional (Contoh: ${String(idx + 1).padStart(3, '0')}-${new Date().getFullYear()}-${
+                      placeholder={`Opsional (Contoh: ${String(idx + 1).padStart(2, '0')}${new Date().getFullYear()}${String(
                         isEditModalOpen && selectedBook?.id_koleksi
                           ? selectedBook.id_koleksi
                           : Math.max(
@@ -1216,7 +1217,7 @@ export default function DaftarKoleksi({
                                 0
                               ) + 1
                             )
-                      })`}
+                      ).padStart(6, '0')})`}
                       value={eks.kode_eksemplar}
                       onChange={(e) =>
                         handleUpdateEksemplarRow(idx, 'kode_eksemplar', e.target.value)
