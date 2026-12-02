@@ -32,14 +32,16 @@ function Isi({ data }) {
           konteks={`dari ${formatAngka(data.total_eksemplar)} eksemplar (${persen(tersedia, data.total_eksemplar)}%)`}
           caraHitung="Eksemplar berstatus Tersedia."
         />
-        <KartuKpi
-          label="Judul tanpa eksemplar tersedia"
-          nilai={formatAngka(data.judul_tanpa_eksemplar_tersedia)}
-          konteks={
-            data.judul_tanpa_eksemplar_tersedia > 0 ? 'Anggota belum bisa meminjam judul ini' : 'Semua judul aktif bisa dipinjam'
-          }
-          caraHitung="Judul aktif yang tidak punya satu pun eksemplar Tersedia."
-        />
+        <div className="dsb-stock-card" data-attention={data.judul_tanpa_eksemplar_tersedia > 0}>
+          <KartuKpi
+            label="Judul tanpa eksemplar tersedia"
+            nilai={formatAngka(data.judul_tanpa_eksemplar_tersedia)}
+            konteks={
+              data.judul_tanpa_eksemplar_tersedia > 0 ? 'Anggota belum bisa meminjam judul ini' : 'Semua judul aktif bisa dipinjam'
+            }
+            caraHitung="Judul aktif yang tidak punya satu pun eksemplar Tersedia."
+          />
+        </div>
       </div>
 
       <div className="dsb-panels dsb-panels-2">
@@ -83,9 +85,9 @@ export default function DashboardKoleksi() {
   const { data, error, memuat, muatUlang } = useDashboard(() => ambilKoleksi(), 'koleksi');
 
   return (
-    <section className="adm-page dsb-page">
+    <section className="adm-page dsb-page dsb-inventory">
       <KepalaDashboard
-        judul="Koleksi & Inventaris"
+        judul="Koleksi &amp; inventaris"
         keterangan="Kondisi koleksi dan eksemplar saat ini"
         data={data}
         memuat={memuat}
