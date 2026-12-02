@@ -1,3 +1,4 @@
+import { PageHeader, SearchGroup, StatCard } from '../../components/ui/Display.jsx';
 import { useState, useRef } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
@@ -1289,9 +1290,9 @@ export default function DaftarKoleksi({
   return (
     <section className="pustakawan-koleksi-section">
       {/* Header Halaman */}
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Manajemen Koleksi Pustaka</h2>
+          <h2 className="page-title">Kelola koleksi</h2>
           <p className="page-subtitle">
             Kelola katalog koleksi perpustakaan, inventaris kode eksemplar, dan ketersediaan sirkulasi UNAND
           </p>
@@ -1343,33 +1344,33 @@ export default function DaftarKoleksi({
             <span>Tambah Koleksi</span>
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Kartu Ringkasan Statistik */}
       <div className="collection-stats-grid">
-        <div className="stat-card-mini">
-          <span className="stat-label">Total Judul Buku (DB)</span>
-          <strong className="stat-value text-green-bold">{totalJudul}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Total Eksemplar Fisik</span>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Total judul</span>
+          <strong className="stat-value">{totalJudul}</strong>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Total eksemplar</span>
           <strong className="stat-value">{totalEksemplar}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Eksemplar Tersedia</span>
-          <strong className="stat-value text-emerald">{totalTersedia}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Buku Sedang Dipinjam</span>
-          <strong className="stat-value text-amber">{totalEksemplar - totalTersedia}</strong>
-        </div>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Eksemplar tersedia</span>
+          <strong className="stat-value">{totalTersedia}</strong>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Buku dipinjam</span>
+          <strong className="stat-value">{totalEksemplar - totalTersedia}</strong>
+        </StatCard>
       </div>
 
       {/* Bar Pencarian Multi-Kriteria & Filter */}
       <div className="search-filter-bar">
         <div className="search-criteria-wrapper">
           <label htmlFor="search-criteria-select" className="search-criteria-label">
-            Cari:
+            Cari berdasarkan
           </label>
           <select
             id="search-criteria-select"
@@ -1389,12 +1390,13 @@ export default function DaftarKoleksi({
           </select>
         </div>
 
-        <div className="search-input-box">
+        <SearchGroup inputId="cari-koleksi-operasi" label="Kata kunci">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input
+            id="cari-koleksi-operasi"
             type="text"
             className="search-input"
             placeholder={
@@ -1429,7 +1431,7 @@ export default function DaftarKoleksi({
               &times;
             </button>
           )}
-        </div>
+        </SearchGroup>
 
         <button
           type="button"
@@ -1498,30 +1500,30 @@ export default function DaftarKoleksi({
 
       {/* Tabel Manajemen Koleksi Buku (Maksimal 10 Buku per Halaman, Buku Terbaru di Paling Atas) */}
       <div className="table-responsive-wrapper">
-        <table className="custom-table">
-          <thead>
-            <tr>
-              <th style={{ width: '65px' }}>Sampul</th>
-              <th>Kode &amp; Judul Koleksi</th>
-              <th>Penulis &amp; Penerbit</th>
-              <th>Kategori</th>
-              <th>Lokasi Rak</th>
-              <th>Ketersediaan Stok</th>
-              <th className="text-right">Aksi</th>
+        <table role="table" className="custom-table operation-table ui-inventory-table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" className="inventory-cover-column">Sampul</th>
+              <th scope="col" role="columnheader">Kode &amp; judul koleksi</th>
+              <th scope="col" role="columnheader">Penulis &amp; penerbit</th>
+              <th scope="col" role="columnheader">Kategori</th>
+              <th scope="col" role="columnheader">Lokasi rak</th>
+              <th scope="col" role="columnheader">Ketersediaan stok</th>
+              <th scope="col" role="columnheader" className="text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {isLoadingCollections ? (
-              <tr>
-                <td colSpan="7" className="text-center py-6">
+              <tr role="row">
+                <td role="cell" colSpan="7" className="text-center py-6">
                   <div className="empty-table-state">
                     <p>Sedang memuat data koleksi dari database...</p>
                   </div>
                 </td>
               </tr>
             ) : filteredCollections.length === 0 ? (
-              <tr>
-                <td colSpan="7" className="text-center py-6">
+              <tr role="row">
+                <td role="cell" colSpan="7" className="text-center py-6">
                   <div className="empty-table-state">
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -1545,10 +1547,10 @@ export default function DaftarKoleksi({
               </tr>
             ) : (
               paginatedCollections.map((item) => (
-                <tr key={item.id_koleksi}>
-                  <td>
+                <tr role="row" key={item.id_koleksi}>
+                  <td role="cell" data-label="Sampul">
                     <div
-                      className="table-cover-clickable"
+                      className="table-cover-clickable ui-inventory-cover"
                       onClick={() => handleOpenDetailModal(item)}
                       title="Klik untuk melihat detail buku"
                     >
@@ -1563,42 +1565,45 @@ export default function DaftarKoleksi({
                   </td>
 
                   {/* Kolom Kode & Judul Koleksi (ISBN di atas, No Panggil di bawah) */}
-                  <td>
+                  <td role="cell" data-label="Kode & Judul Koleksi">
                     <div className="table-title-cell">
-                      <span className="code-pill">{item.kode_koleksi}</span>
-                      <strong
-                        className="table-main-text hover-link"
-                        onClick={() => handleOpenDetailModal(item)}
-                      >
-                        {item.judul}
-                      </strong>
-                      <div className="table-sub-stack">
+                      <div className="ui-inventory-title">
+                        <strong
+                          className="table-main-text hover-link"
+                          title={item.judul}
+                          onClick={() => handleOpenDetailModal(item)}
+                        >
+                          {item.judul}
+                        </strong>
+                        <span className="code-pill">{item.kode_koleksi}</span>
+                      </div>
+                      <div className="table-sub-stack ui-inventory-meta">
                         <div className="table-sub-text">ISBN: {item.isbn || '-'}</div>
-                        <div className="table-sub-text">No Panggil: {item.nomor_panggil || '-'}</div>
+                        <div className="table-sub-text">No. panggil: {item.nomor_panggil || '-'}</div>
                       </div>
                     </div>
                   </td>
 
                   {/* Kolom Penulis & Penerbit (Nama Penulis di atas, Nama Penerbit di bawah) */}
-                  <td>
+                  <td role="cell" data-label="Penulis & Penerbit">
                     <div className="table-author-cell">
-                      <div className="table-author-name">{item.pengarang}</div>
-                      <div className="table-sub-text">
+                      <div className="table-author-name" title={item.pengarang}>{item.pengarang}</div>
+                      <div className="table-sub-text" title={`${item.penerbit || 'Penerbit belum diatur'}${item.tahun_terbit ? ` (${item.tahun_terbit})` : ''}`}>
                         {item.penerbit ? item.penerbit : 'Penerbit belum diatur'}
                         {item.tahun_terbit ? ` (${item.tahun_terbit})` : ''}
                       </div>
                     </div>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Kategori">
                     <span className="category-badge">{item.kategori}</span>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Lokasi Rak">
                     <span className="rak-badge">{item.lokasi_rak || '-'}</span>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Ketersediaan Stok">
                     <span
                       className={`stock-pill ${
                         item.stok_tersedia > 0 ? 'in-stock' : 'out-stock'
@@ -1608,7 +1613,7 @@ export default function DaftarKoleksi({
                     </span>
                   </td>
 
-                  <td className="text-right">
+                  <td role="cell" data-label="Aksi" className="text-right">
                     <div className="action-buttons-inline">
                       <button
                         type="button"
@@ -1664,7 +1669,8 @@ export default function DaftarKoleksi({
           <span className="pagination-info">
             Menampilkan <strong>{startIndex + 1}</strong>–
             <strong>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)}</strong> dari{' '}
-            <strong>{filteredCollections.length}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
+            <strong>{filteredCollections.length}</strong> buku (halaman {safeCurrentPage} dari {totalPages})
+            {' · '}{filteredCollections.reduce((jumlah, buku) => jumlah + (Number(buku.total_stok) || 0), 0).toLocaleString('id-ID')} eksemplar
           </span>
 
           <div className="pagination-controls">
