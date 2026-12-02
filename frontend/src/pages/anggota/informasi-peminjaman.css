@@ -1,250 +1,401 @@
-/* Halaman Informasi Peminjaman (UC-04)
-   Memakai class layout bersama; aturan di bawah hanya berlaku di dalam .ip. */
-
-.ip {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.member-loans {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
 }
 
-/* ---------- Ringkasan berwarna (gaya kartu Kelola Denda di rancangan A3) ---------- */
-@media (min-width: 720px) {
-  .ip .ip-metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* Latar putih, hanya garis tepi tebal yang berwarna */
-.ip .ip-metric {
-  --metrik-garis: var(--color-border);
-  text-align: left;
-  font: inherit;
-  gap: 6px;
-  padding: 16px 18px;
-  border: 2px solid var(--metrik-garis);
+.member-loan-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: none;
+  overflow: hidden;
 }
 
-.ip .ip-metric .metric-label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+.member-loan-totals > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-6);
+  min-width: 0;
 }
 
-.ip .ip-metric .metric-value {
-  font-size: 1.75rem;
-  line-height: 1.1;
+.loan-total-active {
+  background: var(--mint);
+}
+
+.loan-total-overdue {
+  background: var(--red-bg);
+}
+
+.loan-total-clear {
+  background: var(--sky);
+}
+
+.loan-total-balance {
+  background: var(--lime);
+}
+
+.member-loan-totals dt {
+  color: var(--text-main);
+  font-size: var(--font-size-note);
+  font-weight: 500;
+}
+
+.member-loan-totals dd {
+  margin: 0;
+  font-size: clamp(1rem, 2.6vw, 1.65rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.member-loan-totals .is-overdue,
+.member-loan-dates .is-overdue dd {
+  color: var(--red-text);
+}
+
+.member-loan-list-header,
+.member-loan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.member-loan-list-header {
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.member-loan-list-header h3 {
+  margin: 0;
+  font-size: var(--font-size-section);
+  font-weight: 600;
   color: var(--text-main);
 }
 
-.ip .ip-metric.biru {
-  --metrik-garis: #93b4f5;
-}
-
-.ip .ip-metric.oranye {
-  --metrik-garis: #f5c46b;
-}
-
-.ip .ip-metric.merah {
-  --metrik-garis: var(--red-border);
-}
-
-.ip .ip-metric.hijau {
-  --metrik-garis: var(--green-border-soft);
-}
-
-.ip button.ip-metric {
-  cursor: pointer;
-  transition: box-shadow 0.2s;
-}
-
-.ip button.ip-metric:hover {
-  box-shadow: var(--shadow-md);
-}
-
-.ip button.ip-metric:focus-visible {
-  outline: 2px solid var(--metrik-garis);
-  outline-offset: 2px;
-}
-
-/* Filter yang sedang aktif: garis sedikit lebih tegas */
-.ip .ip-metric.aktif {
-  box-shadow: 0 0 0 1px var(--metrik-garis);
-}
-
-/* ---------- Jatuh tempo terdekat ---------- */
-.ip-notice {
-  margin: 0;
-  padding: 10px 14px;
+.member-loan-filters {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--amber-bg);
-  color: #92400e;
-  font-size: 0.84rem;
+  background: var(--color-surface);
 }
 
-.ip-notice.bahaya {
-  background: var(--red-bg);
-  color: #991b1b;
-}
-
-/* ---------- Pencarian & tab ---------- */
-.ip-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.ip .ip-toolbar .tab-filters {
-  margin: 0;
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.ip-search {
-  flex: 1 1 260px;
-  max-width: 400px;
-}
-
-.ip .tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ip-tab-count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-subtle);
+.member-loan-filters button {
+  min-height: var(--control-compact);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-align: center;
+  font-size: var(--font-size-note);
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.ip .tab-btn.active .ip-tab-count {
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--color-white);
+.member-loan-filters button:hover {
+  background: var(--color-surface-subtle);
 }
 
-/* ---------- Kartu transaksi ---------- */
-.ip .ip-card {
-  transition: border-color 0.2s, box-shadow 0.2s;
+.member-loan-filters button[aria-pressed='true'] {
+  border-color: var(--lime-border);
+  background: var(--lime-soft);
+  color: var(--lime-text);
 }
 
-.ip .ip-card:hover {
-  border-color: var(--green-border-soft);
-  box-shadow: var(--shadow-md);
-}
-
-.ip .ip-card-main {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  flex: 1;
+.member-loan-table-wrap {
+  container: riwayat-pinjaman / inline-size;
   min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
-.ip-card-content {
-  flex: 1;
-  min-width: 0;
+.member-loan-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-data);
+  text-align: left;
 }
 
-.ip .loan-badge-line {
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-/* Kode eksemplar dan tanggal pinjam bersusun ke bawah */
-.ip .loan-meta-grid {
-  grid-template-columns: 1fr;
-  gap: 4px;
-}
-
-/* Sisi kanan: blok tanggal + denda (di HP berdampingan) */
-.ip .ip-side {
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-@media (min-width: 992px) {
-  .ip .ip-side {
-    align-items: stretch;
-    min-width: 180px;
-  }
-}
-
-/* Blok tanggal seperti kalender; warna mengikuti status */
-.ip-date {
-  --tanggal-latar: var(--green-bg-soft);
-  --tanggal-teks: var(--green-dark);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 120px;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--tanggal-latar);
-  color: var(--tanggal-teks);
-  text-align: center;
-}
-
-.ip-date.dekat {
-  --tanggal-latar: var(--amber-bg);
-  --tanggal-teks: #92400e;
-}
-
-.ip-date.lewat {
-  --tanggal-latar: var(--red-bg);
-  --tanggal-teks: #991b1b;
-}
-
-.ip-date.kembali {
-  --tanggal-latar: var(--color-surface-subtle);
-  --tanggal-teks: var(--text-muted);
-}
-
-.ip-date-label {
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.8;
-}
-
-.ip-date-day {
-  font-size: 1.9rem;
-  line-height: 1.1;
-}
-
-.ip-date-month {
-  font-size: 0.78rem;
+.member-loan-table thead th {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-badge);
   font-weight: 600;
 }
 
-.ip-date-note {
-  margin-top: 4px;
-  font-size: 0.72rem;
-  font-weight: 800;
+.member-loan-table thead th:first-child {
+  width: 37%;
+  border-start-start-radius: var(--radius-lg);
 }
 
-/* ---------- Status ---------- */
-.ip-state p {
+.member-loan-table thead th:nth-child(2) {
+  width: 23%;
+}
+
+.member-loan-table thead th:nth-child(3),
+.member-loan-table thead th:nth-child(4) {
+  width: 20%;
+}
+
+.member-loan-table thead th:last-child {
+  border-start-end-radius: var(--radius-lg);
+}
+
+.member-loan-row > * {
+  padding: var(--space-4);
+  vertical-align: top;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-loan-row + .member-loan-row > * {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.member-loan-book {
+  font-weight: 400;
+}
+
+.member-loan-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.member-loan-identity h3 {
+  flex: 1 1 9rem;
   margin: 0;
+  font-size: var(--font-size-data);
+  line-height: 1.45;
 }
 
-.ip-refreshing {
-  opacity: 0.6;
-  transition: opacity 0.2s;
+.member-loan-identity .status-pill {
+  flex-shrink: 0;
 }
 
-@media (max-width: 560px) {
-  .ip-search {
-    max-width: none;
+.member-loan-meta,
+.member-loan-dates {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-badge);
+}
+
+.member-loan-meta > div,
+.member-loan-dates > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.member-loan-dates > div {
+  justify-content: space-between;
+}
+
+.member-loan-meta dt,
+.member-loan-dates dt,
+.loan-muted,
+.loan-action-hint {
+  color: var(--text-muted);
+}
+
+.member-loan-meta dd,
+.member-loan-dates dd {
+  margin: 0;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.member-loan-dates dd {
+  font-weight: 600;
+}
+
+.member-loan-reason {
+  margin: var(--space-2) 0 0;
+  color: var(--red-text);
+  font-size: var(--font-size-note);
+  line-height: 1.5;
+}
+
+.member-loan-correction {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--sky-text);
+  background: var(--sky-soft);
+  font-size: var(--font-size-note);
+}
+
+.member-loan-fine-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--font-size-note);
+}
+
+.loan-amount {
+  color: var(--text-main);
+  font-size: var(--font-size-card);
+  font-variant-numeric: tabular-nums;
+}
+
+.member-loan-fine .denda-status {
+  padding: var(--space-1) var(--space-2);
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  color: var(--text-muted);
+  font-size: var(--font-size-badge);
+  font-weight: 600;
+  white-space: normal;
+}
+
+.member-loan-fine .denda-status.unpaid {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+.member-loan-fine .denda-status.pending {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.member-loan-fine .denda-status.paid {
+  background: var(--green-bg-soft);
+  color: var(--green-primary);
+}
+
+.loan-action-hint {
+  margin: 0;
+  font-size: var(--font-size-note);
+  line-height: 1.5;
+}
+
+.member-loan-action button {
+  max-width: 100%;
+  min-height: var(--control-compact);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  text-align: center;
+}
+
+.member-loans .payment-summary-card {
+  border-color: var(--sky-border);
+  background: var(--sky-soft);
+}
+
+.member-loans .payment-summary-top {
+  border-bottom-color: var(--sky-border);
+  border-bottom-style: solid;
+}
+
+.member-loans .payment-media-box,
+.member-loans .payment-upload-box {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.member-loans .payment-media-title {
+  color: var(--text-main);
+}
+
+@container riwayat-pinjaman (max-width: 740px) {
+  .member-loan-table,
+  .member-loan-table tbody {
+    display: block;
+  }
+
+  .member-loan-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .member-loan-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .member-loan-row + .member-loan-row {
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .member-loan-row > *,
+  .member-loan-row + .member-loan-row > * {
+    padding: 0;
+    border: 0;
+  }
+
+  .member-loan-book,
+  .member-loan-action {
+    grid-column: 1 / -1;
+  }
+
+  .member-loan-identity {
+    margin-bottom: var(--space-1);
+  }
+
+  .member-loan-dates > div {
+    justify-content: flex-start;
+  }
+
+  .member-loan-fine-content {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .member-loan-action:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .member-loans {
+    gap: var(--space-4);
+  }
+
+  .member-loan-totals > div {
+    grid-template-rows: 1fr auto;
+    padding: var(--space-3) var(--space-2);
+  }
+
+  .member-loan-totals dt {
+    font-size: var(--font-size-badge);
+  }
+
+  .member-loan-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr);
+    width: 100%;
+  }
+
+  .member-loan-filters button {
+    min-width: 0;
+    min-height: var(--control-height);
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-badge);
+    overflow-wrap: anywhere;
+  }
+
+  .member-loan-dates > div {
+    display: grid;
   }
 }

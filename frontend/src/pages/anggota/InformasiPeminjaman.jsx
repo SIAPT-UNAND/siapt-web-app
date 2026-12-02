@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, PageHeader, EmptyState, SectionHeader, StatCard } from '../../components/ui/Display.jsx';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import ReceiptImage from '../../components/ReceiptImage.jsx';
+import './informasi-peminjaman.css';
 
 const MAX_WEBP_BYTES = 100 * 1024; // 100 KB
 
@@ -350,23 +352,13 @@ export default function InformasiPeminjaman({ currentUser }) {
     .reduce((acc, curr) => acc + (curr.sisa_denda ?? curr.denda ?? 0), 0);
 
   return (
-    <section className="loan-info-section">
-      <div
-        className="page-header-row"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-        }}
-      >
+    <section className="loan-info-section member-loans">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Informasi Peminjaman Saya</h2>
-          <p className="page-subtitle">
-            Pantau status sirkulasi buku yang sedang Anda pinjam, riwayat pengembalian, dan pembayaran tagihan denda via QRIS
-          </p>
+          <h2 className="page-title">Pinjaman saya</h2>
+          <p className="page-subtitle">Periksa jatuh tempo, pengembalian, dan tagihan denda.</p>
         </div>
-      </div>
+      </PageHeader>
 
       {feedbackMsg && (
         <div className="toast-floating-wrapper" role="status" aria-live="polite">
@@ -390,80 +382,49 @@ export default function InformasiPeminjaman({ currentUser }) {
         </div>
       )}
 
-      {/* Quick Metrics */}
-      <div className="metrics-row">
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-label">Buku Sedang Dipinjam</span>
-            <span className="metric-icon-badge metric-icon-green" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-              </svg>
-            </span>
-          </div>
-          <strong className="metric-value">{activeBorrowedCount}</strong>
-          <span className="metric-sub">Eksemplar aktif dalam peminjaman</span>
-        </div>
+      <dl className="member-loan-totals">
+        <StatCard>
+          <dt>Buku sedang dipinjam</dt>
+          <dd>{activeBorrowedCount}</dd>
+        </StatCard>
+        <StatCard className={overdueCount > 0 ? 'loan-total-warning' : undefined}>
+          <dt>Buku terlambat</dt>
+          <dd>{overdueCount}</dd>
+        </StatCard>
+        <StatCard>
+          <dt>Total denda belum lunas</dt>
+          <dd>Rp {totalUnpaidDenda.toLocaleString('id-ID')}</dd>
+        </StatCard>
+      </dl>
 
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-label">Buku Terlambat</span>
-            <span className="metric-icon-badge metric-icon-red" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            </span>
-          </div>
-          <strong className="metric-value text-red">{overdueCount}</strong>
-          <span className="metric-sub">Melewati batas tanggal jatuh tempo</span>
-        </div>
-
-        <div className="metric-box">
-          <div className="metric-box-top">
-            <span className="metric-label">Total Denda Belum Lunas</span>
-            <span className="metric-icon-badge metric-icon-amber" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="5" width="20" height="14" rx="2" />
-                <line x1="2" y1="10" x2="22" y2="10" />
-              </svg>
-            </span>
-          </div>
-          <strong className="metric-value text-red">
-            Rp {totalUnpaidDenda.toLocaleString('id-ID')}
-          </strong>
-          <span className="metric-sub">Dapat dibayarkan secara online via QRIS</span>
+      <div className="member-loan-list-header">
+        <SectionHeader>Riwayat peminjaman</SectionHeader>
+        <div className="member-loan-filters">
+          <button
+            type="button"
+            aria-pressed={loanFilter === 'SEMUA'}
+            onClick={() => setLoanFilter('SEMUA')}
+          >
+            Semua Riwayat ({loanRecords.length})
+          </button>
+          <button
+            type="button"
+            aria-pressed={loanFilter === 'SEDANG_DIPINJAM'}
+            onClick={() => setLoanFilter('SEDANG_DIPINJAM')}
+          >
+            Sedang Dipinjam ({activeBorrowedCount})
+          </button>
+          <button
+            type="button"
+            aria-pressed={loanFilter === 'SELESAI'}
+            onClick={() => setLoanFilter('SELESAI')}
+          >
+            Sudah Dikembalikan ({loanRecords.filter((l) => l.status === 'SELESAI').length})
+          </button>
         </div>
       </div>
 
-      {/* Filter Tab */}
-      <div className="tab-filters">
-        <button
-          type="button"
-          className={`tab-btn ${loanFilter === 'SEMUA' ? 'active' : ''}`}
-          onClick={() => setLoanFilter('SEMUA')}
-        >
-          Semua Riwayat ({loanRecords.length})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${loanFilter === 'SEDANG_DIPINJAM' ? 'active' : ''}`}
-          onClick={() => setLoanFilter('SEDANG_DIPINJAM')}
-        >
-          Sedang Dipinjam ({activeBorrowedCount})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${loanFilter === 'SELESAI' ? 'active' : ''}`}
-          onClick={() => setLoanFilter('SELESAI')}
-        >
-          Sudah Dikembalikan ({loanRecords.filter((l) => l.status === 'SELESAI').length})
-        </button>
-      </div>
-
-      {/* List Kartu Peminjaman */}
-      <div className="loan-cards-list">
+      <div>
         {fetchError ? (
           <div className="empty-state-card">
             <p className="text-red">{fetchError}</p>
@@ -476,161 +437,161 @@ export default function InformasiPeminjaman({ currentUser }) {
             <p>Memuat data peminjaman dan denda dari database...</p>
           </div>
         ) : filteredLoans.length === 0 ? (
-          <div className="empty-state-card">
+          <EmptyState className="empty-state-card">
             <p>Tidak ada data peminjaman pada filter ini.</p>
-          </div>
+          </EmptyState>
         ) : (
-          filteredLoans.map((item) => {
-            const isOverdue = item.status === 'TERLAMBAT';
-            const isReturned = item.status === 'SELESAI';
-            const latestPayment = item.pembayaran_terakhir;
-            const normalizedPaymentStatus = String(latestPayment?.status || '').replace(
-              /_/g,
-              ' '
-            );
-            const isPendingVerification =
-              normalizedPaymentStatus === 'MENUNGGU VERIFIKASI' &&
-              item.status_denda === 'BELUM_LUNAS';
-            const isPaymentRejected =
-              normalizedPaymentStatus === 'DITOLAK' && item.status_denda === 'BELUM_LUNAS';
+          <div className="member-loan-table-wrap">
+            <table className="member-loan-table" aria-label="Riwayat peminjaman" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Buku dan transaksi</th>
+                  <th scope="col" role="columnheader">Jadwal</th>
+                  <th scope="col" role="columnheader">Denda</th>
+                  <th scope="col" role="columnheader">Aksi</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {filteredLoans.map((item) => {
+                  const isOverdue = item.status === 'TERLAMBAT';
+                  const isReturned = item.status === 'SELESAI';
+                  const latestPayment = item.pembayaran_terakhir;
+                  const normalizedPaymentStatus = String(latestPayment?.status || '').replace(
+                    /_/g,
+                    ' '
+                  );
+                  const isPendingVerification =
+                    normalizedPaymentStatus === 'MENUNGGU VERIFIKASI' &&
+                    item.status_denda === 'BELUM_LUNAS';
+                  const isPaymentRejected =
+                    normalizedPaymentStatus === 'DITOLAK' && item.status_denda === 'BELUM_LUNAS';
 
-            const cardStateClass = isReturned
-              ? 'card-returned'
-              : isOverdue
-              ? 'card-overdue'
-              : 'card-active';
+                  const dendaBadgeClass =
+                    item.status_denda === 'BELUM_LUNAS'
+                      ? isPendingVerification
+                        ? 'pending'
+                        : 'unpaid'
+                      : item.status_denda === 'LUNAS'
+                      ? 'paid'
+                      : 'none';
 
-            const dendaBadgeClass =
-              item.status_denda === 'BELUM_LUNAS'
-                ? isPendingVerification
-                  ? 'pending'
-                  : 'unpaid'
-                : item.status_denda === 'LUNAS'
-                ? 'paid'
-                : 'none';
+                  return (
+                    <Fragment key={item.id_detail}>
+                      <tr className="member-loan-row" role="row">
+                        <th className="member-loan-book" scope="row" role="rowheader">
+                          <div className="member-loan-identity">
+                            <h3>{item.judul}</h3>
+                          </div>
+                          <dl className="member-loan-meta">
+                            <div><dt>Transaksi</dt><dd>{item.nomor_transaksi}</dd></div>
+                            <div><dt>Kode Eksemplar</dt><dd>{item.kode_eksemplar}</dd></div>
+                            <div className="member-loan-status">
+                              <dt className="adm-sr-only">Status</dt>
+                              <dd>
+                                <span className={'status-pill ' + (isReturned ? 'status-returned' : isOverdue ? 'status-warning' : 'status-active')}>
+                                {isReturned ? 'Dikembalikan' : isOverdue ? 'Terlambat' : 'Aktif'}
+                                </span>
+                              </dd>
+                            </div>
+                          </dl>
 
-            return (
-              <div key={item.id_detail} className={`loan-record-card ${cardStateClass}`}>
-                <div className="loan-card-main">
-                  <div className="loan-card-info">
-                    <div className="loan-badge-line">
-                      <span className="loan-trx-num">{item.nomor_transaksi}</span>
-                      <span
-                        className={`status-pill ${
-                          isReturned
-                            ? 'status-returned'
-                            : isOverdue
-                            ? 'status-danger'
-                            : 'status-active'
-                        }`}
-                      >
-                        {isReturned ? 'Dikembalikan' : isOverdue ? 'Terlambat' : 'Aktif'}
-                      </span>
-                    </div>
+                        </th>
+                        <td role="cell">
+                          <dl className="member-loan-dates">
+                            <div><dt>Tanggal Pinjam</dt><dd>{formatDateDdMmYyyy(item.tanggal_pinjam)}</dd></div>
+                            <div className={isOverdue ? 'is-overdue' : undefined}>
+                              <dt>Jatuh Tempo</dt><dd>{formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}</dd>
+                            </div>
+                            {item.tanggal_kembali && (
+                              <div><dt>Tanggal Kembali</dt><dd>{formatDateDdMmYyyy(item.tanggal_kembali)}</dd></div>
+                            )}
+                          </dl>
+                        </td>
+                        <td className="member-loan-fine" role="cell">
+                          <div className="member-loan-fine-content">
+                            <span className="loan-muted">
+                              Denda Keterlambatan
+                              {item.hari_terlambat > 0 ? ` (${item.hari_terlambat} hari)` : ''}
+                            </span>
+                            <strong className={`loan-amount ${item.denda > 0 && item.status_denda === 'BELUM_LUNAS' ? 'text-red' : ''}`}>
+                              Rp {item.denda.toLocaleString('id-ID')}
+                            </strong>
+                            <span className={`denda-status ${dendaBadgeClass}`}>
+                              {item.status_denda === 'BELUM_LUNAS'
+                                ? isPendingVerification
+                                  ? 'Menunggu Verifikasi Pustakawan'
+                                  : isPaymentRejected
+                                  ? 'Bukti Ditolak - BELUM LUNAS'
+                                  : 'BELUM LUNAS'
+                                : item.status_denda === 'LUNAS'
+                                ? 'LUNAS'
+                                : 'Tidak Ada Denda'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="member-loan-action" role="cell">
+                          {item.status_denda === 'BELUM_LUNAS' && item.denda > 0 && (
+                            isReturned ? (
+                              <Button
+                                type="button"
+                                size="small"
+                                onClick={() => handleOpenPaymentModal(item)}
+                              >
+                                {isPendingVerification
+                                  ? 'Ganti Bukti Bayar'
+                                  : isPaymentRejected
+                                  ? 'Upload Ulang Bukti'
+                                  : 'Bayar Denda (QRIS)'}
+                              </Button>
+                            ) : (
+                              <span className="loan-action-hint">
+                                Kembalikan buku untuk membayar denda
+                              </span>
+                            )
+                          )}
 
-                    <h4 className="loan-book-title">{item.judul}</h4>
-
-                    <div className="loan-meta-grid">
-                      <div className="loan-meta-item">
-                        <span className="lbl">Kode Eksemplar</span>
-                        <strong className="val">{item.kode_eksemplar}</strong>
-                      </div>
-                      <div className="loan-meta-item">
-                        <span className="lbl">Tanggal Pinjam</span>
-                        <span className="val">{formatDateDdMmYyyy(item.tanggal_pinjam)}</span>
-                      </div>
-                      <div className="loan-meta-item">
-                        <span className="lbl">Jatuh Tempo</span>
-                        <span className={`val ${isOverdue ? 'text-red font-bold' : ''}`}>
-                          {formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}
-                        </span>
-                      </div>
-                      {item.tanggal_kembali && (
-                        <div className="loan-meta-item">
-                          <span className="lbl">Tanggal Kembali</span>
-                          <span className="val">{formatDateDdMmYyyy(item.tanggal_kembali)}</span>
-                        </div>
+                          {item.status_denda === 'LUNAS' && latestPayment?.path_bukti && (
+                            <button
+                              type="button"
+                              className="btn-outline-sm"
+                              onClick={() => setPreviewBuktiItem(item)}
+                            >
+                              Lihat Bukti
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                      {(item.riwayat_koreksi?.length > 0 || (isPaymentRejected && latestPayment.alasan_penolakan)) && (
+                        <tr className="member-loan-notes-row" role="row">
+                          <td role="cell" colSpan="4">
+                            {item.riwayat_koreksi?.length > 0 && (
+                              <div className="member-loan-correction">
+                                <strong>
+                                  Koreksi Pustakawan
+                                  {item.riwayat_koreksi[0].waktu
+                                    ? ` (${formatKoreksiDate(item.riwayat_koreksi[0].waktu)})`
+                                    : ''}
+                                  :
+                                </strong>{' '}
+                                Rp {item.riwayat_koreksi[0].nominal_lama.toLocaleString('id-ID')} &rarr; Rp{' '}
+                                {item.riwayat_koreksi[0].nominal_baru.toLocaleString('id-ID')} (
+                                {item.riwayat_koreksi[0].alasan})
+                              </div>
+                            )}
+                            {isPaymentRejected && latestPayment.alasan_penolakan && (
+                              <div className="member-loan-reason">
+                                <strong>Bukti pembayaran ditolak:</strong> {latestPayment.alasan_penolakan}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
                       )}
-                    </div>
-
-                    {item.riwayat_koreksi?.length > 0 && (
-                      <div className="loan-note-banner loan-note-correction">
-                        <strong>
-                          Koreksi Pustakawan
-                          {item.riwayat_koreksi[0].waktu
-                            ? ` (${formatKoreksiDate(item.riwayat_koreksi[0].waktu)})`
-                            : ''}
-                          :
-                        </strong>{' '}
-                        Rp {item.riwayat_koreksi[0].nominal_lama.toLocaleString('id-ID')} &rarr; Rp{' '}
-                        {item.riwayat_koreksi[0].nominal_baru.toLocaleString('id-ID')} (
-                        {item.riwayat_koreksi[0].alasan})
-                      </div>
-                    )}
-
-                    {isPaymentRejected && latestPayment.alasan_penolakan && (
-                      <div className="loan-note-banner loan-note-rejected">
-                        <strong>Bukti pembayaran ditolak:</strong> {latestPayment.alasan_penolakan}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="loan-card-side">
-                  <div className="denda-box">
-                    <span className="denda-lbl">
-                      Denda Keterlambatan
-                      {item.hari_terlambat > 0 ? ` (${item.hari_terlambat} hari)` : ''}
-                    </span>
-                    <strong className={`denda-val ${item.denda > 0 && item.status_denda === 'BELUM_LUNAS' ? 'text-red' : ''}`}>
-                      Rp {item.denda.toLocaleString('id-ID')}
-                    </strong>
-                    <span className={`denda-status ${dendaBadgeClass}`}>
-                      {item.status_denda === 'BELUM_LUNAS'
-                        ? isPendingVerification
-                          ? 'Menunggu Verifikasi Pustakawan'
-                          : isPaymentRejected
-                          ? 'Bukti Ditolak - BELUM LUNAS'
-                          : 'BELUM LUNAS'
-                        : item.status_denda === 'LUNAS'
-                        ? 'LUNAS'
-                        : 'Tidak Ada Denda'}
-                    </span>
-                  </div>
-
-                  {item.status_denda === 'BELUM_LUNAS' && item.denda > 0 && (
-                    isReturned ? (
-                      <button
-                        type="button"
-                        className="btn-pay-denda"
-                        onClick={() => handleOpenPaymentModal(item)}
-                      >
-                        {isPendingVerification
-                          ? 'Ganti Bukti Bayar'
-                          : isPaymentRejected
-                          ? 'Upload Ulang Bukti'
-                          : 'Bayar Denda (QRIS)'}
-                      </button>
-                    ) : (
-                      <span className="denda-return-hint">
-                        Kembalikan buku untuk membayar denda
-                      </span>
-                    )
-                  )}
-
-                  {item.status_denda === 'LUNAS' && latestPayment?.path_bukti && (
-                    <button
-                      type="button"
-                      className="btn-outline-sm"
-                      onClick={() => setPreviewBuktiItem(item)}
-                    >
-                      Lihat Bukti
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -722,7 +683,7 @@ export default function InformasiPeminjaman({ currentUser }) {
                       className={`status-pill ${
                         selectedLoan.pembayaran_terakhir.status === 'DITOLAK'
                           ? 'status-danger'
-                          : 'status-done'
+                          : 'status-warning'
                       }`}
                     >
                       {String(selectedLoan.pembayaran_terakhir.status || '').replace(/_/g, ' ')}
