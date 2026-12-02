@@ -10,7 +10,7 @@
 .adm-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-6);
   min-width: 0;
 }
 
@@ -47,7 +47,7 @@
 .adm-toolbar {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .adm-search {
@@ -77,7 +77,7 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
   font-family: inherit;
   color: var(--text-main);
   background-color: var(--color-white);
@@ -93,7 +93,7 @@
 
 .adm-meta {
   margin: 2px 0 -4px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -118,13 +118,13 @@
 }
 
 .adm-user-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
+  font-family: inherit;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
 }
 
 .adm-you {
-  font-size: 0.75rem;
+  font-size: var(--font-size-badge);
   font-weight: 600;
   color: var(--green-primary);
   border: 1px solid var(--green-border-soft);
@@ -135,14 +135,14 @@
 .adm-reason {
   display: block;
   margin-top: 4px;
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
   max-width: 240px;
 }
 
 .adm-muted {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
   white-space: nowrap;
 }
 
@@ -172,10 +172,18 @@
   color: var(--text-muted);
 }
 
+.adm-actions .btn-action-edit.is-danger:not(:disabled) {
+  color: var(--red-text);
+}
+
+.adm-actions .btn-action-edit.is-danger:not(:disabled) svg {
+  color: currentColor;
+}
+
 .adm-actions .btn-action-edit.is-danger:hover:not(:disabled) {
   background-color: var(--red-bg);
   border-color: var(--red-border);
-  color: var(--red-accent);
+  color: var(--red-text);
 }
 
 .adm-actions .btn-action-primary-sm {
@@ -196,7 +204,7 @@
   min-height: 36px;
   padding: 0 12px;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   font-weight: 600;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
@@ -220,7 +228,7 @@
 .adm-text-btn {
   padding: 4px 0;
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   font-weight: 700;
   color: var(--green-accent);
   background: none;
@@ -257,7 +265,7 @@
 }
 
 .adm-pagination-info {
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -271,27 +279,12 @@
   padding: 36px 20px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: var(--font-size-data);
 }
 
 .adm-state.is-error .adm-state-text {
   color: var(--red-accent);
   font-weight: 600;
-}
-
-.adm-spinner {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 3px solid var(--color-border-subtle);
-  border-top-color: var(--green-accent);
-  animation: adm-putar 0.8s linear infinite;
-}
-
-@keyframes adm-putar {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* ---------- Notifikasi melayang ---------- */
@@ -305,7 +298,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
   font-weight: 600;
   color: var(--green-dark);
   background-color: var(--color-white);
@@ -346,7 +339,7 @@
 
 .adm-field-error {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   font-weight: 600;
   color: var(--red-accent);
 }
@@ -387,8 +380,8 @@
 }
 
 .adm-role-option.is-selected {
-  border-color: var(--green-accent);
-  background-color: var(--green-bg-soft);
+  border-color: var(--lime-border);
+  background-color: var(--lime-soft);
 }
 
 .adm-role-option.is-disabled {
@@ -414,7 +407,7 @@
 
 .adm-role-option-name {
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: var(--font-size-data);
   color: var(--text-main);
   display: inline-flex;
   align-items: center;
@@ -426,7 +419,7 @@
 }
 
 .adm-role-option-desc {
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
 }
 
@@ -441,30 +434,26 @@
 .adm-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  gap: 10px;
 }
 
 .adm-stat {
+  min-width: 0;
   padding: 14px 16px;
-  border-right: 1px solid var(--color-border-subtle);
-}
-
-.adm-stat:last-child {
-  border-right: none;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .adm-stat-label {
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  font-size: var(--font-size-note);
+  color: var(--text-main);
 }
 
 .adm-stat-value {
   display: block;
   margin-top: 2px;
-  font-size: 1.5rem;
+  font-size: var(--font-size-section);
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
@@ -478,6 +467,7 @@
 
 .adm-section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -487,15 +477,15 @@
 
 .adm-section-title {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: var(--font-size-card);
+  font-weight: 600;
   color: var(--green-dark);
 }
 
 /* ---------- Konfigurasi Sistem ---------- */
 .adm-desc {
   max-width: 320px;
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -508,9 +498,11 @@
 
 .adm-select.adm-select-sm {
   width: auto;
+  min-width: 0;
+  max-width: 100%;
   min-height: 36px;
   padding: 6px 10px;
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
 }
 
 /* ---------- Layar lebih lebar ---------- */
@@ -600,7 +592,7 @@
 
   .adm-table td[data-label]::before {
     content: attr(data-label);
-    font-size: 0.78rem;
+    font-size: var(--font-size-badge);
     color: var(--text-muted);
   }
 
@@ -630,10 +622,6 @@
 
 /* ---------- Pengguna yang mematikan animasi ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .adm-spinner {
-    animation-duration: 2.4s;
-  }
-
   .adm-toast {
     animation: none;
   }
