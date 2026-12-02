@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 
 import Navbar from './components/Navbar.jsx';
-import Sidebar from './components/Sidebar.jsx';
+import Sidebar from './components/ui/PortalSidebar.jsx';
 import ChatbotWidget from './components/ChatbotWidget.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import AnggotaPage from './pages/anggota/index.jsx';

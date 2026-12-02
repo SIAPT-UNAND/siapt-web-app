@@ -1,0 +1,788 @@
+/* Shared portal surfaces and controls. Page-specific layout stays with each page. */
+:is(.ui-page-header, .page-header-row, .adm-header) {
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+:is(.app-content-body, .auth-wrapper) :is(.page-title, .auth-title) {
+  color: var(--text-main);
+  font-size: var(--font-size-page);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.app-content-body :is(.page-subtitle, .auth-subtitle) {
+  font-size: var(--font-size-data);
+  line-height: 1.5;
+}
+
+.app-content-body :is(.ui-section-header, .section-sub-title, .adm-section-title, .member-loan-list-header h3) {
+  margin-block: 0;
+  color: var(--text-main);
+  font-size: var(--font-size-section);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.app-content-body :is(.card-heading, .book-title, .member-loan-identity h3, .table-book-title) {
+  color: var(--text-main);
+  font-size: var(--font-size-card);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+:is(.btn-primary, .btn-outline-sm, .btn-action-edit, .btn-action-primary, .btn-action-primary-sm, .btn-danger, .btn-filter-trigger, .ui-button) {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-data);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+:is(.btn-outline-sm, .btn-action-edit, .btn-filter-trigger, .ui-button--outline) {
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--green-dark);
+  box-shadow: none;
+}
+
+:is(.btn-outline-sm, .btn-action-edit, .btn-filter-trigger, .ui-button--outline):hover:not(:disabled) {
+  border-color: var(--green-dark);
+  background: var(--color-bg);
+  color: var(--green-dark);
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+:is(.btn-primary, .ui-button--primary) {
+  border: 1px solid transparent;
+  background: var(--green-dark);
+  color: var(--color-white);
+  box-shadow: none;
+}
+
+:is(.btn-primary, .ui-button--primary):hover:not(:disabled) {
+  background: var(--green-dark-hover);
+  box-shadow: none;
+}
+
+.ui-button--small {
+  min-height: var(--control-row);
+  padding-block: var(--space-1);
+}
+
+.ui-button--large {
+  min-height: var(--control-large);
+}
+
+.ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:is(.custom-table, .member-loan-table) tbody :is(.btn-action-primary, .btn-action-primary-sm, .btn-action-edit, .btn-outline-sm, .ui-button) {
+  min-height: var(--control-row);
+  height: auto;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  color: var(--green-dark);
+  box-shadow: none;
+  white-space: normal;
+}
+
+:is(.custom-table, .member-loan-table) tbody :is(.btn-action-primary, .btn-action-primary-sm, .btn-action-edit, .btn-outline-sm, .ui-button):hover:not(:disabled) {
+  border-color: var(--green-dark);
+  background: var(--color-bg);
+}
+
+:is(.form-control, .search-input, .adm-select, .search-criteria-select, .search-criteria-wrapper > select, .eksemplar-input) {
+  min-height: var(--control-height);
+  border-color: var(--color-control-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-data);
+}
+
+:is(.search-input, .adm-select) {
+  height: var(--control-height);
+}
+
+:is(.form-label, .search-criteria-label, .adm-field-label, .form-hint) {
+  font-size: var(--font-size-note);
+}
+
+:is(.ui-search, .search-filter-bar, .adm-toolbar) {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.search-filter-bar,
+.adm-toolbar {
+  align-items: end;
+}
+
+.ui-search-query,
+.search-filter-bar .search-criteria-wrapper {
+  display: grid;
+  align-items: end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.search-filter-bar > .ui-search-query {
+  flex: 1 1 15rem;
+}
+
+.ui-search-query .search-input-box {
+  min-width: 0;
+}
+
+:is(.custom-table, .member-loan-table, .eksemplar-input-table, .import-preview-table) {
+  font-size: var(--font-size-data);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.custom-table, .member-loan-table, .eksemplar-input-table, .import-preview-table) thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--sky-soft);
+  color: var(--text-main);
+  font-size: var(--font-size-note);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+:is(.custom-table, .member-loan-table) tbody :is(th, td) {
+  font-size: var(--font-size-data);
+  vertical-align: middle;
+}
+
+:is(.table-sub-text, .adm-user-id, .member-loan-meta, .member-loan-dates, .loan-action-hint, .member-loan-correction, .member-loan-reason) {
+  font-size: var(--font-size-note);
+}
+
+.table-responsive-wrapper {
+  scrollbar-width: thin;
+}
+
+:is(.ui-badge, .status-pill, .role-pill, .stock-status-pill, .permintaan-badge, .adm-status, .denda-status) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-badge);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.ui-badge--info,
+.status-active,
+.permintaan-badge.baru {
+  background: var(--sky);
+  color: var(--sky-text);
+}
+
+.ui-badge--success,
+.status-returned {
+  background: var(--green-bg-soft);
+  color: var(--green-primary);
+}
+
+.ui-badge--warning,
+.status-warning,
+.permintaan-badge.diproses {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.ui-badge--danger,
+.status-danger {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+
+:is(.ui-stat, .adm-stat, .dsb-kpis > .dsb-kpi, .metric-box, .kpi-card, .member-loan-totals > div) {
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+:is(.dsb-kpi.is-danger, .loan-total-warning) {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border-color: var(--amber-border);
+}
+
+.dsb-kpi.is-danger .dsb-kpi-value,
+.loan-total-warning dd {
+  color: var(--amber-text);
+}
+
+:is(.adm-stat-value, .dsb-kpi-value, .metric-value, .kpi-value, .member-loan-totals dd) {
+  font-size: var(--font-size-page);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.adm-stat-label, .dsb-kpi-label, .metric-label, .kpi-label, .member-loan-totals dt) {
+  font-size: var(--font-size-note);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+:is(.adm-stats, .dsb-kpis, .metrics-row, .kpi-grid, .member-loan-totals) {
+  gap: var(--space-4);
+}
+
+.member-loan-totals {
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+:is(.circulation-card, .scan-card, .cart-card, .dsb-panel, .auth-card, .book-card) {
+  border-radius: var(--radius-lg);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.self-loan-grid {
+  align-items: stretch;
+}
+
+.self-loan-grid > :is(.scan-card, .cart-card) {
+  align-self: stretch;
+}
+
+.ui-borrow-rules,
+.self-loan-grid :is(.rule-box, .pm-rules, .pm-hint) {
+  color: var(--text-main);
+  font-size: var(--font-size-data);
+  line-height: 1.5;
+}
+
+.ui-tabs,
+.pustakawan-return-section .tab-filters {
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.ui-tabs button,
+.pustakawan-return-section .tab-filters .tab-btn {
+  min-height: var(--control-height);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: var(--font-size-data);
+  font-weight: 500;
+}
+
+.ui-tabs button.active,
+.pustakawan-return-section .tab-filters .tab-btn.active {
+  border-bottom-color: var(--green-dark);
+  color: var(--green-dark);
+  background: transparent;
+  font-weight: 600;
+}
+
+.ui-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--font-size-data);
+}
+
+.ui-empty-state > svg {
+  color: var(--green-dark);
+}
+
+.ui-empty-state > p {
+  margin: 0;
+}
+
+:is(.adm-state:not([role], [data-empty='false']), .dsb-kosong) {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: var(--font-size-data);
+}
+
+:is(.adm-state:not([role], [data-empty='false']), .dsb-kosong)::before {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--green-dark);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5 7 4h10l3 4.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5l1 2h4l1-2h5'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: '';
+}
+
+.empty-table-state > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.app-sidebar.app-sidebar {
+  width: var(--sidebar-width);
+}
+
+.app-sidebar .nav-button {
+  min-height: var(--control-height);
+  font-size: var(--font-size-data);
+  font-weight: 500;
+}
+
+.app-sidebar .nav-button.active {
+  color: var(--text-main);
+  background: var(--lime-soft);
+  font-weight: 600;
+}
+
+.app-content-body > * {
+  max-width: var(--content-max-width);
+}
+
+@media (min-width: 768px) {
+  :is(.custom-table, .member-loan-table) tbody tr {
+    height: var(--table-row);
+  }
+
+  :is(.custom-table, .member-loan-table) tbody tr:has(.table-sub-text, .adm-user-id, .member-loan-meta) {
+    height: var(--table-row-detail);
+  }
+
+  :is(.custom-table, .member-loan-table) tbody :is(td, th) {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .self-loan-grid > :is(.scan-card, .cart-card) {
+    padding: var(--space-6);
+  }
+}
+
+@media (min-width: 992px) {
+  .app-main-layout {
+    background: linear-gradient(to right,
+      var(--color-sidebar) 0 calc(var(--sidebar-width) - 1px),
+      var(--color-border) calc(var(--sidebar-width) - 1px) var(--sidebar-width),
+      var(--color-bg) var(--sidebar-width));
+  }
+
+  .app-sidebar.app-sidebar {
+    top: var(--navbar-height);
+    height: calc(100dvh - var(--navbar-height));
+  }
+
+  .app-content-body {
+    max-width: calc(100% - var(--sidebar-width));
+    padding: var(--space-8);
+  }
+}
+
+@media (max-width: 767px) {
+  :is(.ui-stat, .adm-stat, .dsb-kpis > .dsb-kpi, .metric-box, .kpi-card, .member-loan-totals > div) {
+    padding: var(--space-3);
+  }
+
+  .member-loan-totals {
+    gap: var(--space-2);
+  }
+
+  .member-loan-totals dd {
+    font-size: var(--font-size-section);
+  }
+
+  :is(.ui-search, .search-filter-bar, .adm-toolbar) {
+    padding: var(--space-3);
+  }
+}
+
+/* Catalogue, transaction forms, and compact records */
+.collection-grid {
+  grid-auto-rows: 1fr;
+}
+
+.book-card-with-cover {
+  height: 100%;
+}
+
+.book-card-actions .ui-button {
+  flex: 1;
+}
+
+.ui-inventory-cover .book-cover-fallback {
+  background: var(--sky-soft) !important; /* The shared cover sets its fallback background inline. */
+  color: var(--sky-text);
+  box-shadow: none;
+  border: 1px solid var(--color-border);
+}
+
+.ui-inventory-cover :is(.book-cover-spine, .book-cover-text) {
+  display: none;
+}
+
+.ui-inventory-cover .book-cover-content {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 0;
+}
+
+.ui-inventory-cover .book-cover-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--sky-text);
+}
+
+.collection-stats-grid {
+  gap: var(--space-4);
+}
+
+.app-content-body .stat-card-mini .stat-value {
+  color: var(--text-main);
+  font-size: var(--font-size-page);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.stat-card-mini .stat-label {
+  color: var(--text-muted);
+  font-size: var(--font-size-note);
+  font-weight: 500;
+}
+
+.ui-inventory-table :is(.code-pill, .category-badge, .rak-badge, .stock-pill) {
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-badge);
+  font-weight: 500;
+}
+
+.ui-inventory-table :is(.category-badge, .rak-badge, .code-pill) {
+  background: var(--color-bg);
+  color: var(--text-muted);
+}
+
+.ui-inventory-table .table-title-cell {
+  max-width: none;
+}
+
+.ui-inventory-table .ui-inventory-title {
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.ui-inventory-table .ui-inventory-title .table-main-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ui-inventory-table .ui-inventory-title .code-pill {
+  flex: 0 0 auto;
+}
+
+.ui-inventory-table .ui-inventory-meta {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.ui-inventory-table .ui-inventory-meta .table-sub-text {
+  font-size: var(--font-size-badge);
+}
+
+.ui-inventory-cover .book-cover-wrapper.size-sm {
+  width: 32px;
+  height: 40px;
+}
+
+.ui-inventory-table tbody :is(.btn-action-detail, .btn-action-delete) {
+  min-height: var(--control-row);
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--green-dark);
+  font-size: var(--font-size-data);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.ui-inventory-table tbody .btn-action-delete {
+  border-color: var(--red-text);
+  color: var(--red-text);
+}
+
+.member-loan-notes-row td {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.member-loan-notes-row :is(.member-loan-correction, .member-loan-reason) {
+  margin-top: var(--space-1);
+}
+
+.pb-history {
+  margin-top: var(--space-4);
+}
+
+.pb-history .ui-section-header {
+  margin-bottom: var(--space-3);
+}
+
+:is(.pb .pb-btn-ghost, .adm-btn, .dsb-reload) {
+  min-height: var(--control-height);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-data);
+  font-weight: 500;
+}
+
+.member-loan-totals .loan-total-warning dd {
+  color: var(--amber-text);
+}
+
+.member-loan-fine .denda-status {
+  border-radius: var(--radius-full);
+}
+
+:is(.role-admin, .role-pengelola, .role-pustakawan) {
+  background: var(--sky);
+  color: var(--sky-text);
+}
+
+.role-anggota {
+  background: var(--green-bg-soft);
+  color: var(--green-primary);
+}
+
+/* Analytics keep the full series and align its presentation. */
+.dsb-kpis .dsb-stock-card > .dsb-kpi {
+  height: 100%;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.dsb-kpis .dsb-stock-card[data-attention='true'] > .dsb-kpi {
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+  color: var(--amber-text);
+}
+
+.dsb-inventory .dsb-meter:has(.dsb-meter-fill[style='width: 100%;']) {
+  display: none;
+}
+
+.dsb-page .dsb-kolom:has(+ .dsb-kosong) {
+  display: none;
+}
+
+.dsb-page :is(.dsb-bar-fill, .dsb-kolom-batang, .dsb-meter-fill) {
+  background-color: var(--green-dark);
+}
+
+.dsb-page .dsb-tren-line {
+  stroke: var(--green-dark);
+}
+
+.dsb-page :is(.dsb-kolom-label, .dsb-kolom-angka, .dsb-tren-axis) {
+  font-size: var(--font-size-badge);
+}
+
+.dsb-hour-chart .dsb-kolom-label {
+  width: max-content;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dsb-payments .dsb-bars {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.dsb-payments .dsb-bar-label {
+  width: 40%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dsb-payments .dsb-bar-cell {
+  width: 36%;
+}
+
+.dsb-payments .dsb-bar-value {
+  width: 24%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.dsb-periode, .member-loan-filters, .permintaan-filters) {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+:is(.dsb-periode-btn, .member-loan-filters button, .permintaan-filters button) {
+  min-height: var(--control-height);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-data);
+  font-weight: 500;
+}
+
+:is(.dsb-periode-btn.is-aktif, .member-loan-filters button[aria-pressed='true'], .permintaan-filters button.active) {
+  border-color: var(--color-control-border);
+  background: var(--lime-soft);
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.ui-config > section {
+  margin-top: var(--space-8);
+}
+
+.ui-config .adm-section-head {
+  margin-bottom: var(--space-3);
+}
+
+@media (max-width: 767px) {
+  .operation-table tbody .text-right {
+    text-align: left !important;
+  }
+
+  .dsb-hour-chart .dsb-kolom-item:not(:nth-child(6n + 1)) .dsb-kolom-label {
+    visibility: hidden;
+  }
+
+  .dsb-kpis .dsb-stock-card > .dsb-kpi {
+    padding: var(--space-3);
+  }
+}
+
+@media (min-width: 768px) {
+  .app-content-body .operation-table tbody td,
+  .app-content-body .member-loan-table .member-loan-row > * {
+    padding-block: var(--space-1);
+  }
+
+  .member-loan-table .member-loan-row:not(:first-child) > * {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .member-loan-identity {
+    margin-bottom: var(--space-1);
+  }
+
+  .member-loan-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+
+  .member-loan-dates {
+    gap: 0;
+    line-height: 1.25;
+  }
+
+  .member-loan-fine-content {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .member-loan-fine-content .loan-muted {
+    flex-basis: 100%;
+    line-height: 1.25;
+  }
+}
+
+@media (min-width: 992px) {
+  .ui-inventory-table {
+    min-width: 860px;
+    table-layout: fixed;
+  }
+
+  .ui-inventory-table .inventory-cover-column { width: 6%; }
+  .ui-inventory-table th:nth-child(2) { width: 29%; }
+  .ui-inventory-table th:nth-child(3) { width: 17%; }
+  .ui-inventory-table th:nth-child(4) { width: 11%; }
+  .ui-inventory-table th:nth-child(5) { width: 8%; }
+  .ui-inventory-table th:nth-child(6) { width: 10%; }
+  .ui-inventory-table th:nth-child(7) { width: 19%; }
+
+  .ui-inventory-table .table-main-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .ui-inventory-table .table-author-cell > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-inventory-table .action-buttons-inline {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .ui-inventory-table .action-buttons-inline svg {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .dsb-hour-chart .dsb-kolom-item:not(:nth-child(12n + 1)) .dsb-kolom-label {
+    visibility: hidden;
+  }
+}

@@ -1,51 +1,11 @@
-/* Base reset and design tokens - Refined Soothing Academic Palette */
-:root {
-  --color-white: #ffffff;
-  
-  /* Soothing, low-glare canvas with soft sage-green undertone */
-  --color-bg: #edf3ef;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f4f8f5;
-  --color-sidebar: #f5f9f6;
-  --color-border: #d0ded5;
-  --color-border-subtle: #e2ece5;
-
-  /* Brand Greens (Deeper, high contrast & soothing mint accents) */
-  --green-dark: #0b3528;
-  --green-dark-hover: #104636;
-  --green-primary: #0a4435;
-  --green-accent: #059669;
-  --green-light: #10b981;
-  --green-bg-soft: #def1e6;
-  --green-border-soft: #99d2b4;
-
-  /* Neutrals (Toned down from harsh pitch black to comfortable slate-green dark) */
-  --text-main: #14241d;
-  --text-muted: #4e6559;
-  --text-subtle: #768f82;
-
-  /* Feedback */
-  --red-accent: #dc2626;
-  --red-bg: #fee2e2;
-  --red-border: #fca5a5;
-  --amber-accent: #d97706;
-  --amber-bg: #fef3c7;
-
-  /* Typography & Shadows */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --shadow-sm: 0 1px 3px rgba(11, 53, 40, 0.06);
-  --shadow-md: 0 4px 12px rgba(11, 53, 40, 0.08);
-  --shadow-lg: 0 12px 24px -4px rgba(11, 53, 40, 0.12);
-  --shadow-drawer: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-full: 9999px;
-}
+@import './styles/tokens.css';
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html, body {
@@ -54,11 +14,46 @@ html, body {
   background-color: var(--color-bg);
   color: var(--text-main);
   font-family: var(--font-sans);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-size: var(--font-size-data);
 }
 
 #root {
   min-height: 100vh;
   width: 100%;
+}
+
+button, input, select, textarea, optgroup, code, pre, kbd, samp {
+  font-family: inherit;
+}
+
+@media screen {
+  thead th {
+    background-color: var(--sky-soft);
+    color: var(--text-muted);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--green-accent);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--text-subtle);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

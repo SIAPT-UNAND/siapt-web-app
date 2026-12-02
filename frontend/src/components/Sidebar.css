@@ -12,19 +12,20 @@
 }
 
 .app-sidebar.app-sidebar {
-  border-right: 1px solid var(--color-border);
+  border-right-color: var(--color-border-subtle);
 }
 
 .app-sidebar .nav-list {
-  gap: 2px;
+  gap: 4px;
 }
 
 .app-sidebar .nav-button {
-  gap: 10px;
-  padding: 9px 12px;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
   border: none;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: var(--font-size-data);
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -36,6 +37,8 @@
 .app-sidebar .nav-button .nav-icon svg {
   width: 16px;
   height: 16px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .app-sidebar .nav-button:hover {
@@ -44,7 +47,7 @@
 }
 
 .app-sidebar .system-pill {
-  font-size: 0.68rem;
+  font-size: var(--font-size-badge);
 }
 
 .app-sidebar .nav-button:focus-visible {
@@ -52,11 +55,10 @@
   outline-offset: 2px;
 }
 
-/* Menu aktif: latar hijau lembut + garis aksen tipis di kiri */
 .app-sidebar .nav-button.active {
-  background-color: var(--green-bg-soft);
-  color: var(--green-dark);
-  font-weight: 700;
+  background-color: var(--lime-soft);
+  color: var(--lime-text);
+  font-weight: 600;
   box-shadow: none;
 }
 
@@ -68,7 +70,7 @@
   bottom: 10px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background-color: var(--green-accent);
+  background-color: var(--green-primary);
 }
 
 .app-sidebar .nav-button.active .nav-icon {
