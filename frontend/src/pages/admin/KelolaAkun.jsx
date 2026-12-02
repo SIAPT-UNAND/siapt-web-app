@@ -1,3 +1,4 @@
+import { Button, PageHeader, SearchGroup } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import Paginasi from './Paginasi.jsx';
@@ -341,21 +342,20 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
 
   return (
     <section className="adm-page">
-      <div className="adm-header">
+      <PageHeader className="adm-header">
         <div>
-          <h2 className="page-title">Kelola Akun Pengguna</h2>
+          <h2 className="page-title">Kelola akun</h2>
           <p className="page-subtitle">Tambah, cari, ubah, dan atur status aktif akun pengguna SIAPT</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setModal({ jenis: 'tambah' })}>
+        <Button type="button" variant="primary" onClick={() => setModal({ jenis: 'tambah' })}>
           <IkonTambah />
-          <span>Tambah Pengguna</span>
-        </button>
-      </div>
+          <span>Tambah pengguna</span>
+        </Button>
+      </PageHeader>
 
       <form className="adm-toolbar" onSubmit={handleCari} role="search">
-        <div className="adm-search">
+        <SearchGroup inputId="cari-akun" label="Cari pengenal atau nama" className="adm-search">
           <IkonCari />
-          <label className="adm-sr-only" htmlFor="cari-akun">Cari pengenal atau nama</label>
           <input
             id="cari-akun"
             type="search"
@@ -365,7 +365,7 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
             maxLength={100}
             onChange={(e) => setInputCari(e.target.value)}
           />
-        </div>
+        </SearchGroup>
         <div className="adm-filters">
           <label className="adm-sr-only" htmlFor="filter-peran">Peran</label>
           <select id="filter-peran" className="adm-select" value={filter.role} onChange={(e) => gantiFilter({ role: e.target.value })}>
