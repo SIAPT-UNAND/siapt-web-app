@@ -108,9 +108,9 @@ export default function DashboardDenda() {
   const { data, error, memuat, muatUlang } = useDashboard(() => ambilDenda(periode), periode);
 
   return (
-    <section className="adm-page dsb-page">
+    <section className="adm-page dsb-page dsb-payments">
       <KepalaDashboard
-        judul="Denda & Pembayaran"
+        judul="Denda &amp; pembayaran"
         keterangan="Denda, pembayaran, dan verifikasi"
         data={data}
         memuat={memuat}
