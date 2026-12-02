@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/Display.jsx';
 import { useState } from 'react';
 import { Ikon } from './ikonPeminjaman.jsx';
 import SampulBuku from './SampulBuku.jsx';
@@ -121,14 +122,14 @@ export default function PeminjamanMandiri({
 
   return (
     <section className="self-loan-section pm">
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Peminjaman Mandiri</h2>
+          <h2 className="page-title">Peminjaman mandiri</h2>
           <p className="page-subtitle">
             Masukkan kode koleksi untuk memproses peminjaman secara mandiri
           </p>
         </div>
-      </div>
+      </PageHeader>
 
       {hasilPinjam.length > 0 ? (
         <HasilPinjam hasil={hasilPinjam} onTutup={onTutupHasil} />
