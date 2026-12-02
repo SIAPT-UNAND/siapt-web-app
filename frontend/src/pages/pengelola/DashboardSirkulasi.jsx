@@ -90,7 +90,7 @@ function Isi({ data }) {
 
       <div className="dsb-stack">
         <DaftarPeringkat
-          judul="5 koleksi paling sering dipinjam"
+          judul="Koleksi paling sering dipinjam"
           keterangan={data.periode.label}
           kosong="Belum ada peminjaman pada periode ini."
           baris={data.top_koleksi.map((t) => ({ kunci: t.id_koleksi, label: t.judul, nilai: t.jumlah }))}
