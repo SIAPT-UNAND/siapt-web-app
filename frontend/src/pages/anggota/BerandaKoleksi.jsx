@@ -1,3 +1,4 @@
+import { Badge, Button, PageHeader, EmptyState, SearchGroup } from '../../components/ui/Display.jsx';
 import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
@@ -90,9 +91,9 @@ export default function BerandaKoleksi({
   return (
     <section className="catalog-section">
       {/* Header Halaman Anggota */}
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Katalog Koleksi Pustaka</h2>
+          <h2 className="page-title">Katalog</h2>
           <p className="page-subtitle">
             Temukan buku teks, literatur ilmiah, novel, dan referensi akademik perpustakaan UNAND
           </p>
@@ -114,14 +115,14 @@ export default function BerandaKoleksi({
             <strong>{loans.filter((l) => l.status !== 'SELESAI').length} / 3</strong>
           </div> */}
         </div>
-      </div>
+      </PageHeader>
 
       {/* Bar Pencarian Multi-Kriteria & Filter (Sama seperti Katalog Pustakawan) */}
       <div className="search-filter-bar">
         {/* Dropdown Kriteria Pencarian: Judul, Penulis, ISBN, Penerbit, Kategori */}
         <div className="search-criteria-wrapper">
           <label htmlFor="anggota-search-criteria" className="search-criteria-label">
-            Cari:
+            Cari berdasarkan
           </label>
           <select
             id="anggota-search-criteria"
@@ -142,12 +143,13 @@ export default function BerandaKoleksi({
         </div>
 
         {/* Input Kata Kunci Pencarian */}
-        <div className="search-input-box">
+        <SearchGroup inputId="cari-katalog-operasi" label="Kata kunci">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input
+            id="cari-katalog-operasi"
             type="text"
             className="search-input"
             placeholder={
@@ -182,7 +184,7 @@ export default function BerandaKoleksi({
               &times;
             </button>
           )}
-        </div>
+        </SearchGroup>
 
         {/* Tombol Trigger Filter Kategori (Sama seperti Pustakawan) */}
         <button
@@ -260,7 +262,7 @@ export default function BerandaKoleksi({
             <p>Sedang memuat katalog koleksi dari database...</p>
           </div>
         ) : filteredCollections.length === 0 ? (
-          <div className="empty-state-card">
+          <EmptyState className="empty-state-card">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -279,7 +281,7 @@ export default function BerandaKoleksi({
             >
               Reset Pencarian
             </button>
-          </div>
+          </EmptyState>
         ) : (
           paginatedCollections.map((book) => {
             const isReady = book.stok_tersedia > 0;
@@ -304,9 +306,9 @@ export default function BerandaKoleksi({
                 <div className="book-card-content">
                   <div className="book-card-top">
                     <span className="book-category-tag">{book.kategori}</span>
-                    <span className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`}>
-                      {isReady ? `Tersedia (${book.stok_tersedia})` : 'Dipinjam Penuh'}
-                    </span>
+                    <Badge className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`} tone={isReady ? 'success' : 'info'}>
+                      {isReady ? `Tersedia (${book.stok_tersedia})` : 'Dipinjam penuh'}
+                    </Badge>
                   </div>
 
                   <h3
@@ -333,28 +335,28 @@ export default function BerandaKoleksi({
                       <span className="meta-val text-green-bold">{book.lokasi_rak || '-'}</span>
                     </div>
                   </div>
+                </div>
 
-                  <div className="book-card-actions">
-                    <button
-                      type="button"
-                      className="btn-outline-sm btn-detail-trigger"
-                      onClick={() => setSelectedBookForDetail(book)}
-                    >
-                      Detail
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-action-primary"
-                      onClick={() => onAddToCart(book)}
-                      disabled={!isReady}
-                    >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                      </svg>
-                      <span>{isReady ? 'Pinjam Mandiri' : 'Habis Dipinjam'}</span>
-                    </button>
-                  </div>
+                <div className="book-card-actions">
+                  <button
+                    type="button"
+                    className="btn-outline-sm btn-detail-trigger"
+                    onClick={() => setSelectedBookForDetail(book)}
+                  >
+                    Detail
+                  </button>
+                  <Button
+                    type="button"
+                    className="btn-action-primary"
+                    onClick={() => onAddToCart(book)}
+                    disabled={!isReady}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>{isReady ? 'Tambah ke keranjang' : 'Habis dipinjam'}</span>
+                  </Button>
                 </div>
               </article>
             );
