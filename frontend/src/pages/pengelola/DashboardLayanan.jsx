@@ -94,14 +94,19 @@ function Isi({ data }) {
         />
       </div>
 
-      <GrafikKolom
-        judul="Pertanyaan chatbot per jam"
-        keterangan="Jam berapa Anggota paling sering bertanya (WIB)"
-        baris={data.pertanyaan_per_jam ?? []}
-        namaNilai="pertanyaan"
-        labelSetiap={3}
-        lebar
-      />
+      <div className="dsb-hour-chart">
+        <GrafikKolom
+          judul="Pertanyaan chatbot per jam"
+          keterangan="Jam berapa Anggota paling sering bertanya (WIB)"
+          baris={(data.pertanyaan_per_jam ?? []).map((jam) => ({
+            ...jam,
+            label: `${jam.label}.00–${jam.label}.59`,
+          }))}
+          namaNilai="pertanyaan"
+          labelSetiap={3}
+          lebar
+        />
+      </div>
 
       <div className="dsb-panels dsb-panels-2">
         <DaftarBar
@@ -135,7 +140,7 @@ export default function DashboardLayanan() {
   return (
     <section className="adm-page dsb-page">
       <KepalaDashboard
-        judul="Layanan & Chatbot"
+        judul="Layanan &amp; chatbot"
         keterangan="Permintaan layanan, chatbot, dan usulan koleksi"
         data={data}
         memuat={memuat}
