@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import '../admin/admin.css';
 import './dashboard.css';
@@ -160,9 +161,9 @@ export default function DashboardAnalitik() {
 
   return (
     <section className="adm-page dsb-page">
-      <div className="adm-header">
+      <PageHeader className="adm-header">
         <div>
-          <h2 className="page-title">Dashboard Analitik</h2>
+          <h2 className="page-title">Ringkasan</h2>
           <p className="page-subtitle">
             {data
               ? `Data per ${formatTanggalAcuan(data.tanggal_acuan)}, dihitung pukul ${formatJamWib(data.dihitung_pada)}`
@@ -173,7 +174,7 @@ export default function DashboardAnalitik() {
           <IkonMuatUlang />
           <span>{memuat ? 'Memuat...' : 'Muat ulang'}</span>
         </button>
-      </div>
+      </PageHeader>
 
       {memuat && !data && (
         <div className="adm-state" role="status">

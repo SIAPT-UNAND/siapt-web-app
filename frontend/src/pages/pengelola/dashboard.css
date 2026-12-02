@@ -2,7 +2,7 @@
    Dashboard Analitik (Pengelola). Melengkapi admin.css (adm-*).
    Bar: satu warna (--green-accent, lolos validator dataviz terhadap
    latar putih), label angka langsung, tanpa legenda (satu seri).
-   Warna peringatan hanya untuk "Perlu perhatian", selalu dengan ikon + teks.
+   Warna kartu mengikuti jenis indikator. Grafik satu seri memakai satu warna.
    ========================================================= */
 
 .adm-card {
@@ -12,13 +12,9 @@
   box-shadow: var(--shadow-sm);
 }
 
-.dsb-reload {
-  gap: 6px;
-}
-
 .dsb-note {
   padding: 10px 14px;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
   color: var(--text-muted);
   background-color: var(--color-white);
   border: 1px dashed var(--color-border);
@@ -30,20 +26,23 @@
   padding: 12px 16px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-left: 4px solid var(--amber-accent);
   border-radius: var(--radius-md);
+}
+
+.dsb-attention:has(.dsb-attention-list li) {
+  border-inline-start: 4px solid var(--amber-accent);
 }
 
 .dsb-attention-title {
   margin: 0 0 6px;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: var(--font-size-card);
+  font-weight: 600;
   color: var(--text-main);
 }
 
 .dsb-attention-empty {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
   color: var(--text-muted);
 }
 
@@ -59,7 +58,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.88rem;
+  font-size: var(--font-size-data);
   color: var(--text-main);
 }
 
@@ -80,44 +79,47 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 14px 16px;
+  padding: var(--space-4);
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 
+.dsb-kpi.is-danger {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+}
+
+.dsb-kpi.is-danger .dsb-kpi-value {
+  color: var(--red-text);
+}
+
 .dsb-kpi-label {
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .dsb-kpi-value {
-  font-size: 1.75rem;
+  font-size: var(--font-size-page);
   font-weight: 700;
   line-height: 1.15;
   color: var(--text-main);
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 
 .dsb-kpi-context {
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   color: var(--text-main);
-}
-
-.dsb-kpi-hint {
-  margin-top: auto;
-  padding-top: 6px;
-  font-size: 0.75rem;
-  color: var(--text-muted);
 }
 
 .dsb-meter {
   display: block;
   height: 6px;
   border-radius: var(--radius-full);
-  background-color: var(--green-bg-soft);
+  background-color: var(--color-border-subtle);
   overflow: hidden;
 }
 
@@ -145,7 +147,7 @@
 
 .dsb-panel-note {
   margin: 2px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -167,7 +169,7 @@
 .dsb-bar-label {
   width: 1%;
   padding-right: 12px !important;
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   font-weight: 500;
   color: var(--text-main);
   text-align: left;
@@ -201,13 +203,13 @@
 }
 
 .dsb-bar-value strong {
-  font-size: 0.88rem;
+  font-size: var(--font-size-data);
   color: var(--text-main);
 }
 
 .dsb-bar-extra {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
 }
 
@@ -228,10 +230,10 @@
 }
 
 .dsb-periode-btn {
-  min-height: 30px;
+  min-height: var(--control-compact);
   padding: 0 10px;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   font-weight: 600;
   color: var(--text-muted);
   background: none;
@@ -246,8 +248,8 @@
 }
 
 .dsb-periode-btn.is-aktif {
-  color: var(--color-white);
-  background-color: var(--green-dark);
+  color: var(--lime-text);
+  background-color: var(--lime);
 }
 
 .dsb-periode-btn:disabled {
@@ -263,7 +265,7 @@
 
 .dsb-kosong {
   margin: 4px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -284,7 +286,7 @@
 }
 
 .dsb-rank-no {
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   font-weight: 700;
   color: var(--text-muted);
   text-align: center;
@@ -298,18 +300,19 @@
 }
 
 .dsb-rank-label {
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   color: var(--text-main);
   overflow-wrap: anywhere;
 }
 
 .dsb-rank-value {
-  font-size: 0.88rem;
+  font-size: var(--font-size-data);
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Grafik tren (garis satu seri) ---------- */
+
 .dsb-tren {
   position: relative;
 }
@@ -328,7 +331,7 @@
 }
 
 .dsb-tren-axis {
-  font-size: 11px;
+  font-size: var(--font-size-badge);
   fill: var(--text-muted);
 }
 
@@ -370,7 +373,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   color: var(--text-main);
   white-space: nowrap;
   pointer-events: none;
@@ -386,7 +389,7 @@
 
 .dsb-tabel-alt {
   margin-top: 8px;
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
 }
 
 .dsb-tabel-alt summary {
@@ -401,13 +404,13 @@
 
 /* ---------- Perubahan terhadap periode sebelumnya (kartu KPI) ---------- */
 .dsb-kpi-delta {
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   font-weight: 600;
   color: var(--text-muted);
 }
 
 .dsb-kpi-delta span[aria-hidden='true'] {
-  font-size: 0.7rem;
+  font-size: var(--font-size-badge);
 }
 
 /* ---------- Grafik kolom (pola waktu) ---------- */
@@ -449,7 +452,7 @@
 
 .dsb-kolom-angka {
   margin-bottom: 2px;
-  font-size: 0.72rem;
+  font-size: var(--font-size-badge);
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
@@ -457,7 +460,7 @@
 
 .dsb-kolom-label {
   min-height: 14px;
-  font-size: 0.72rem;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
   text-align: center;
   white-space: nowrap;
