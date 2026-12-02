@@ -3,17 +3,17 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: var(--radius-full, 999px);
-  font-size: 0.72rem;
+  font-size: var(--font-size-badge);
   font-weight: 700;
-  background-color: #e2e8f0;
-  color: #475569;
+  background-color: var(--color-border);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
-.permintaan-badge.baru { background-color: #dbeafe; color: #1d4ed8; }
-.permintaan-badge.diproses { background-color: #fef3c7; color: #b45309; }
-.permintaan-badge.selesai { background-color: #d1fae5; color: #065f46; }
-.permintaan-badge.ditolak { background-color: #fee2e2; color: #991b1b; }
+.permintaan-badge.baru { background-color: var(--sky); color: var(--sky-text); }
+.permintaan-badge.diproses { background-color: var(--amber-bg); color: var(--amber-text); }
+.permintaan-badge.selesai { background-color: var(--green-bg-soft); color: var(--green-primary); }
+.permintaan-badge.ditolak { background-color: var(--red-bg); color: var(--red-text); }
 
 /* Kartu permintaan (tab Permintaan Saya) */
 .permintaan-card {
@@ -21,8 +21,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  background-color: var(--color-white, #fff);
-  border: 1px solid var(--color-border, #d6e4dc);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 10px);
 }
 
@@ -34,30 +34,30 @@
 }
 
 .permintaan-time {
-  font-size: 0.7rem;
-  color: var(--text-muted, #5b6f65);
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
 }
 
 .permintaan-isi {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-size-data);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--text-main, #14231c);
+  color: var(--text-main);
 }
 
 .permintaan-menunggu {
   margin: 0;
-  font-size: 0.78rem;
-  color: var(--text-muted, #5b6f65);
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .permintaan-reply {
   padding: 10px 12px;
-  background-color: var(--green-bg-soft, #e6f4ec);
-  border: 1px solid var(--green-border-soft, #cfe6d8);
+  background-color: var(--green-bg-soft);
+  border: 1px solid var(--green-border-soft);
   border-radius: var(--radius-md, 10px);
 }
 
@@ -66,26 +66,26 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 0.72rem;
-  color: var(--text-muted, #5b6f65);
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
 }
 
 .permintaan-reply-meta strong {
-  color: var(--green-dark, #0b3528);
+  color: var(--green-dark);
 }
 
 .permintaan-reply-text {
   margin: 6px 0 0;
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  color: var(--text-main, #14231c);
+  color: var(--text-main);
 }
 
 /* Halaman Pustakawan: antrian dan detail permintaan di dalam modal */
 .permintaan-lama {
-  color: #b45309;
+  color: var(--amber-text);
   font-weight: 700;
 }
 
@@ -100,30 +100,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 0.8rem;
-  color: var(--text-muted, #5b6f65);
+  font-size: var(--font-size-note);
+  color: var(--text-muted);
 }
 
 .permintaan-meta-row strong {
-  color: var(--text-main, #14231c);
+  color: var(--text-main);
 }
 
 .permintaan-box {
   padding: 12px;
-  background-color: #f5f8f6;
-  border: 1px solid var(--color-border, #d6e4dc);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 10px);
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   line-height: 1.5;
 }
 
 .permintaan-box h4 {
   margin: 0 0 6px;
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--font-size-badge);
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--green-dark, #0b3528);
+  color: var(--green-dark);
 }
 
 .permintaan-box p {
@@ -143,7 +143,7 @@
   flex-direction: column;
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px dashed var(--color-border, #d6e4dc);
+  border-top: 1px dashed var(--color-border);
 }
 
 .permintaan-textarea {
@@ -156,8 +156,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  background-color: var(--green-bg-soft, #e6f4ec);
-  border: 1px solid var(--green-border-soft, #cfe6d8);
+  background-color: var(--green-bg-soft);
+  border: 1px solid var(--green-border-soft);
   border-radius: var(--radius-md, 10px);
 }
 
@@ -165,9 +165,9 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 0.82rem;
+  font-size: var(--font-size-note);
   font-weight: 700;
-  color: var(--green-dark, #0b3528);
+  color: var(--green-dark);
 }
 
 .permintaan-check input {
@@ -177,11 +177,11 @@
 .permintaan-locked {
   margin: 0;
   padding: 10px 12px;
-  background-color: #f1f5f9;
+  background-color: var(--color-border-subtle);
   border-radius: var(--radius-md, 10px);
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   font-weight: 700;
-  color: #475569;
+  color: var(--text-muted);
 }
 
 .permintaan-isi-cell {

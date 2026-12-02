@@ -1,3 +1,4 @@
+import { PageHeader, EmptyState } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import StatusPermintaan from '../../components/StatusPermintaan.jsx';
@@ -157,9 +158,9 @@ export default function PermintaanLayanan() {
 
   return (
     <section className="permintaan-section">
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Permintaan Layanan</h2>
+          <h2 className="page-title">Permintaan layanan</h2>
           <p className="page-subtitle">
             Antrian pertanyaan Anggota yang tidak terjawab chatbot. Yang paling lama menunggu ada di
             paling atas. Tanggapanmu langsung terlihat oleh Anggota.
@@ -168,7 +169,7 @@ export default function PermintaanLayanan() {
         <button type="button" className="btn-outline-sm" onClick={muatUlang} disabled={loading}>
           Muat ulang
         </button>
-      </div>
+      </PageHeader>
 
       {success && <div className="alert-success">{success}</div>}
       {error && <div className="alert-error">{error}</div>}
@@ -189,45 +190,45 @@ export default function PermintaanLayanan() {
       {loading ? (
         <p className="page-subtitle">Memuat permintaan...</p>
       ) : data.permintaan.length === 0 ? (
-        <div className="empty-state-card">
+        <EmptyState className="empty-state-card">
           <p>Tidak ada permintaan layanan untuk filter ini.</p>
-        </div>
+        </EmptyState>
       ) : (
         <div className="table-responsive-wrapper">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>Masuk</th>
-                <th>Menunggu</th>
-                <th>Anggota</th>
-                <th>Isi Permintaan</th>
-                <th>Status</th>
-                <th className="text-right">Aksi</th>
+          <table role="table" className="custom-table operation-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Masuk</th>
+                <th scope="col" role="columnheader">Menunggu</th>
+                <th scope="col" role="columnheader">Anggota</th>
+                <th scope="col" role="columnheader">Isi Permintaan</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader" className="text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.permintaan.map((p) => {
                 const terbuka = STATUS_TERBUKA.includes(p.status);
                 const lama = terbuka && menitSejak(p.dibuat_pada, data.dimuatPada) >= MENIT_SEHARI;
                 return (
-                  <tr key={p.id_permintaan}>
-                    <td>{formatWaktu(p.dibuat_pada)}</td>
-                    <td>
+                  <tr role="row" key={p.id_permintaan}>
+                    <td role="cell" data-label="Masuk">{formatWaktu(p.dibuat_pada)}</td>
+                    <td role="cell" data-label="Menunggu">
                       <span className={lama ? 'permintaan-lama' : undefined}>
                         {terbuka ? lamaMenunggu(p.dibuat_pada, data.dimuatPada) : '-'}
                       </span>
                     </td>
-                    <td>
+                    <td role="cell" data-label="Anggota">
                       <div className="table-title-cell">
                         <strong>{p.anggota.nama}</strong>
                         <span className="table-sub-text">{p.anggota.pengenal}</span>
                       </div>
                     </td>
-                    <td className="permintaan-isi-cell">{ringkasTeks(p.isi_permintaan, 110)}</td>
-                    <td>
+                    <td role="cell" data-label="Isi Permintaan" className="permintaan-isi-cell">{ringkasTeks(p.isi_permintaan, 110)}</td>
+                    <td role="cell" data-label="Status">
                       <StatusPermintaan status={p.status} />
                     </td>
-                    <td className="text-right">
+                    <td role="cell" data-label="Aksi" className="text-right">
                       <button
                         type="button"
                         className="btn-action-primary-sm"
