@@ -12,6 +12,8 @@ import {
 export default function AnggotaPage({
   activeMenu,
   currentUser,
+  serverPagination = false,
+  refreshKey = 0,
   collections,
   dbCategories,
   isLoadingCollections,
@@ -26,6 +28,7 @@ export default function AnggotaPage({
   const [sedangMemproses, setSedangMemproses] = useState(false);
   const [sedangMengecek, setSedangMengecek] = useState(false);
   const [peringatan, setPeringatan] = useState(null);
+  const [checkoutTick, setCheckoutTick] = useState(0);
 
   // Ketentuan peminjaman diambil dari konfigurasi sistem (backend)
   useEffect(() => {
@@ -124,12 +127,17 @@ export default function AnggotaPage({
     setHasilPinjam(hasil);
     setCart(hasilTidakDiketahui);
     setSedangMemproses(false);
+    if (hasil.some((h) => h.berhasil)) {
+      setCheckoutTick((n) => n + 1);
+    }
   };
 
   return (
     <div className="page-container">
       {activeMenu === 'beranda' && (
         <BerandaKoleksi
+          serverPagination={serverPagination}
+          refreshKey={refreshKey + checkoutTick}
           collections={collections}
           dbCategories={dbCategories}
           isLoadingCollections={isLoadingCollections}

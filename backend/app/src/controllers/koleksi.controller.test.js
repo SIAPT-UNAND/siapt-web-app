@@ -35,6 +35,7 @@ const db = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
     deleteMany: vi.fn(),
+    count: vi.fn(),
   },
   detailPeminjaman: {
     findMany: vi.fn(),
@@ -111,6 +112,7 @@ beforeEach(() => {
   db.kategori.findMany.mockResolvedValue([]);
   db.pengarang.findMany.mockResolvedValue([]);
   db.eksemplar.findMany.mockResolvedValue([]);
+  db.eksemplar.count.mockResolvedValue(2);
   db.kategori.findUnique.mockResolvedValue({ id_kategori: 1, nama_kategori: 'Ilmu Komputer' });
   db.pengarang.findFirst.mockResolvedValue({ id_pengarang: 1, nama_pengarang: 'Robert C. Martin' });
   db.koleksiPengarang.deleteMany.mockResolvedValue({ count: 1 });
@@ -337,6 +339,51 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
     db.koleksi.findMany.mockRejectedValueOnce(new Error('List failure'));
     const errRes = await request(app).get('/api/koleksi');
     expect(errRes.status).toBe(500);
+
+    // Verifikasi batas limit aman (maks 100), sanitasi page negatif, dan statistik global pada meta
+    db.koleksi.findMany.mockResolvedValueOnce([existingBookWithCopies]);
+    db.koleksi.count.mockResolvedValueOnce(1000).mockResolvedValueOnce(2500);
+    db.eksemplar.count
+      .mockResolvedValueOnce(5000)
+      .mockResolvedValueOnce(4200)
+      .mockResolvedValueOnce(1800);
+
+    const pagedRes = await request(app).get('/api/koleksi?page=3&limit=9999&q=Algoritma');
+    expect(pagedRes.status).toBe(200);
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ skip: 200, take: 100 })
+    );
+    expect(pagedRes.body.meta).toEqual({
+      total: 1000,
+      page: 3,
+      limit: 100,
+      totalPages: 10,
+      stats: {
+        total_judul: 2500,
+        total_eksemplar: 5000,
+        stok_tersedia: 4200,
+        filtered_eksemplar: 1800,
+      },
+    });
+
+    // Verifikasi filter sampul=belum dan sampul=sudah
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    db.koleksi.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    await request(app).get('/api/koleksi?sampul=belum');
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ OR: [{ sampul: null }, { sampul: '' }] }] },
+      })
+    );
+
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    db.koleksi.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    await request(app).get('/api/koleksi?sampul=sudah');
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ AND: [{ sampul: { not: null } }, { sampul: { not: '' } }] }] },
+      })
+    );
   });
 
   it('GET /api/koleksi/:id returns 200 when found, 404 when missing, and 500 on error', async () => {

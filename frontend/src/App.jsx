@@ -69,36 +69,22 @@ export default function App() {
   // Mobile Sidebar Toggle
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // App Data State (Koleksi, Kategori, Penulis, dan Penerbit diambil dari Database MySQL melalui API)
-  const [collections, setCollections] = useState([]);
+  // Opsi metadata katalog (kategori, penulis, penerbit) diambil ringan tanpa menarik semua koleksi sekaligus
   const [dbCategories, setDbCategories] = useState([]);
   const [dbAuthors, setDbAuthors] = useState([]);
   const [dbPublishers, setDbPublishers] = useState([]);
   const [dbNextBookId, setDbNextBookId] = useState(1);
-  const [isLoadingCollections, setIsLoadingCollections] = useState(true);
-  const [collectionError, setCollectionError] = useState(null);
+  const [catalogRefreshTick, setCatalogRefreshTick] = useState(0);
 
   const [loans] = useState(initialLoans);
 
-  // Fungsi mengambil daftar koleksi, kategori, penulis, dan penerbit dari database
-  const fetchCollectionsFromDb = useCallback(async () => {
-    setIsLoadingCollections(true);
-    setCollectionError(null);
+  const bumpCatalog = useCallback(() => {
+    setCatalogRefreshTick((n) => n + 1);
+  }, []);
+
+  const fetchCatalogOptions = useCallback(async () => {
     try {
-      const [kolRes, opsiRes] = await Promise.all([
-        fetch('/api/koleksi'),
-        fetch('/api/koleksi/opsi-form').catch(() => null),
-      ]);
-
-      if (!kolRes.ok) {
-        throw new Error('Gagal memuat data koleksi dari database');
-      }
-
-      const kolJson = await kolRes.json();
-      if (kolJson && kolJson.success && Array.isArray(kolJson.data)) {
-        setCollections(kolJson.data);
-      }
-
+      const opsiRes = await fetch('/api/koleksi/opsi-form').catch(() => null);
       if (opsiRes && opsiRes.ok) {
         const opsiJson = await opsiRes.json();
         if (opsiJson && opsiJson.success && opsiJson.data) {
@@ -116,64 +102,20 @@ export default function App() {
           }
         }
       }
-    } catch (err) {
-      console.error('Error fetching collections from DB:', err);
-      setCollectionError(err.message || 'Gagal terhubung ke server database');
-    } finally {
-      setIsLoadingCollections(false);
+    } catch {
+      // Opsi tambahan gagal dimuat tidak menghalangi tampilan katalog per halaman
     }
   }, []);
 
+  const needsCatalogOptions =
+    (!user && publicView === 'katalog') ||
+    user?.role === 'Anggota' ||
+    user?.role === 'Pustakawan';
+
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const [kolRes, opsiRes] = await Promise.all([
-          fetch('/api/koleksi'),
-          fetch('/api/koleksi/opsi-form').catch(() => null),
-        ]);
-
-        if (!kolRes.ok) {
-          throw new Error('Gagal memuat data koleksi dari database');
-        }
-
-        const kolJson = await kolRes.json();
-        if (active && kolJson && kolJson.success && Array.isArray(kolJson.data)) {
-          setCollections(kolJson.data);
-        }
-
-        if (active && opsiRes && opsiRes.ok) {
-          const opsiJson = await opsiRes.json();
-          if (opsiJson && opsiJson.success && opsiJson.data) {
-            if (Array.isArray(opsiJson.data.kategori)) {
-              setDbCategories(opsiJson.data.kategori);
-            }
-            if (Array.isArray(opsiJson.data.pengarang)) {
-              setDbAuthors(opsiJson.data.pengarang);
-            }
-            if (Array.isArray(opsiJson.data.penerbit)) {
-              setDbPublishers(opsiJson.data.penerbit);
-            }
-            if (opsiJson.data.next_id_koleksi) {
-              setDbNextBookId(Number(opsiJson.data.next_id_koleksi));
-            }
-          }
-        }
-      } catch (err) {
-        if (active) {
-          console.error('Error fetching collections from DB:', err);
-          setCollectionError(err.message || 'Gagal terhubung ke server database');
-        }
-      } finally {
-        if (active) {
-          setIsLoadingCollections(false);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!needsCatalogOptions) return;
+    fetchCatalogOptions();
+  }, [needsCatalogOptions, fetchCatalogOptions]);
 
   // Helper menyinkronkan opsi kategori, penulis, dan penerbit lokal setelah tambah/edit/import
   const syncOptionsWithBooks = (booksArray) => {
@@ -214,11 +156,11 @@ export default function App() {
     setIsSidebarOpen(false);
   }, [user]);
 
-  // Login Handler: muat ulang katalog setelah berhasil masuk
+  // Login Handler: segarkan sinyal katalog setelah berhasil masuk
   const handleLogin = async (pengenal, kataSandi) => {
     const akun = await login(pengenal, kataSandi);
     gantiSesi();
-    fetchCollectionsFromDb();
+    bumpCatalog();
     return akun;
   };
 
@@ -289,11 +231,11 @@ export default function App() {
     }
 
     const createdBook = json.data;
-    setCollections((prev) => [createdBook, ...prev]);
     if (createdBook?.id_koleksi) {
       setDbNextBookId((prev) => Math.max(prev, Number(createdBook.id_koleksi) + 1));
     }
     syncOptionsWithBooks([createdBook]);
+    bumpCatalog();
     return createdBook;
   };
 
@@ -313,7 +255,6 @@ export default function App() {
     }
 
     const importedBooks = Array.isArray(json.data) ? json.data : [];
-    setCollections(importedBooks);
     const maxImportedId = importedBooks.reduce(
       (max, b) => Math.max(max, Number(b.id_koleksi) || 0),
       0
@@ -322,6 +263,7 @@ export default function App() {
       setDbNextBookId((prev) => Math.max(prev, maxImportedId + 1));
     }
     syncOptionsWithBooks(importedBooks);
+    bumpCatalog();
     return importedBooks;
   };
 
@@ -341,12 +283,8 @@ export default function App() {
     }
 
     const updatedBook = json.data;
-    setCollections((prev) =>
-      prev.map((b) =>
-        b.id_koleksi === updatedBook.id_koleksi ? updatedBook : b
-      )
-    );
     syncOptionsWithBooks([updatedBook]);
+    bumpCatalog();
     return updatedBook;
   };
 
@@ -363,7 +301,7 @@ export default function App() {
       throw new Error(json?.error?.message || json?.message || 'Gagal menghapus koleksi dari database');
     }
 
-    setCollections((prev) => prev.filter((b) => b.id_koleksi !== id_koleksi));
+    bumpCatalog();
     return json.data;
   };
 
@@ -395,11 +333,10 @@ export default function App() {
     if (publicView === 'katalog') {
       return (
         <KatalogPublik
-          collections={collections}
+          serverPagination
+          refreshKey={catalogRefreshTick}
           dbCategories={dbCategories}
-          isLoadingCollections={isLoadingCollections}
-          collectionError={collectionError}
-          onRefreshCollections={fetchCollectionsFromDb}
+          onRefreshCollections={fetchCatalogOptions}
           onBackToLanding={() => setPublicView('landing')}
         />
       );
@@ -457,11 +394,10 @@ export default function App() {
             <AnggotaPage
               activeMenu={activeMenu}
               currentUser={currentUser}
-              collections={collections}
+              serverPagination
+              refreshKey={catalogRefreshTick}
               dbCategories={dbCategories}
-              isLoadingCollections={isLoadingCollections}
-              collectionError={collectionError}
-              onRefreshCollections={fetchCollectionsFromDb}
+              onRefreshCollections={fetchCatalogOptions}
               onOpenCatalog={() => setActiveMenu('beranda')}
               loans={loans}
             />
@@ -471,14 +407,13 @@ export default function App() {
             <PustakawanPage
               activeMenu={activeMenu}
               currentUser={currentUser}
-              collections={collections}
+              serverPagination
+              refreshKey={catalogRefreshTick}
               dbCategories={dbCategories}
               dbAuthors={dbAuthors}
               dbPublishers={dbPublishers}
               nextBookId={dbNextBookId}
-              isLoadingCollections={isLoadingCollections}
-              collectionError={collectionError}
-              onRefreshCollections={fetchCollectionsFromDb}
+              onRefreshCollections={fetchCatalogOptions}
               onAddCollection={handleAddCollection}
               onImportCollections={handleImportCollections}
               onUpdateCollection={handleUpdateCollection}

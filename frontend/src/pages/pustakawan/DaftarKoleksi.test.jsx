@@ -59,11 +59,9 @@ describe('DaftarKoleksi', () => {
     vi.restoreAllMocks();
   });
 
-  it('supports search criteria, error/loading states, refresh, filter modal, export, and pagination', () => {
+  it('supports search criteria, error/loading states, refresh, filter modal, and pagination without export button', () => {
     const books = makeBooks(12);
     const onRefresh = vi.fn();
-    URL.createObjectURL = vi.fn(() => 'blob:export');
-    URL.revokeObjectURL = vi.fn();
 
     const { rerender } = render(
       <DaftarKoleksi
@@ -88,8 +86,8 @@ describe('DaftarKoleksi', () => {
       />
     );
 
-    // Export Excel triggers download without error
-    fireEvent.click(screen.getByRole('button', { name: 'Ekspor Excel' }));
+    expect(screen.getByRole('button', { name: 'Impor Excel' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ekspor Excel/i })).not.toBeInTheDocument();
 
     // Pagination (10 per page): book 12 on page 1, book 1 on page 2
     expect(screen.getAllByText('Design Patterns').length).toBeGreaterThan(0);
@@ -132,6 +130,25 @@ describe('DaftarKoleksi', () => {
     });
     expect(screen.queryByRole('dialog', { name: 'Filter Kategori Koleksi' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Semua Filter' }));
+
+    // Penanda "Belum ada sampul" dan filter sampul (Semua / Belum ada sampul / Sudah memiliki sampul)
+    const rowWithCover = screen.getByRole('row', { name: /Design Patterns/i });
+    const rowWithoutCover = screen.getByRole('row', { name: /Buku Pustaka 11/i });
+    expect(within(rowWithCover).queryByText('Belum ada sampul')).not.toBeInTheDocument();
+    expect(within(rowWithoutCover).getByText('Belum ada sampul')).toBeInTheDocument();
+
+    const sampulSelect = screen.getByLabelText('Sampul');
+    fireEvent.change(sampulSelect, { target: { value: 'belum' } });
+    expect(screen.queryByRole('row', { name: /Design Patterns/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Buku Pustaka 11/i })).toBeInTheDocument();
+
+    fireEvent.change(sampulSelect, { target: { value: 'sudah' } });
+    expect(screen.getByRole('row', { name: /Design Patterns/i })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Buku Pustaka 11/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Semua Filter' }));
+    expect(sampulSelect.value).toBe('semua');
+    expect(screen.getByRole('row', { name: /Buku Pustaka 11/i })).toBeInTheDocument();
   }, 60000);
 
   it('handles detail -> edit transition, copy row editing, Bahasa select, delete, and failure popups', async () => {

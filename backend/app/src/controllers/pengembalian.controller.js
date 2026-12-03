@@ -1084,7 +1084,7 @@ export const prosesPengembalian = async (req, res, next) => {
         });
 
         if (!targetDetail) {
-          throw createHttpError(404, `Eksemplar aktif dengan kode "${kode}" tidak ditemukan.`);
+          throw createHttpError(404, `Tidak ada peminjaman pada buku dengan Eksemplar dengan kode "${kode}".`);
         }
       }
 
