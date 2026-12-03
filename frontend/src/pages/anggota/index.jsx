@@ -3,6 +3,7 @@ import BerandaKoleksi from './BerandaKoleksi.jsx';
 import PeminjamanMandiri from './PeminjamanMandiri.jsx';
 import PeringatanPinjam from './PeringatanPinjam.jsx';
 import InformasiPeminjaman from './InformasiPeminjaman.jsx';
+import { Ikon } from './ikonPeminjaman.jsx';
 import {
   ambilKetentuanPeminjaman,
   cekKelayakanPinjam,
@@ -28,6 +29,7 @@ export default function AnggotaPage({
   const [sedangMemproses, setSedangMemproses] = useState(false);
   const [sedangMengecek, setSedangMengecek] = useState(false);
   const [peringatan, setPeringatan] = useState(null);
+  const [bukuDitambahkan, setBukuDitambahkan] = useState(null);
   const [checkoutTick, setCheckoutTick] = useState(0);
 
   // Ketentuan peminjaman diambil dari konfigurasi sistem (backend)
@@ -41,6 +43,12 @@ export default function AnggotaPage({
     };
   }, [currentUser?.pengenal]);
 
+  useEffect(() => {
+    if (!bukuDitambahkan) return;
+    const timer = setTimeout(() => setBukuDitambahkan(null), 3000);
+    return () => clearTimeout(timer);
+  }, [bukuDitambahkan]);
+
   /**
    * Memasukkan buku ke keranjang setelah dicek ke database
    * (akun, denda, stok, dan sisa kuota). Jika tidak bisa, tampilkan popup.
@@ -49,6 +57,7 @@ export default function AnggotaPage({
   const tambahKeKeranjang = async (kodeKoleksi, judulDiketahui) => {
     const kode = kodeKoleksi?.trim();
     if (!kode || sedangMengecek || sedangMemproses) return null;
+    setBukuDitambahkan(null);
 
     if (cart.some((item) => item.kode_koleksi.toLowerCase() === kode.toLowerCase())) {
       setPeringatan({ judul: judulDiketahui, pesan: 'Buku ini sudah ada di keranjang.' });
@@ -82,6 +91,7 @@ export default function AnggotaPage({
           kunci_idempotensi: crypto.randomUUID(),
         },
       ]);
+      setBukuDitambahkan({ judul: data.koleksi.judul });
       return data.koleksi.judul;
     } catch (err) {
       setPeringatan({ judul: judulDiketahui, pesan: err.message });
@@ -167,6 +177,16 @@ export default function AnggotaPage({
         <InformasiPeminjaman currentUser={currentUser} />
       )}
 
+      <div className="toast-floating-wrapper pm-cart-toast" role="status" aria-live="polite" aria-atomic="true">
+        {bukuDitambahkan && (
+          <div className="toast-floating-card toast-floating-success">
+            <span className="toast-floating-icon" aria-hidden="true">
+              <Ikon nama="check" ukuran={16} />
+            </span>
+            <span className="toast-floating-msg">{bukuDitambahkan.judul} berhasil ditambahkan ke keranjang.</span>
+          </div>
+        )}
+      </div>
       <PeringatanPinjam peringatan={peringatan} onClose={() => setPeringatan(null)} />
     </div>
   );

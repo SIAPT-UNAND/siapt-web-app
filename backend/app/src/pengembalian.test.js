@@ -186,6 +186,8 @@ describe('Pengembalian & Denda API', () => {
     // 1. Uji perhitungan selisih tanggal dengan mengecualikan hari Minggu:
     // 20 Nov 2026 (Jumat) -> 22 Nov 2026 (Minggu) = 1 hari kerja (Sabtu 21 Nov; Minggu 22 Nov tidak dihitung)
     expect(countOverdueDaysDifference('2026-11-20', '2026-11-22')).toBe(1);
+    expect(countOverdueDaysDifference('2026-12-05', new Date('2026-12-06T16:59:59Z'))).toBe(0);
+    expect(countOverdueDaysDifference('2026-12-05', new Date('2026-12-06T17:00:00Z'))).toBe(1);
     // 20 Nov 2026 (Jumat) -> 1 Des 2026 (Selasa) = 11 hari kalender dikurangi 2 hari Minggu (22 & 29 Nov) = 9 hari
     expect(countOverdueDaysDifference('2026-11-20', '2026-12-01')).toBe(9);
     // Februari non-kabisat (28 hari): 25 Feb 2026 -> 2 Mar 2026 = 5 hari kalender dikurangi 1 Minggu (1 Mar) = 4 hari

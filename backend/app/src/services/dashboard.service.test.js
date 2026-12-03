@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/prisma.js', () => ({ default: {}, prisma: {} }));
 
 const {
+  filterKeterlambatan,
   kelompokDenda,
   kelompokPermintaan,
   keAngka,
@@ -21,8 +22,12 @@ describe('tanggalAcuan (DB-05)', () => {
     expect(tanggalAcuan(new Date('2026-11-20T16:59:59Z')).toISOString()).toBe('2026-11-20T00:00:00.000Z');
   });
 
-  it('mundurHari mengurangi hari penuh', () => {
-    expect(mundurHari(new Date('2026-11-21T00:00:00Z'), 7).toISOString()).toBe('2026-11-14T00:00:00.000Z');
+  it('mundurHari melewati hari Minggu', () => {
+    expect(mundurHari(new Date('2026-11-21T00:00:00Z'), 7).toISOString()).toBe('2026-11-13T00:00:00.000Z');
+  });
+
+  it('kelompok keterlambatan pada Minggu memakai batas yang sama dengan Sabtu', () => {
+    expect(filterKeterlambatan(new Date('2026-11-22'))).toEqual(filterKeterlambatan(new Date('2026-11-21')));
   });
 });
 

@@ -8,6 +8,12 @@ import {
   ROLE,
   KONFIGURASI,
 } from '../constants/status.js';
+import {
+  geserHariOperasional,
+  hariOperasionalTerakhir,
+  hitungHariOperasional,
+  tanggalWib,
+} from './kalenderPeminjaman.js';
 
 /** Error dengan kode HTTP, dibaca oleh errorHandler. */
 export class PeminjamanError extends Error {
@@ -17,18 +23,7 @@ export class PeminjamanError extends Error {
   }
 }
 
-const ZONA_WAKTU = 'Asia/Jakarta';
-
-/** Tanggal hari ini (WIB) sebagai Date tengah malam UTC, cocok untuk kolom @db.Date. */
-export const tanggalHariIni = (sekarang = new Date()) => {
-  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_WAKTU })
-    .format(sekarang)
-    .split('-')
-    .map(Number);
-  return new Date(Date.UTC(y, m - 1, d));
-};
-
-export const tambahHari = (tanggal, hari) => new Date(tanggal.getTime() + hari * 86400000);
+export const tanggalHariIni = tanggalWib;
 
 export const formatTanggal = (tanggal) => (tanggal ? tanggal.toISOString().slice(0, 10) : null);
 
@@ -71,6 +66,26 @@ export const ambilTarifDenda = async (db = prisma) => {
   return tarif;
 };
 
+const ambilRingkasanDendaBelumLunas = async (db, idAnggota) => {
+  const { _sum, _count } = await db.denda.aggregate({
+    where: {
+      status: {
+        in: [STATUS_DENDA.BELUM_LUNAS, STATUS_DENDA.BELUM_DIBAYAR, STATUS_DENDA.MENUNGGU_VERIFIKASI],
+      },
+      nominal: { gt: 0 },
+      OR: [
+        { total_terbayar: null },
+        { nominal: { gt: db.denda.fields.total_terbayar } },
+      ],
+      detail_peminjaman: { peminjaman: { id_anggota: idAnggota } },
+    },
+    _sum: { nominal: true, total_terbayar: true },
+    _count: true,
+  });
+  const saldo = Number(_sum.nominal ?? 0) - Number(_sum.total_terbayar ?? 0);
+  return { jumlah: _count, total: Number(saldo.toFixed(2)) };
+};
+
 /**
  * BR-01 & BR-12: syarat peminjaman, dipakai peminjaman mandiri (UC-03)
  * dan peminjaman melalui pustakawan (UC-09).
@@ -88,14 +103,8 @@ export const periksaSyaratPeminjaman = async (db, { idAnggota, idKoleksi, kodeKo
     throw new PeminjamanError(422, 'Akun anggota tidak aktif sehingga tidak dapat meminjam.');
   }
 
-  const dendaBelumLunas = await db.denda.count({
-    where: {
-      status: { in: [STATUS_DENDA.BELUM_DIBAYAR, STATUS_DENDA.MENUNGGU_VERIFIKASI] },
-      nominal: { gt: 0 },
-      detail_peminjaman: { peminjaman: { id_anggota: idAnggota } },
-    },
-  });
-  if (dendaBelumLunas > 0) {
+  const dendaBelumLunas = await ambilRingkasanDendaBelumLunas(db, idAnggota);
+  if (dendaBelumLunas.jumlah > 0) {
     throw new PeminjamanError(422, 'Masih ada denda yang belum lunas. Selesaikan denda terlebih dahulu.');
   }
 
@@ -175,8 +184,6 @@ export const cekKelayakanPinjam = async ({ idAnggota, kodeKoleksi }) => {
   };
 };
 
-const SATU_HARI = 86400000;
-const selisihHari = (dari, sampai) => Math.round((sampai.getTime() - dari.getTime()) / SATU_HARI);
 const keAngka = (desimal) => (desimal === null || desimal === undefined ? null : Number(desimal));
 
 /** Satu baris riwayat untuk UC-04. */
@@ -189,9 +196,10 @@ export const formatRiwayat = (p, hariIni = tanggalHariIni()) => {
 
   // Masih dipinjam: dihitung sampai hari ini. Sudah kembali: sampai tanggal kembali.
   const acuan = dikembalikan ? tanggalKembali : hariIni;
-  const hariTerlambat =
-    denda?.hari_terlambat ??
-    (acuan && p.tanggal_jatuh_tempo ? Math.max(selisihHari(p.tanggal_jatuh_tempo, acuan), 0) : 0);
+  const hariTerhitung = acuan && p.tanggal_jatuh_tempo
+    ? Math.max(hitungHariOperasional(p.tanggal_jatuh_tempo, acuan), 0)
+    : null;
+  const hariTerlambat = (dikembalikan ? denda?.hari_terlambat : null) ?? hariTerhitung ?? denda?.hari_terlambat ?? 0;
 
   return {
     id_peminjaman: p.id_peminjaman,
@@ -228,6 +236,7 @@ export const FILTER_STATUS_RIWAYAT = {
  */
 export const ambilRiwayatAnggota = async ({ idAnggota, status = 'semua', kataKunci = '' }) => {
   const hariIni = tanggalHariIni();
+  const batasTerlambat = hariOperasionalTerakhir(hariIni);
   const milikAnggota = { id_anggota: idAnggota };
 
   const where = { ...milikAnggota };
@@ -249,16 +258,9 @@ export const ambilRiwayatAnggota = async ({ idAnggota, status = 'semua', kataKun
     }),
     prisma.peminjaman.count({ where: { ...milikAnggota, status: STATUS_PEMINJAMAN.DIPINJAM } }),
     prisma.peminjaman.count({
-      where: { ...milikAnggota, status: STATUS_PEMINJAMAN.DIPINJAM, tanggal_jatuh_tempo: { lt: hariIni } },
+      where: { ...milikAnggota, status: STATUS_PEMINJAMAN.DIPINJAM, tanggal_jatuh_tempo: { lt: batasTerlambat } },
     }),
-    prisma.denda.aggregate({
-      where: {
-        status: { in: [STATUS_DENDA.BELUM_DIBAYAR, STATUS_DENDA.MENUNGGU_VERIFIKASI] },
-        detail_peminjaman: { peminjaman: milikAnggota },
-      },
-      _sum: { nominal: true },
-      _count: true,
-    }),
+    ambilRingkasanDendaBelumLunas(prisma, idAnggota),
     prisma.peminjaman.count({ where: { ...milikAnggota, status: STATUS_PEMINJAMAN.SELESAI } }),
     // Pinjaman aktif dengan jatuh tempo paling dekat
     prisma.peminjaman.findFirst({
@@ -275,14 +277,14 @@ export const ambilRiwayatAnggota = async ({ idAnggota, status = 'semua', kataKun
       dikembalikan,
       terlambat,
       maks_pinjam: ketentuan?.maks_pinjam ?? null,
-      jumlah_denda_belum_lunas: dendaBelumLunas._count ?? 0,
-      total_denda_belum_lunas: keAngka(dendaBelumLunas._sum?.nominal) ?? 0,
-      jatuh_tempo_terdekat: terdekat
+      jumlah_denda_belum_lunas: dendaBelumLunas.jumlah,
+      total_denda_belum_lunas: dendaBelumLunas.total,
+      jatuh_tempo_terdekat: terdekat?.tanggal_jatuh_tempo
         ? {
             nomor_transaksi: terdekat.nomor_transaksi,
             judul: terdekat.detail_peminjaman?.[0]?.eksemplar.koleksi.judul ?? null,
             tanggal_jatuh_tempo: formatTanggal(terdekat.tanggal_jatuh_tempo),
-            sisa_hari: selisihHari(hariIni, terdekat.tanggal_jatuh_tempo),
+            sisa_hari: hitungHariOperasional(hariIni, terdekat.tanggal_jatuh_tempo),
           }
         : null,
     },
@@ -304,7 +306,7 @@ export const formatPeminjaman = (p) => {
   const denda = detail?.denda;
   const terlambat = p.status === STATUS_PEMINJAMAN.DIPINJAM
     && p.tanggal_jatuh_tempo
-    && p.tanggal_jatuh_tempo < tanggalHariIni();
+    && p.tanggal_jatuh_tempo < hariOperasionalTerakhir(tanggalHariIni());
   return {
     id_peminjaman: p.id_peminjaman,
     nomor_transaksi: p.nomor_transaksi,
@@ -390,7 +392,7 @@ export const buatPeminjaman = async ({
           id_pustakawan_peminjaman: idPustakawan,
           jalur,
           tanggal_pinjam: tanggalPinjam,
-          tanggal_jatuh_tempo: tambahHari(tanggalPinjam, ketentuan.durasi_hari),
+          tanggal_jatuh_tempo: geserHariOperasional(tanggalPinjam, ketentuan.durasi_hari),
           status: STATUS_PEMINJAMAN.DIPINJAM,
           kunci_idempotensi: kunciIdempotensi,
           detail_peminjaman: {
@@ -441,21 +443,13 @@ export const ringkasanAnggota = async (pengenal) => {
     prisma.detailPeminjaman.count({
       where: { status: STATUS_DETAIL_PEMINJAMAN.DIPINJAM, peminjaman: { id_anggota: anggota.id_pengguna } },
     }),
-    prisma.denda.aggregate({
-      where: {
-        status: { in: [STATUS_DENDA.BELUM_DIBAYAR, STATUS_DENDA.MENUNGGU_VERIFIKASI] },
-        detail_peminjaman: { peminjaman: { id_anggota: anggota.id_pengguna } },
-      },
-      _sum: { nominal: true },
-      _count: true,
-    }),
+    ambilRingkasanDendaBelumLunas(prisma, anggota.id_pengguna),
     ambilKetentuan(),
   ]);
 
-  const jumlahDenda = denda._count ?? 0;
   let alasan = null;
   if (anggota.status_aktif !== true) alasan = 'Akun anggota tidak aktif.';
-  else if (jumlahDenda > 0) alasan = 'Masih ada denda yang belum lunas.';
+  else if (denda.jumlah > 0) alasan = 'Masih ada denda yang belum lunas.';
   else if (pinjamanAktif >= ketentuan.maks_pinjam) {
     alasan = `Batas peminjaman tercapai (maksimal ${ketentuan.maks_pinjam} eksemplar).`;
   }
@@ -467,7 +461,7 @@ export const ringkasanAnggota = async (pengenal) => {
     alasan_nonaktif: anggota.alasan_nonaktif ?? null,
     pinjaman_aktif: pinjamanAktif,
     maks_pinjam: ketentuan.maks_pinjam,
-    denda_belum_lunas: { jumlah: jumlahDenda, total: keAngka(denda._sum?.nominal) ?? 0 },
+    denda_belum_lunas: denda,
     boleh_meminjam: alasan === null,
     alasan,
   };
@@ -546,7 +540,7 @@ export const kembalikanPeminjaman = async (idPeminjaman, idPustakawan) => {
 
     const tanggalKembali = tanggalHariIni();
     const hariTerlambat = peminjaman.tanggal_jatuh_tempo
-      ? Math.max(selisihHari(peminjaman.tanggal_jatuh_tempo, tanggalKembali), 0)
+      ? Math.max(hitungHariOperasional(peminjaman.tanggal_jatuh_tempo, tanggalKembali), 0)
       : 0;
     let tarifDendaPerHari = null;
     if (hariTerlambat > 0) {

@@ -483,7 +483,7 @@ export default function PeminjamanBuku({ currentUser }) {
 
               <p className="loan-rules-preview">
                 <span className="dot-green"></span>
-                Masa pinjam {ketentuan ? `${ketentuan.durasi_hari} hari` : '-'} · Periksa kondisi fisik buku
+                Masa pinjam {ketentuan ? `${ketentuan.durasi_hari} hari (Minggu tidak dihitung)` : '-'} · Periksa kondisi fisik buku
                 sebelum diserahkan.
               </p>
             </div>

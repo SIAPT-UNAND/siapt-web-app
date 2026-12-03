@@ -151,14 +151,14 @@ describe('GET /api/dashboard/ringkasan', () => {
     expect(panggilan[0]).toEqual(FILTER_AKTIF);
     expect(panggilan[1]).toEqual({ ...FILTER_AKTIF, peminjaman: { tanggal_jatuh_tempo: { lt: ACUAN } } });
     expect(panggilan[2].peminjaman.tanggal_jatuh_tempo).toEqual({
-      gte: new Date('2026-11-14T00:00:00.000Z'),
+      gte: new Date('2026-11-13T00:00:00.000Z'),
       lt: ACUAN,
     });
     expect(panggilan[3].peminjaman.tanggal_jatuh_tempo).toEqual({
-      gte: new Date('2026-10-22T00:00:00.000Z'),
-      lt: new Date('2026-11-14T00:00:00.000Z'),
+      gte: new Date('2026-10-17T00:00:00.000Z'),
+      lt: new Date('2026-11-13T00:00:00.000Z'),
     });
-    expect(panggilan[4].peminjaman.tanggal_jatuh_tempo).toEqual({ lt: new Date('2026-10-22T00:00:00.000Z') });
+    expect(panggilan[4].peminjaman.tanggal_jatuh_tempo).toEqual({ lt: new Date('2026-10-17T00:00:00.000Z') });
 
     expect(db.koleksi.count).toHaveBeenCalledWith({ where: { status_aktif: true } });
     expect(db.denda.count).toHaveBeenCalledWith({ where: FILTER_BELUM_LUNAS });

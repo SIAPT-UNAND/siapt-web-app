@@ -4,7 +4,7 @@ import request from 'supertest';
 // Database tiruan: test tidak memakai database asli.
 const db = vi.hoisted(() => ({
   pengguna: { findUnique: vi.fn() },
-  denda: { count: vi.fn(), aggregate: vi.fn(), create: vi.fn() },
+  denda: { aggregate: vi.fn(), create: vi.fn(), fields: { total_terbayar: Symbol('total_terbayar') } },
   koleksi: { findUnique: vi.fn() },
   eksemplar: { findFirst: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn(), count: vi.fn() },
   konfigurasiSistem: { findMany: vi.fn() },
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation((fn) => fn(db));
   loginSebagai(anggota);
-  db.denda.count.mockResolvedValue(0);
+  db.denda.aggregate.mockResolvedValue({ _sum: { nominal: null, total_terbayar: null }, _count: 0 });
   db.denda.create.mockResolvedValue({ id_denda: 1 });
   db.koleksi.findUnique.mockResolvedValue(koleksi);
   db.eksemplar.findFirst.mockResolvedValue(eksemplar);
@@ -76,7 +76,9 @@ beforeEach(() => {
 
 describe('POST /api/peminjaman/mandiri', () => {
   it('mencatat peminjaman jika semua syarat terpenuhi', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T03:00:00Z'), toFake: ['Date'] });
     const res = await pinjam();
+    vi.useRealTimers();
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
@@ -94,12 +96,12 @@ describe('POST /api/peminjaman/mandiri', () => {
       data: { status: 'DIPINJAM' },
     });
 
-    // Jatuh tempo = tanggal pinjam + durasi dari konfigurasi (7 hari)
+    // Tujuh hari operasional setelah Sabtu 5 Desember jatuh pada Senin 14 Desember.
     const data = db.peminjaman.create.mock.calls[0][0].data;
     expect(data.id_anggota).toBe(3);
     expect(data.jalur).toBe('MANDIRI');
     expect(data.status).toBe('DIPINJAM');
-    expect((data.tanggal_jatuh_tempo - data.tanggal_pinjam) / 86400000).toBe(7);
+    expect(data.tanggal_jatuh_tempo).toEqual(new Date('2026-12-14'));
   });
 
   it('menolak akun tidak aktif', async () => {
@@ -110,15 +112,30 @@ describe('POST /api/peminjaman/mandiri', () => {
     expect(db.peminjaman.create).not.toHaveBeenCalled();
   });
 
-  it('menolak anggota yang masih punya denda belum lunas', async () => {
-    db.denda.count.mockResolvedValue(1);
+  it('menolak saat saldo denda belum lunas dan mengizinkan setelah lunas', async () => {
+    db.denda.aggregate.mockResolvedValueOnce({ _sum: { nominal: '3000.00', total_terbayar: '1000.00' }, _count: 1 });
     const res = await pinjam();
     expect(res.status).toBe(422);
-    expect(res.body.message).toMatch(/denda/);
-    expect(db.denda.count).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ nominal: { gt: 0 } }),
-    }));
+    expect(res.body.message).toMatch(/selesaikan denda/i);
+    expect(db.denda.aggregate).toHaveBeenCalledWith({
+      where: {
+        status: { in: ['BELUM_LUNAS', 'BELUM_DIBAYAR', 'MENUNGGU_VERIFIKASI'] },
+        nominal: { gt: 0 },
+        OR: [
+          { total_terbayar: null },
+          { nominal: { gt: db.denda.fields.total_terbayar } },
+        ],
+        detail_peminjaman: { peminjaman: { id_anggota: anggota.id_pengguna } },
+      },
+      _sum: { nominal: true, total_terbayar: true },
+      _count: true,
+    });
+    expect(db.eksemplar.updateMany).not.toHaveBeenCalled();
     expect(db.peminjaman.create).not.toHaveBeenCalled();
+
+    const setelahLunas = await pinjam();
+    expect(setelahLunas.status).toBe(201);
+    expect(db.peminjaman.create).toHaveBeenCalledTimes(1);
   });
 
   it('menolak koleksi yang tidak aktif', async () => {
@@ -151,15 +168,17 @@ describe('POST /api/peminjaman/mandiri', () => {
   });
 
   it('memakai batas dari konfigurasi, bukan angka tetap', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T03:00:00Z'), toFake: ['Date'] });
     db.konfigurasiSistem.findMany.mockResolvedValue([
       { kunci_parameter: 'maks_pinjam_eksemplar', nilai: '5' },
       { kunci_parameter: 'durasi_pinjam_hari', nilai: '14' },
     ]);
     db.detailPeminjaman.count.mockResolvedValue(3);
     const res = await pinjam();
+    vi.useRealTimers();
     expect(res.status).toBe(201);
     const data = db.peminjaman.create.mock.calls[0][0].data;
-    expect((data.tanggal_jatuh_tempo - data.tanggal_pinjam) / 86400000).toBe(14);
+    expect(data.tanggal_jatuh_tempo).toEqual(new Date('2026-12-22'));
   });
 
   it('menolak jika eksemplar keburu dipinjam orang lain', async () => {
@@ -248,6 +267,15 @@ describe('GET /api/peminjaman/cek', () => {
     expect(res.body.message).toBe('Stok koleksi ini sedang habis.');
   });
 
+  it('menolak sebelum buku masuk keranjang jika denda belum lunas', async () => {
+    db.denda.aggregate.mockResolvedValueOnce({ _sum: { nominal: '1000.00', total_terbayar: null }, _count: 1 });
+    const res = await cek(koleksi.kode_koleksi);
+
+    expect(res.status).toBe(422);
+    expect(res.body.message).toMatch(/selesaikan denda/i);
+    expect(db.peminjaman.create).not.toHaveBeenCalled();
+  });
+
   it('menolak jika kode koleksi kosong', async () => {
     const res = await cek(null);
     expect(res.status).toBe(400);
@@ -279,7 +307,6 @@ describe('GET /api/peminjaman/saya', () => {
 
   beforeEach(() => {
     db.peminjaman.count.mockResolvedValue(0);
-    db.denda.aggregate.mockResolvedValue({ _sum: { nominal: null }, _count: 0 });
   });
 
   it('hanya mengambil transaksi milik anggota yang login', async () => {
@@ -329,12 +356,27 @@ describe('GET /api/peminjaman/saya', () => {
     });
   });
 
+  it('belum menganggap jatuh tempo Sabtu sebagai terlambat pada Minggu', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-06T03:00:00Z'), toFake: ['Date'] });
+    const pinjamanAktif = baris({ tanggal_jatuh_tempo: new Date('2026-12-05') });
+    db.peminjaman.findMany.mockResolvedValue([pinjamanAktif]);
+    db.peminjaman.findFirst.mockResolvedValue(pinjamanAktif);
+    const res = await riwayat();
+    vi.useRealTimers();
+
+    expect(res.body.data.transaksi[0]).toMatchObject({ terlambat: false, hari_terlambat: 0 });
+    expect(res.body.data.ringkasan.jatuh_tempo_terdekat.sisa_hari).toBe(0);
+    expect(db.peminjaman.count).toHaveBeenCalledWith({
+      where: { id_anggota: anggota.id_pengguna, status: 'DIPINJAM', tanggal_jatuh_tempo: { lt: new Date('2026-12-05') } },
+    });
+  });
+
   it('mengirim ringkasan: jumlah per status, denda, dan jatuh tempo terdekat', async () => {
     vi.useFakeTimers({ now: new Date('2026-11-05T03:00:00Z'), toFake: ['Date'] });
     db.peminjaman.findMany.mockResolvedValue([]);
     // urutan: sedang dipinjam, terlambat, dikembalikan
     db.peminjaman.count.mockResolvedValueOnce(2).mockResolvedValueOnce(1).mockResolvedValueOnce(4);
-    db.denda.aggregate.mockResolvedValue({ _sum: { nominal: '3500.00' }, _count: 2 });
+    db.denda.aggregate.mockResolvedValue({ _sum: { nominal: '5500.00', total_terbayar: '2000.00' }, _count: 2 });
     db.peminjaman.findFirst.mockResolvedValue(baris());
 
     const res = await riwayat();
@@ -351,7 +393,7 @@ describe('GET /api/peminjaman/saya', () => {
         nomor_transaksi: 'TRX-202611-001',
         judul: 'Clean Code',
         tanggal_jatuh_tempo: '2026-11-08',
-        sisa_hari: 3,
+        sisa_hari: 2,
       },
     });
   });
@@ -386,9 +428,16 @@ describe('GET /api/peminjaman/saya', () => {
 
 describe('GET /api/peminjaman/ketentuan', () => {
   it('mengembalikan batas dan durasi dari konfigurasi', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T03:00:00Z'), toFake: ['Date'] });
     const res = await request(app).get('/api/peminjaman/ketentuan').set('x-pengenal', '2211521001');
+    vi.useRealTimers();
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ maks_pinjam: 3, durasi_hari: 7, tarif_denda_per_hari: null });
+    expect(res.body.data).toEqual({
+      maks_pinjam: 3,
+      durasi_hari: 7,
+      tarif_denda_per_hari: null,
+      perkiraan_jatuh_tempo: '2026-12-14',
+    });
 
     db.konfigurasiSistem.findMany.mockResolvedValue([
       ...konfigurasi,
@@ -468,7 +517,7 @@ describe('UC-09 Peminjaman melalui Pustakawan', () => {
   });
 
   it('pustakawan tidak dapat melewati aturan peminjaman (denda belum lunas)', async () => {
-    db.denda.count.mockResolvedValue(1);
+    db.denda.aggregate.mockResolvedValue({ _sum: { nominal: '2000.00', total_terbayar: '0.00' }, _count: 1 });
     const res = await pinjamLoket({ pengenal_anggota: NIM, kode: 'KOL-CS-001' });
     expect(res.status).toBe(422);
     expect(res.body.message).toMatch(/denda/);
@@ -572,9 +621,9 @@ describe('UC-09 Peminjaman melalui Pustakawan', () => {
     expect(db.denda.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         id_detail: 12,
-        hari_terlambat: 2,
+        hari_terlambat: 1,
         tarif_per_hari: 1000,
-        nominal: 2000,
+        nominal: 1000,
         status: 'BELUM_DIBAYAR',
       }),
     });
@@ -683,10 +732,6 @@ describe('UC-09 Peminjaman melalui Pustakawan', () => {
     const lihat = (nim = NIM) =>
       request(app).get(`/api/peminjaman/pustakawan/anggota/${nim}`).set('x-pengenal', NIP);
 
-    beforeEach(() => {
-      db.denda.aggregate.mockResolvedValue({ _sum: { nominal: null }, _count: 0 });
-    });
-
     it('menunjukkan anggota boleh meminjam', async () => {
       db.detailPeminjaman.count.mockResolvedValue(1);
       const res = await lihat();
@@ -702,7 +747,7 @@ describe('UC-09 Peminjaman melalui Pustakawan', () => {
     });
 
     it('menunjukkan alasan jika tidak boleh meminjam', async () => {
-      db.denda.aggregate.mockResolvedValue({ _sum: { nominal: '2000.00' }, _count: 1 });
+      db.denda.aggregate.mockResolvedValue({ _sum: { nominal: '3000.00', total_terbayar: '1000.00' }, _count: 1 });
       const res = await lihat();
       expect(res.body.data).toMatchObject({
         boleh_meminjam: false,

@@ -9,14 +9,13 @@
  * dipasangkan dengan `{ status: null }`.
  */
 import prisma from '../lib/prisma.js';
+import { geserHariOperasional, hariOperasionalTerakhir, tanggalWib } from './kalenderPeminjaman.js';
 
 // Nilai status belum seragam antar modul (PRD 05 §3.2): Loly, Fahri, seed.
 export const STATUS_SUDAH_KEMBALI = ['KEMBALI', 'SELESAI', 'Dikembalikan', 'DIKEMBALIKAN'];
 export const STATUS_LUNAS = ['LUNAS', 'Lunas'];
 
 export const STATUS_PERMINTAAN = ['Baru', 'Diproses', 'Selesai', 'Ditolak'];
-
-const SATU_HARI_MS = 24 * 60 * 60 * 1000;
 
 /** Detail peminjaman yang eksemplarnya masih di tangan Anggota (BR-02: 1 detail = 1 eksemplar). */
 export const FILTER_AKTIF = {
@@ -29,22 +28,10 @@ export const FILTER_BELUM_LUNAS = {
   OR: [{ status: null }, { status: { notIn: STATUS_LUNAS } }],
 };
 
-/**
- * Tanggal hari ini di zona Asia/Jakarta sebagai Date UTC tengah malam,
- * cocok untuk membandingkan kolom @db.Date (pola sama dengan modul peminjaman).
- */
-export function tanggalAcuan(sekarang = new Date()) {
-  const ymd = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(sekarang);
-  return new Date(`${ymd}T00:00:00.000Z`);
-}
+export const tanggalAcuan = tanggalWib;
 
 export function mundurHari(tanggal, hari) {
-  return new Date(tanggal.getTime() - hari * SATU_HARI_MS);
+  return geserHariOperasional(tanggal, -hari);
 }
 
 /** Decimal Prisma / string / number -> number; kosong atau tidak valid -> 0. */
@@ -92,10 +79,22 @@ export function filterJatuhTempo(rentang) {
   return { ...FILTER_AKTIF, peminjaman: { tanggal_jatuh_tempo: rentang } };
 }
 
+export function filterKeterlambatan(acuan) {
+  const batasTerlambat = hariOperasionalTerakhir(acuan);
+  const tujuhHariLalu = mundurHari(batasTerlambat, 7);
+  const tigaPuluhHariLalu = mundurHari(batasTerlambat, 30);
+
+  return {
+    semua: filterJatuhTempo({ lt: batasTerlambat }),
+    hari_1_7: filterJatuhTempo({ gte: tujuhHariLalu, lt: batasTerlambat }),
+    hari_8_30: filterJatuhTempo({ gte: tigaPuluhHariLalu, lt: tujuhHariLalu }),
+    lebih_30: filterJatuhTempo({ lt: tigaPuluhHariLalu }),
+  };
+}
+
 export async function ambilRingkasan(sekarang = new Date()) {
   const acuan = tanggalAcuan(sekarang);
-  const tujuhHariLalu = mundurHari(acuan, 7);
-  const tigaPuluhHariLalu = mundurHari(acuan, 30);
+  const filterTerlambat = filterKeterlambatan(acuan);
 
   const [
     koleksiAktif,
@@ -113,11 +112,10 @@ export async function ambilRingkasan(sekarang = new Date()) {
     prisma.koleksi.count({ where: { status_aktif: true } }),
     prisma.koleksi.count(),
     prisma.detailPeminjaman.count({ where: FILTER_AKTIF }),
-    // Melewati jatuh tempo = jatuh tempo SEBELUM hari ini; jatuh tempo hari ini belum terlambat.
-    prisma.detailPeminjaman.count({ where: filterJatuhTempo({ lt: acuan }) }),
-    prisma.detailPeminjaman.count({ where: filterJatuhTempo({ gte: tujuhHariLalu, lt: acuan }) }),
-    prisma.detailPeminjaman.count({ where: filterJatuhTempo({ gte: tigaPuluhHariLalu, lt: tujuhHariLalu }) }),
-    prisma.detailPeminjaman.count({ where: filterJatuhTempo({ lt: tigaPuluhHariLalu }) }),
+    prisma.detailPeminjaman.count({ where: filterTerlambat.semua }),
+    prisma.detailPeminjaman.count({ where: filterTerlambat.hari_1_7 }),
+    prisma.detailPeminjaman.count({ where: filterTerlambat.hari_8_30 }),
+    prisma.detailPeminjaman.count({ where: filterTerlambat.lebih_30 }),
     prisma.denda.count({ where: FILTER_BELUM_LUNAS }),
     prisma.denda.aggregate({ where: FILTER_BELUM_LUNAS, _sum: { nominal: true } }),
     prisma.denda.groupBy({

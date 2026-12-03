@@ -19,6 +19,14 @@
   width: 100%;
 }
 
+.toast-floating-wrapper.pm-cart-toast {
+  bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + var(--control-large) + var(--space-2));
+}
+
+.pm-cart-toast .toast-floating-card {
+  pointer-events: none;
+}
+
 .pm-spinner {
   width: 14px;
   height: 14px;
@@ -266,33 +274,44 @@
 
 /* ---------- Popup peringatan (di dalam Modal bersama) ---------- */
 .pm-alert {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  gap: var(--space-4);
   text-align: center;
-  gap: 8px;
+}
+
+.pm-alert-summary {
+  display: grid;
+  gap: var(--space-3);
 }
 
 .pm-alert-icon {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 4px;
+  justify-self: center;
+  width: var(--control-height);
+  height: var(--control-height);
   border-radius: var(--radius-full);
   background: var(--amber-bg);
   color: var(--amber-accent);
 }
 
-.pm-alert-book {
-  font-size: var(--font-size-card);
-  color: var(--text-main);
+.pm-alert-copy {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .pm-alert-text {
-  margin: 0 0 12px;
-  font-size: var(--font-size-data);
-  line-height: 1.5;
+  margin: 0;
+  font-size: var(--font-size-card);
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.pm-alert-context {
+  margin: 0;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 

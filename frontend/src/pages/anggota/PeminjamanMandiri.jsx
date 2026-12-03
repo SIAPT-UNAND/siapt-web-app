@@ -108,9 +108,7 @@ export default function PeminjamanMandiri({
   onOpenCatalog,
 }) {
   const [kodeInput, setKodeInput] = useState('');
-  const [hariIni] = useState(() => Date.now());
-
-  const jatuhTempo = ketentuan && hariIni + ketentuan.durasi_hari * 24 * 60 * 60 * 1000;
+  const jatuhTempo = ketentuan?.perkiraan_jatuh_tempo;
 
   // Dicek ke database; jika tidak bisa dipinjam, popup peringatan muncul dari halaman induk
   const handleTambah = async (e) => {
@@ -161,7 +159,7 @@ export default function PeminjamanMandiri({
               {ketentuan
                 ? [
                     `Maks. ${ketentuan.maks_pinjam} buku`,
-                    `Masa pinjam ${ketentuan.durasi_hari} hari`,
+                    `Masa pinjam ${ketentuan.durasi_hari} hari (Minggu tidak dihitung)`,
                     ketentuan.tarif_denda_per_hari !== null &&
                       `Denda Rp${ketentuan.tarif_denda_per_hari.toLocaleString('id-ID')}/hari`,
                   ]
@@ -208,7 +206,7 @@ export default function PeminjamanMandiri({
                   ))}
                 </ul>
 
-                {jatuhTempo && <p className="pm-muted">Jatuh tempo {formatTanggal(jatuhTempo)}</p>}
+                {jatuhTempo && <p className="pm-muted">Perkiraan jatuh tempo {formatTanggal(jatuhTempo)}</p>}
 
                 <button
                   type="button"

@@ -26,7 +26,12 @@ const pasangFetch = ({
     if (url === '/api/peminjaman/ketentuan') {
       return jsonResponse(200, {
         success: true,
-        data: { maks_pinjam: 2, durasi_hari: 14, tarif_denda_per_hari: 500 },
+        data: {
+          maks_pinjam: 2,
+          durasi_hari: 14,
+          tarif_denda_per_hari: 500,
+          perkiraan_jatuh_tempo: '2026-12-22',
+        },
       });
     }
 
@@ -75,13 +80,14 @@ const pasangFetch = ({
   });
 };
 
-const tampilkan = () =>
+const tampilkan = (props = {}) =>
   render(
     <AnggotaPage
       activeMenu="peminjaman-mandiri"
       currentUser={currentUser}
       collections={[]}
       loans={[]}
+      {...props}
     />,
   );
 
@@ -120,7 +126,7 @@ describe('Peminjaman Mandiri', () => {
 
   it('menampilkan ketentuan dari konfigurasi, bukan angka tetap', async () => {
     tampilkan();
-    expect(await screen.findByText('Maks. 2 buku · Masa pinjam 14 hari · Denda Rp500/hari')).toBeInTheDocument();
+    expect(await screen.findByText('Maks. 2 buku · Masa pinjam 14 hari (Minggu tidak dihitung) · Denda Rp500/hari')).toBeInTheDocument();
   });
 
   it('mengecek ke database saat menambah buku dan memakai judul dari database', async () => {
@@ -135,6 +141,19 @@ describe('Peminjaman Mandiri', () => {
     expect(cek[0]).toBe('/api/peminjaman/cek?kode_koleksi=KOL-CS-001');
     expect(cek[1].headers['x-pengenal']).toBe('2211521001');
     expect(screen.getByText('Keranjang (1 dari 2)')).toBeInTheDocument();
+    expect(screen.getByText('Perkiraan jatuh tempo 22 Desember 2026')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Clean Code berhasil ditambahkan ke keranjang.');
+  });
+
+  it('menampilkan notifikasi setelah penambahan berhasil dari katalog', async () => {
+    tampilkan({
+      activeMenu: 'beranda',
+      collections: [{ ...KOLEKSI['KOL-CS-001'], stok_tersedia: 1, total_stok: 1 }],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah ke keranjang' }));
+
+    const pesan = await screen.findByText('Clean Code berhasil ditambahkan ke keranjang.');
+    expect(screen.getByRole('status')).toContainElement(pesan);
   });
 
   it('menampilkan bukti peminjaman setelah konfirmasi', async () => {
@@ -257,6 +276,7 @@ describe('Popup peringatan saat menambah buku', () => {
     expect(screen.getByText('Buku belum bisa dipinjam')).toBeInTheDocument();
     expect(screen.getByText('Stok koleksi ini sedang habis.')).toBeInTheDocument();
     expect(screen.getByText('Keranjang masih kosong.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
 
     tutupPopup();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -292,5 +312,6 @@ describe('Popup peringatan saat menambah buku', () => {
     await tambahKode('KOL-CS-001');
 
     expect(await screen.findByText('Buku ini sudah ada di keranjang.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
