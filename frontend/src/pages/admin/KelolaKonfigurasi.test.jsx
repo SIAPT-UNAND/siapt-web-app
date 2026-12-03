@@ -308,7 +308,10 @@ describe('KelolaKonfigurasi: durasi dan tarif berlaku mulai besok', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-03T22:57:00+07:00'));
     service.daftarKonfigurasi.mockResolvedValue([DURASI_H1]);
-    service.ubahKonfigurasi.mockResolvedValue({ berubah: true, parameter: { ...DURASI_H1, nilai: '14' } });
+    service.ubahKonfigurasi.mockResolvedValue({
+      berubah: true,
+      parameter: { ...DURASI_H1, nilai: '14', berlaku_mulai: '2026-12-03T17:00:00.000Z' },
+    });
 
     const dialog = await bukaUbah('Durasi peminjaman');
     fireEvent.change(within(dialog).getByLabelText(/Nilai baru/), { target: { value: '14' } });
@@ -316,5 +319,30 @@ describe('KelolaKonfigurasi: durasi dan tarif berlaku mulai besok', () => {
     expect(
       await screen.findByText('Durasi peminjaman diubah menjadi 14 hari, berlaku mulai Jumat, 4 Desember 2026 pukul 00.00 WIB.'),
     ).toBeInTheDocument();
+  });
+
+  it('dikembalikan ke nilai yang sedang berlaku (berlaku_mulai null): tidak mengumumkan perubahan tertunda', async () => {
+    service.daftarKonfigurasi.mockResolvedValue([{ ...DURASI_H1, nilai: '14', nilai_berlaku: '7' }]);
+    service.ubahKonfigurasi.mockResolvedValue({ berubah: true, parameter: { ...DURASI_H1, nilai: '7', berlaku_mulai: null } });
+
+    const dialog = await bukaUbah('Durasi peminjaman');
+    fireEvent.change(within(dialog).getByLabelText(/Nilai baru/), { target: { value: '7' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan Nilai' }));
+    expect(await screen.findByText('Durasi peminjaman kembali ke 7 hari, sama dengan nilai yang berlaku hari ini.')).toBeInTheDocument();
+  });
+
+  it('memuat ulang daftar tepat saat nilai tertunda mulai berlaku dan saat tab dibuka lagi', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-12-03T23:59:00+07:00'));
+    service.daftarKonfigurasi.mockResolvedValue([{ ...DURASI_H1, nilai: '14', berlaku_mulai: '2026-12-03T17:00:00.000Z' }]);
+    render(<KelolaKonfigurasi />);
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(screen.getByText(/Menjadi 14 hari/)).toBeInTheDocument());
+
+    vi.advanceTimersByTime(61 * 1000); // lewat pukul 00.00 WIB
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(2));
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(3));
   });
 });

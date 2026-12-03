@@ -57,9 +57,12 @@ export function nilaiBerlakuDariLog(nilaiTerbaru, logHariIni = []) {
     .filter((l) => l?.waktu)
     .sort((a, b) => new Date(a.waktu) - new Date(b.waktu) || (a.id_log ?? 0) - (b.id_log ?? 0));
   if (urut.length === 0) return nilaiTerbaru ?? null;
-  // Parameter yang baru pertama kali diisi hari ini tidak punya nilai lama: pakai nilai terbaru.
+  const kosong = (v) => v === null || v === undefined || String(v).trim() === '';
   const lama = urut[0].nilai_lama;
-  return lama === null || lama === undefined || String(lama).trim() === '' ? (nilaiTerbaru ?? null) : lama;
+  if (!kosong(lama)) return lama;
+  // Parameter yang baru pertama kali diisi hari ini: isian pertama langsung dipakai,
+  // perubahan berikutnya di hari yang sama tetap menunggu besok.
+  return kosong(urut[0].nilai_baru) ? (nilaiTerbaru ?? null) : urut[0].nilai_baru;
 }
 
 /**

@@ -146,10 +146,26 @@ describe('KelolaAkun', () => {
       isi('Peran *', 'Pustakawan');
       isi('Pengenal (NIM / NIP / username) *', '198805122014042009');
       isi('Nama lengkap *', 'Siti');
-      // Jalur kata sandi manual: lepas centang "pakai pengenal"
-      fireEvent.click(screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal'));
+      // Peran staf: centang "pakai pengenal" otomatis dilepas, kata sandi diisi manual
+      expect(screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal')).not.toBeChecked();
       isi('Kata sandi awal *', 'rahasia123');
     }
+
+    it('centang "pakai NIM" otomatis hanya untuk Anggota; kembali tercentang saat peran kembali ke Anggota', async () => {
+      tampilkan();
+      await screen.findByText('2311523041');
+      fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+      const centang = () => screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal');
+      expect(centang()).toBeChecked();
+      for (const peran of ['Pustakawan', 'Pengelola', 'Admin']) {
+        isi('Peran *', peran);
+        expect(centang()).not.toBeChecked();
+        expect(screen.getByLabelText('Kata sandi awal *')).toBeInTheDocument();
+      }
+      isi('Peran *', 'Anggota');
+      expect(centang()).toBeChecked();
+      expect(screen.queryByLabelText('Kata sandi awal *')).not.toBeInTheDocument();
+    });
 
     it('default: kata sandi awal otomatis = NIM, kolom kata sandi tidak tampil', async () => {
       service.tambahAkun.mockResolvedValue({ id_pengguna: 41 });

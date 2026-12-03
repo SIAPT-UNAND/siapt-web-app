@@ -78,9 +78,17 @@ describe('nilaiBerlakuDariLog', () => {
     expect(nilaiBerlakuDariLog('14', log)).toBe('7');
   });
 
-  it('parameter yang baru pertama kali diisi (nilai_lama kosong) memakai nilai terbaru', () => {
-    expect(nilaiBerlakuDariLog('7', [{ waktu: wib('2026-12-03T09:00:00'), nilai_lama: null }])).toBe('7');
+  it('parameter yang baru pertama kali diisi (nilai_lama kosong) memakai isian pertama', () => {
+    expect(nilaiBerlakuDariLog('7', [{ waktu: wib('2026-12-03T09:00:00'), nilai_lama: null, nilai_baru: '7' }])).toBe('7');
     expect(nilaiBerlakuDariLog('7', [{ waktu: wib('2026-12-03T09:00:00'), nilai_lama: ' ' }])).toBe('7');
+  });
+
+  it('diisi pertama kali lalu diubah lagi di hari yang sama: perubahan kedua menunggu besok', () => {
+    const log = [
+      { id_log: 1, waktu: wib('2026-12-03T09:00:00'), nilai_lama: null, nilai_baru: '7' },
+      { id_log: 2, waktu: wib('2026-12-03T10:00:00'), nilai_lama: '7', nilai_baru: '14' },
+    ];
+    expect(nilaiBerlakuDariLog('14', log)).toBe('7');
   });
 });
 

@@ -75,7 +75,10 @@ function KartuDataAkun({ profil, onSimpanNama }) {
             value={nama}
             maxLength={255}
             autoComplete="name"
-            onChange={(e) => setNama(e.target.value)}
+            onChange={(e) => {
+              setNama(e.target.value);
+              setError('');
+            }}
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? 'profil-nama-error profil-nama-bantuan' : 'profil-nama-bantuan'}
           />
@@ -101,7 +104,17 @@ function KartuKataSandi({ profil, onBerhasil }) {
   const [errorKolom, setErrorKolom] = useState({});
   const [errorServer, setErrorServer] = useState('');
   const [menyimpan, setMenyimpan] = useState(false);
-  const ubah = (kunci) => (e) => setForm({ ...form, [kunci]: e.target.value });
+  const ubah = (kunci) => (e) => {
+    setForm({ ...form, [kunci]: e.target.value });
+    setErrorServer('');
+    // Hapus error kolom yang diubah; error "ulangi" juga bergantung pada kata sandi baru
+    setErrorKolom((lama) => {
+      const baru = { ...lama, [kunci]: undefined };
+      if (kunci === 'baru') baru.ulangi = undefined;
+      if (kunci === 'lama') baru.baru = undefined; // aturan "harus berbeda dari kata sandi lama"
+      return baru;
+    });
+  };
 
   const periksa = () => {
     const galat = {};

@@ -121,3 +121,40 @@ describe('ProfilSaya', () => {
     expect(await screen.findByText('2311523041')).toBeInTheDocument();
   });
 });
+
+describe('ProfilSaya: error hilang saat kolom diperbaiki', () => {
+  it('error nama dan kata sandi dihapus ketika kolomnya diubah', async () => {
+    render(<ProfilSaya />);
+    await screen.findByText('2311523041');
+
+    isi('Nama lengkap', 'R');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan nama' }));
+    expect(await screen.findByText('Nama wajib diisi (2–255 karakter).')).toBeInTheDocument();
+    isi('Nama lengkap', 'Rafi Y');
+    expect(screen.queryByText('Nama wajib diisi (2–255 karakter).')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nama lengkap')).not.toHaveAttribute('aria-invalid');
+
+    isi('Kata sandi lama', 'lamaSekali1');
+    isi('Kata sandi baru', 'SandiBaru123');
+    isi('Ulangi kata sandi baru', 'beda');
+    fireEvent.click(screen.getByRole('button', { name: 'Ganti kata sandi' }));
+    expect(await screen.findByText('Ulangi kata sandi tidak sama.')).toBeInTheDocument();
+    // Mengubah kata sandi baru juga menghapus error "ulangi" yang bergantung padanya
+    isi('Kata sandi baru', 'SandiBaru124');
+    expect(screen.queryByText('Ulangi kata sandi tidak sama.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Ulangi kata sandi baru')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('error dari server hilang saat pengguna mengubah isian', async () => {
+    service.gantiKataSandi.mockRejectedValueOnce(new Error('Kata sandi lama salah.'));
+    render(<ProfilSaya />);
+    await screen.findByText('2311523041');
+    isi('Kata sandi lama', 'salah1234');
+    isi('Kata sandi baru', 'SandiBaru123');
+    isi('Ulangi kata sandi baru', 'SandiBaru123');
+    fireEvent.click(screen.getByRole('button', { name: 'Ganti kata sandi' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kata sandi lama salah.');
+    isi('Kata sandi lama', 'benar12345');
+    expect(screen.queryByText('Kata sandi lama salah.')).not.toBeInTheDocument();
+  });
+});

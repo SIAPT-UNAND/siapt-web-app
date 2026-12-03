@@ -167,6 +167,26 @@ export default function KelolaKonfigurasi() {
   const [notifikasi, setNotifikasi] = useState('');
 
   const daftar = useMuat(() => daftarKonfigurasi(), ['daftar', versi]);
+
+  // Nilai tertunda berlaku pukul 00.00 WIB: muat ulang tepat saat itu, dan saat tab dibuka lagi
+  // (setTimeout tidak berjalan selama laptop tidur/tab disuspend).
+  const batasBerikutnya = daftar.data
+    .map((p) => (p.berlaku_mulai ? new Date(p.berlaku_mulai).getTime() : NaN))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)[0];
+  useEffect(() => {
+    if (!batasBerikutnya) return undefined;
+    const jeda = Math.max(batasBerikutnya - Date.now(), 0) + 1000;
+    const timer = setTimeout(() => setVersi((v) => v + 1), jeda);
+    return () => clearTimeout(timer);
+  }, [batasBerikutnya]);
+  useEffect(() => {
+    const saatTerlihat = () => {
+      if (document.visibilityState === 'visible') setVersi((v) => v + 1);
+    };
+    document.addEventListener('visibilitychange', saatTerlihat);
+    return () => document.removeEventListener('visibilitychange', saatTerlihat);
+  }, []);
   const riwayat = useMuat(
     () => riwayatKonfigurasi({ kunci: filterKunci, batas: BATAS_RIWAYAT }),
     ['riwayat', filterKunci, versi],
@@ -324,7 +344,8 @@ export default function KelolaKonfigurasi() {
       <Modal isOpen={dipilih !== null} title="Ubah Nilai Parameter" onClose={() => setDipilih(null)}>
         {dipilih && (
           <FormNilai
-            parameter={dipilih.parameter}
+            // Data terbaru dari daftar (mis. setelah dimuat ulang pukul 00.00), isian form tetap
+            parameter={parameterPerKunci[dipilih.parameter.kunci_parameter] ?? dipilih.parameter}
             onBatal={() => setDipilih(null)}
             onSimpan={async (nilaiBaru) => {
               const asal = dipilih;
@@ -333,9 +354,16 @@ export default function KelolaKonfigurasi() {
               const nilaiTeks = formatNilai(hasil.parameter, hasil.parameter.nilai);
               let pesan = 'Nilai sama dengan sebelumnya, tidak ada perubahan.';
               if (hasil.berubah) {
-                pesan = asal.parameter.berlaku_besok
-                  ? `${asal.parameter.label} diubah menjadi ${nilaiTeks}, berlaku mulai ${formatBerlakuMulai(berlakuMulaiBesok())}.`
-                  : `${asal.parameter.label} diubah menjadi ${nilaiTeks}.`;
+                // Tanggal berlaku dari server; null = tidak ada perubahan tertunda
+                // (mis. dikembalikan ke nilai yang sedang berlaku hari ini).
+                const mulai = hasil.parameter.berlaku_mulai;
+                if (mulai) {
+                  pesan = `${asal.parameter.label} diubah menjadi ${nilaiTeks}, berlaku mulai ${formatBerlakuMulai(mulai)}.`;
+                } else if (hasil.parameter.berlaku_besok) {
+                  pesan = `${asal.parameter.label} kembali ke ${nilaiTeks}, sama dengan nilai yang berlaku hari ini.`;
+                } else {
+                  pesan = `${asal.parameter.label} diubah menjadi ${nilaiTeks}.`;
+                }
               }
               setNotifikasi(pesan);
               setVersi((v) => v + 1);

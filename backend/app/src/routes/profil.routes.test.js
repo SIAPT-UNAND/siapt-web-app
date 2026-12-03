@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 
 const db = vi.hoisted(() => ({
-  pengguna: { findUnique: vi.fn(), update: vi.fn() },
+  pengguna: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
 }));
 vi.mock('../lib/prisma.js', () => ({ default: db, prisma: db }));
 
@@ -43,6 +43,7 @@ beforeEach(() => {
   sesi.user = ANGGOTA;
   db.pengguna.findUnique.mockResolvedValue(akunDb());
   db.pengguna.update.mockImplementation(async ({ data }) => akunDb(data));
+  db.pengguna.updateMany.mockResolvedValue({ count: 1 });
   bcryptMock.hash.mockResolvedValue('$2b$10$hashBaru');
 });
 
@@ -91,10 +92,20 @@ describe('PATCH /api/profil/kata-sandi', () => {
     expect(res.status).toBe(200);
     expect(bcryptMock.compare).toHaveBeenCalledWith('2311523041', '$2b$10$hashLama');
     expect(bcryptMock.hash).toHaveBeenCalledWith('SandiBaru123', 10);
-    expect(db.pengguna.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id_pengguna: 12 }, data: { kata_sandi_hash: '$2b$10$hashBaru' } }),
-    );
+    // Ditulis hanya jika hash masih sama dengan yang dicek (tidak menimpa reset Admin yang lebih baru)
+    expect(db.pengguna.updateMany).toHaveBeenCalledWith({
+      where: { id_pengguna: 12, kata_sandi_hash: '$2b$10$hashLama' },
+      data: { kata_sandi_hash: '$2b$10$hashBaru' },
+    });
     expect(JSON.stringify(res.body)).not.toContain('SandiBaru123');
+  });
+
+  it('kata sandi berubah di tempat lain di sela proses -> 409, tidak menimpa', async () => {
+    bcryptMock.compare.mockResolvedValue(true);
+    db.pengguna.updateMany.mockResolvedValue({ count: 0 });
+    const res = await request(app).patch(URL).send({ kata_sandi_lama: '2311523041', kata_sandi_baru: 'SandiBaru123' });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/baru saja diubah/);
   });
 
   it('kata sandi lama salah -> 400, tidak ada yang disimpan', async () => {
@@ -102,7 +113,7 @@ describe('PATCH /api/profil/kata-sandi', () => {
     const res = await request(app).patch(URL).send({ kata_sandi_lama: 'salah', kata_sandi_baru: 'SandiBaru123' });
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Kata sandi lama salah.');
-    expect(db.pengguna.update).not.toHaveBeenCalled();
+    expect(db.pengguna.updateMany).not.toHaveBeenCalled();
   });
 
   it('validasi: lama kosong, baru < 8, baru = lama, baru = NIM', async () => {
@@ -118,7 +129,7 @@ describe('PATCH /api/profil/kata-sandi', () => {
       expect(res.status).toBe(400);
       expect(res.body.message).toBe(pesan);
     }
-    expect(db.pengguna.update).not.toHaveBeenCalled();
+    expect(db.pengguna.updateMany).not.toHaveBeenCalled();
   });
 
   it('dibatasi 10 percobaan per 15 menit per akun', async () => {

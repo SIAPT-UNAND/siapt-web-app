@@ -41,10 +41,14 @@ export async function gantiKataSandiSendiri(id, kataSandiLama, kataSandiBaru) {
     throw new AppError(400, 'Kata sandi baru tidak boleh sama dengan NIM/pengenal.');
   }
   const hash = await bcrypt.hash(kataSandiBaru, BCRYPT_COST);
-  await prisma.pengguna.update({
-    where: { id_pengguna: id },
+  // Hanya ditulis jika hash belum berubah sejak kata sandi lama dicek (mis. belum di-reset Admin
+  // di sela proses ini), agar perubahan yang lebih baru tidak tertimpa.
+  const hasil = await prisma.pengguna.updateMany({
+    where: { id_pengguna: id, kata_sandi_hash: akun.kata_sandi_hash },
     data: { kata_sandi_hash: hash },
-    select: { id_pengguna: true },
   });
+  if (hasil.count !== 1) {
+    throw new AppError(409, 'Kata sandi baru saja diubah di tempat lain. Muat ulang halaman lalu coba lagi.');
+  }
   return null;
 }

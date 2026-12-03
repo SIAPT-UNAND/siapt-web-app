@@ -91,6 +91,7 @@ const PESAN_SANDI_BEDA = 'Ulangi kata sandi tidak sama.';
 
 // Sama dengan impor Excel: kata sandi awal = NIM/pengenal (minimal 8 karakter, aturan kata sandi).
 const PANJANG_MIN_SANDI = 8;
+const PERAN_ANGGOTA = 'Anggota';
 
 function FormTambah({ onSimpan, onBatal }) {
   const [form, setForm] = useState({ role: 'Anggota', pengenal: '', nama: '', kata_sandi: '', ulangi: '' });
@@ -148,7 +149,19 @@ function FormTambah({ onSimpan, onBatal }) {
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="tambah-role">Peran *</label>
-          <select id="tambah-role" className="form-control" value={form.role} onChange={ubah('role')}>
+          <select
+            id="tambah-role"
+            className="form-control"
+            value={form.role}
+            onChange={(e) => {
+              setForm({ ...form, role: e.target.value });
+              // NIM sebagai kata sandi awal hanya otomatis untuk Anggota; akun staf (Pustakawan,
+              // Pengelola, Admin) default memakai kata sandi manual karena hak aksesnya lebih besar.
+              setSandiDariPengenal(e.target.value === PERAN_ANGGOTA);
+              setErrorPengenal('');
+              setErrorUlangi('');
+            }}
+          >
             {PERAN_RESMI.map((peran) => (
               <option key={peran} value={peran}>{peran}</option>
             ))}

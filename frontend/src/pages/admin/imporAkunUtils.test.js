@@ -87,3 +87,30 @@ describe('template .xlsx (file statis di backend/app/public/template)', () => {
     }
   });
 });
+
+describe('perbaikan review', () => {
+  it('NIM berhuruf yang berakhiran E+angka tidak dianggap angka ilmiah', () => {
+    const hasil = periksaBarisAkun([
+      { baris: 2, pengenal: 'ABCDE123', nama: 'Pengenal Huruf' },
+      { baris: 3, pengenal: 'TI2211E99', nama: 'Campuran' },
+      { baris: 4, pengenal: '2.21152E+09', nama: 'Ilmiah' },
+      { baris: 5, pengenal: '2E10', nama: 'Ilmiah Pendek' },
+    ]);
+    expect(hasil.map((b) => b.masalah)).toEqual([
+      '',
+      '',
+      'NIM terbaca sebagai angka ilmiah. Ubah format kolom NIM menjadi Teks.',
+      'NIM terbaca sebagai angka ilmiah. Ubah format kolom NIM menjadi Teks.',
+    ]);
+  });
+
+  it('nomor baris sesuai Excel walau ada baris kosong (sebelum judul maupun di tengah data)', async () => {
+    const csv = new File(['\nNIM,Nama Lengkap\n\n2211523001,Siti Rahma\n\n\n2211523002,Budi\n'], 'akun.csv');
+    const { baris, error } = petakanBarisAkun(await bacaFileTabel(csv));
+    expect(error).toBe('');
+    expect(baris).toEqual([
+      { baris: 4, pengenal: '2211523001', nama: 'Siti Rahma' },
+      { baris: 7, pengenal: '2211523002', nama: 'Budi' },
+    ]);
+  });
+});
