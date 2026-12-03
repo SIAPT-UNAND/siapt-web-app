@@ -48,6 +48,7 @@ function aturDb({ sudahAda = [], gagalDibuat = [] } = {}) {
 beforeEach(() => {
   vi.resetAllMocks();
   bcryptMock.hash.mockImplementation(async (teks) => `hash:${teks}`);
+  db.$transaction.mockImplementation((fn) => fn(db));
   sesi.user = ADMIN_LOGIN;
 });
 
@@ -113,6 +114,20 @@ describe('POST /api/admin/akun/impor', () => {
       .send({ akun: [{ baris: 2, pengenal: '2211523001', nama: 'Satu' }, { baris: 3, pengenal: '2211523002', nama: 'Dua' }] });
     expect(res.body.data.dibuat).toBe(1);
     expect(res.body.data.dilewati).toEqual([{ baris: 3, pengenal: '2211523002', nama: 'Dua', alasan: 'NIM sudah terdaftar.' }]);
+  });
+
+  it('simpan dan baca ulang dalam satu transaksi; gagal membaca hasil -> error (penyimpanan dibatalkan)', async () => {
+    aturDb();
+    const res1 = await request(app).post(URL).send({ akun: [{ baris: 2, pengenal: '2211523001', nama: 'Satu' }] });
+    expect(res1.status).toBe(201);
+    expect(db.$transaction).toHaveBeenCalledTimes(1);
+
+    const konsol = vi.spyOn(console, 'error').mockImplementation(() => {});
+    db.$transaction.mockRejectedValueOnce(new Error('koneksi terputus saat membaca hasil'));
+    const res2 = await request(app).post(URL).send({ akun: [{ baris: 2, pengenal: '2211523002', nama: 'Dua' }] });
+    konsol.mockRestore();
+    expect(res2.status).toBe(500);
+    expect(res2.body.success).toBe(false);
   });
 
   it('semua baris dilewati: 200, tidak ada yang ditulis', async () => {

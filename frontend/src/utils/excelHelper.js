@@ -225,7 +225,8 @@ export function parseCsvText(text, { simpanBarisKosong = false } = {}) {
   const cleanText = text.replace(/^\uFEFF/, '');
   if (cleanText.trim() === '') return [];
 
-  const firstLine = cleanText.split(/\r?\n/, 1)[0];
+  // Pemisah ditebak dari baris pertama yang berisi (file bisa diawali baris kosong)
+  const firstLine = cleanText.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
   const semicolonCount = (firstLine.match(/;/g) || []).length;
   const commaCount = (firstLine.match(/,/g) || []).length;
   const delimiter = semicolonCount > commaCount ? ';' : ',';

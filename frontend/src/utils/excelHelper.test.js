@@ -170,4 +170,15 @@ describe('parseCsvText: tanda kutip dan nomor baris', () => {
     ]);
     expect(parseCsvText('  \n')).toEqual([]);
   });
+
+  it('pemisah titik koma tetap terdeteksi walau file diawali baris kosong', async () => {
+    const { parseCsvText } = await import('./excelHelper.js');
+    expect(parseCsvText('\n\nNIM;Nama\n2211523001;Siti, S.Kom\n', { simpanBarisKosong: true })).toEqual([
+      [],
+      [],
+      ['NIM', 'Nama'],
+      ['2211523001', 'Siti, S.Kom'],
+    ]);
+    expect(parseCsvText('\nNIM,Nama\n2211523001,Siti\n')).toEqual([['NIM', 'Nama'], ['2211523001', 'Siti']]);
+  });
 });

@@ -334,23 +334,27 @@ export async function imporAkun(daftar, dilewatiAwal = []) {
   if (siap.length > 0) {
     const hash = await hashBertahap(siap.map((b) => b.pengenal));
     const waktu = new Date();
+    // Simpan dan baca ulang dalam SATU transaksi: jika pembacaan hasil gagal, penyimpanan ikut
+    // dibatalkan, sehingga Admin tidak menerima error padahal akunnya sudah aktif.
     // skipDuplicates: jika ada NIM yang baru saja dibuat Admin lain, baris itu dilewati, bukan menggagalkan semua.
-    await prisma.pengguna.createMany({
-      data: siap.map((b, i) => ({
-        id_role: peran.id_role,
-        pengenal: b.pengenal,
-        nama: b.nama,
-        kata_sandi_hash: hash[i],
-        status_aktif: true,
-        alasan_nonaktif: null,
-        dibuat_pada: waktu,
-      })),
-      skipDuplicates: true,
-    });
-    dibuat = await prisma.pengguna.findMany({
-      where: { pengenal: { in: siap.map((b) => b.pengenal) }, dibuat_pada: waktu, id_role: peran.id_role },
-      include: { role: true },
-      orderBy: { id_pengguna: 'asc' },
+    dibuat = await prisma.$transaction(async (tx) => {
+      await tx.pengguna.createMany({
+        data: siap.map((b, i) => ({
+          id_role: peran.id_role,
+          pengenal: b.pengenal,
+          nama: b.nama,
+          kata_sandi_hash: hash[i],
+          status_aktif: true,
+          alasan_nonaktif: null,
+          dibuat_pada: waktu,
+        })),
+        skipDuplicates: true,
+      });
+      return tx.pengguna.findMany({
+        where: { pengenal: { in: siap.map((b) => b.pengenal) }, dibuat_pada: waktu, id_role: peran.id_role },
+        include: { role: true },
+        orderBy: { id_pengguna: 'asc' },
+      });
     });
     const masuk = new Set(dibuat.map((a) => a.pengenal.toLowerCase()));
     for (const b of siap) {
