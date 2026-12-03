@@ -262,6 +262,31 @@ describe('App', () => {
     expect(screen.getByText('SIAPT UNAND')).toBeInTheDocument();
   });
 
+  it('menampilkan landing page dengan card Login dan Katalog Buku serta navigasi publik tanpa login', async () => {
+    createKoleksiFetchMock(sampleCollections);
+
+    render(<App />);
+
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: 'Login' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 2, name: 'Katalog Buku' })).toBeVisible();
+
+    // Masuk ke Katalog Buku publik tanpa login
+    clickButton(/Buka Katalog Buku/i);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Clean Code' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Pinjam Mandiri/i })).not.toBeInTheDocument();
+
+    // Kembali ke Beranda lalu ke halaman Login, lalu kembali lagi ke Beranda
+    clickButton(/Beranda/i);
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+
+    clickButton(/Masuk ke Halaman Login/i);
+    expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+
+    clickButton(/Kembali ke Beranda/i);
+    expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
+  }, 15000);
+
   it('menampilkan status memuat saat sesi sedang dicek', () => {
     createKoleksiFetchMock([]);
     sesi.loading = true;
@@ -816,7 +841,7 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     expect(await screen.findAllByText('Berhasil Menambahkan Buku')).toBeTruthy();
   }, 15000);
 
-  it('generates kode eksemplar using <3-digit seq>-<full year>-<id_buku> for both new and existing books', () => {
+  it('generates kode eksemplar using <2-digit seq><4-digit year><6-digit id_buku> without hyphens for both new and existing books', () => {
     const year = String(new Date().getFullYear());
 
     render(
@@ -833,24 +858,95 @@ describe('DaftarKoleksi (Pustakawan)', () => {
       />
     );
 
-    // 1. Uji Generate pada Modal Tambah Buku (menggunakan nextBookId = 11)
+    // 1. Uji Generate pada Modal Tambah Buku (menggunakan nextBookId = 11 -> 000011)
     fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
 
-    expect(screen.getByDisplayValue(`001-${year}-11`)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(`002-${year}-11`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`01${year}000011`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`02${year}000011`)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Batal/i }));
 
-    // 2. Uji Generate pada Modal Edit Buku (Clean Code id_koleksi = 1 sudah punya 2 eksemplar)
+    // 2. Uji Generate pada Modal Edit Buku (Clean Code id_koleksi = 1 -> 000001, sudah punya 2 eksemplar)
     const editButtons = screen.getAllByRole('button', { name: /Edit/i });
     fireEvent.click(editButtons[1]); // Baris ke-2 adalah Clean Code (id_koleksi: 1)
 
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
 
-    expect(screen.getByDisplayValue(`003-${year}-1`)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(`004-${year}-1`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`03${year}000001`)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(`04${year}000001`)).toBeInTheDocument();
+  }, 15000);
+
+  it('rejects generation explicitly without producing >2-digit sequences or discarding copies when sequence space 01-99 is exhausted', () => {
+    const year = String(new Date().getFullYear());
+    const ninetyEightCopies = Array.from({ length: 98 }, (_, idx) => ({
+      id_eksemplar: 1000 + idx,
+      kode_eksemplar: `${String(idx + 1).padStart(2, '0')}${year}000005`,
+      lokasi_rak: 'RAK-FULL',
+      status: 'TERSEDIA',
+    }));
+    const nearFullCollection = [
+      {
+        ...sampleCollections[0],
+        id_koleksi: 5,
+        kode_koleksi: 'KOL-FULL-005',
+        judul: 'Buku Hampir Penuh',
+        stok_tersedia: 98,
+        total_stok: 98,
+        eksemplar: ninetyEightCopies,
+      },
+    ];
+
+    render(
+      <DaftarKoleksi
+        collections={nearFullCollection}
+        dbCategories={['Ilmu Komputer']}
+        dbAuthors={['Robert C. Martin']}
+        dbPublishers={['Prentice Hall']}
+        nextBookId={11}
+        onAddCollection={vi.fn()}
+        onUpdateCollection={vi.fn()}
+        onDeleteCollection={vi.fn()}
+        onImportCollections={vi.fn()}
+      />
+    );
+
+    // 1. Pada Tambah Buku: minta 100 eksemplar (melebihi ruang 01-99) -> ditolak eksplisit, tidak ada kode 100...
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
+    fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generate 100 Kode Eksemplar/i }));
+
+    expect(
+      screen.getByRole('dialog', { name: 'Batas Nomor Urut Eksemplar Tercapai' })
+    ).toBeInTheDocument();
+    expect(screen.queryByDisplayValue(`100${year}000011`)).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue(`99${year}000011`)).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Batas Nomor Urut Eksemplar Tercapai' })).getByRole(
+        'button',
+        { name: 'Tutup' }
+      )
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Batal/i }));
+
+    // 2. Pada Edit Buku (98 eksemplar sudah ada -> sisa 1 slot: 99): minta 2 -> ditolak tanpa mengubah 98 eksemplar lama
+    fireEvent.click(screen.getByTitle('Edit Koleksi'));
+    fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
+
+    const errDialog = screen.getByRole('dialog', { name: 'Batas Nomor Urut Eksemplar Tercapai' });
+    expect(within(errDialog).getByText(/sisa slot yang tersedia hanya 1/i)).toBeInTheDocument();
+    expect(screen.queryByDisplayValue(`99${year}000005`)).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue(`100${year}000005`)).not.toBeInTheDocument();
+
+    fireEvent.click(within(errDialog).getByRole('button', { name: 'Tutup' }));
+
+    // Minta 1 (sesuai sisa slot) -> berhasil menghasilkan 99...
+    fireEvent.change(screen.getByDisplayValue('2'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generate 1 Kode Eksemplar/i }));
+    expect(screen.getByDisplayValue(`99${year}000005`)).toBeInTheDocument();
   }, 15000);
 });

@@ -67,19 +67,6 @@
   gap: 8px;
 }
 
-.adm-select {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  font-size: var(--font-size-data);
-  font-family: inherit;
-  color: var(--text-main);
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-}
-
 .adm-meta {
   margin: 2px 0 -4px;
   font-size: var(--font-size-note);
@@ -232,7 +219,6 @@
 /* ---------- Fokus keyboard selalu terlihat ---------- */
 .adm-btn:focus-visible,
 .adm-text-btn:focus-visible,
-.adm-select:focus-visible,
 .adm-search .search-input:focus-visible,
 .adm-actions button:focus-visible,
 .adm-role-option input:focus-visible {
@@ -481,11 +467,6 @@
 
 .adm-select.adm-select-sm {
   width: auto;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: var(--font-size-note);
 }
 
 /* ---------- Layar lebih lebar ---------- */

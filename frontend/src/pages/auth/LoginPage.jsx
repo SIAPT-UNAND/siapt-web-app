@@ -1,22 +1,15 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../../components/ui/Display.jsx';
 import { getBantuan } from '../../services/authService.js';
 
 function LogoBadge() {
   return (
     <div className="auth-logo-badge">
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-      </svg>
+      <img
+        src="/siapt_logo.png"
+        alt="Logo SIAPT UNAND"
+        className="auth-logo-img"
+      />
     </div>
   );
 }
@@ -42,7 +35,7 @@ function SecureNote() {
   );
 }
 
-export default function LoginPage({ onLogin }) {
+export default function LoginPage({ onLogin, onBackToLanding }) {
   const [tampilan, setTampilan] = useState('login');
   const [pengenal, setPengenal] = useState('');
   const [kataSandi, setKataSandi] = useState('');
@@ -135,7 +128,32 @@ export default function LoginPage({ onLogin }) {
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
-        <div className="auth-header">
+        {onBackToLanding && (
+          <div className="auth-back-row">
+            <Button
+              type="button"
+              onClick={onBackToLanding}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Kembali ke Beranda</span>
+            </Button>
+          </div>
+        )}
+
+        <div className="auth-header auth-header--centered">
           <LogoBadge />
           <h1 className="auth-title">SIAPT UNAND</h1>
           <p className="auth-subtitle">Perpustakaan Terpadu Universitas Andalas</p>

@@ -1,0 +1,1054 @@
+[
+ {
+  "kode_koleksi": "KOL-UJI-001",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Pengolahan Citra Digital",
+  "pengarang": [
+   "Pulung Nurtantio Andono",
+   "T. Sutojo",
+   "MULJONO"
+  ],
+  "isbn": "9789792963700",
+  "penerbit": "Andi",
+  "tahun_terbit": 2017,
+  "edisi": "Ed. 1",
+  "nomor_panggil": "005. 118 PUL p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20000222486",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005. 118 PUL p"
+   },
+   {
+    "kode_eksemplar": "21000220421",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005. 118 PUL p"
+   }
+  ],
+  "sumber_biblio_id": 144706
+ },
+ {
+  "kode_koleksi": "KOL-UJI-002",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Jurnalistik tujuh menit : Jalan menjadi wartawan dan penulis lepas",
+  "pengarang": [
+   "Martin Moentadhim"
+  ],
+  "isbn": "9797635538",
+  "penerbit": "Andi",
+  "tahun_terbit": 2006,
+  "edisi": null,
+  "nomor_panggil": "070.4 MAR j",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13HBMUA1970",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 070.4 MAR j"
+   },
+   {
+    "kode_eksemplar": "13HBMUA1971",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 070.4 MAR j"
+   }
+  ],
+  "sumber_biblio_id": 90892
+ },
+ {
+  "kode_koleksi": "KOL-UJI-003",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Literary Journalism Jurnalistik Sastrawi",
+  "pengarang": [
+   "MASRI Sareb Putra",
+   "RIA Oktafiani"
+  ],
+  "isbn": "9786028555166",
+  "penerbit": "Salemba Humanika",
+  "tahun_terbit": 2010,
+  "edisi": null,
+  "nomor_panggil": "070.4 MAS l",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12BOPTN3341",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 070.4 MAS l"
+   },
+   {
+    "kode_eksemplar": "12BOPTN3342",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 070.4 MAS l"
+   }
+  ],
+  "sumber_biblio_id": 56405
+ },
+ {
+  "kode_koleksi": "KOL-UJI-004",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Analisis dan Desain Struktur Rangka dengan SAP 2000",
+  "pengarang": [
+   "PRIMA Yane Putri"
+  ],
+  "isbn": "9789798587177",
+  "penerbit": "UNP Press Padang",
+  "tahun_terbit": 2007,
+  "edisi": null,
+  "nomor_panggil": "005.12 PRI a",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12HBM1W0471",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.12 PRI a"
+   },
+   {
+    "kode_eksemplar": "12HBM1W0472",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.12 PRI a"
+   }
+  ],
+  "sumber_biblio_id": 63242
+ },
+ {
+  "kode_koleksi": "KOL-UJI-005",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Panduan Praktis 3D Studio Max Design 2009 : Untuk Pemodelan 3 Dimensi",
+  "pengarang": [
+   "Wahana Komputer"
+  ],
+  "isbn": "9789792912067",
+  "penerbit": "Andi",
+  "tahun_terbit": 2009,
+  "edisi": null,
+  "nomor_panggil": "006.693 PAN",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000224689",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 006.693 PAN"
+   },
+   {
+    "kode_eksemplar": "18000225345",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 006.693 PAN"
+   }
+  ],
+  "sumber_biblio_id": 104723
+ },
+ {
+  "kode_koleksi": "KOL-UJI-006",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Operating Systems Concepts Essentials",
+  "pengarang": [
+   "Silberschatz, Abraham",
+   "Galvin, Peter Baer",
+   "Gagne, Greg"
+  ],
+  "isbn": "9780470889206",
+  "penerbit": "Wiley",
+  "tahun_terbit": 2011,
+  "edisi": null,
+  "nomor_panggil": "005.43 SIL o",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13BOPTN0316",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.43 SIL o"
+   },
+   {
+    "kode_eksemplar": "13BOPTN0317",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.43 SIL o"
+   }
+  ],
+  "sumber_biblio_id": 77864
+ },
+ {
+  "kode_koleksi": "KOL-UJI-007",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "Aplikasi SPSS Dalam Quick Count",
+  "pengarang": [
+   "Getut Pramesti",
+   "HARTATIK"
+  ],
+  "isbn": "9786020015187",
+  "penerbit": "Alex media Komputindo",
+  "tahun_terbit": 2011,
+  "edisi": null,
+  "nomor_panggil": "005.268 HAR  a",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "HBH14UA3193",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.268 HAR  a"
+   },
+   {
+    "kode_eksemplar": "HBH14UA3437",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.268 HAR  a"
+   }
+  ],
+  "sumber_biblio_id": 99117
+ },
+ {
+  "kode_koleksi": "KOL-UJI-008",
+  "kategori": "Ilmu Komputer, Informasi & Karya Umum",
+  "judul": "IBM Database DB2 for Beginners",
+  "pengarang": [
+   "Deny Sutani"
+  ],
+  "isbn": "9789792781557",
+  "penerbit": "PT Elex Media Komputindo",
+  "tahun_terbit": 2010,
+  "edisi": null,
+  "nomor_panggil": "005.74 DEN i",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13HBMUA2165",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.74 DEN i"
+   },
+   {
+    "kode_eksemplar": "HBH14UA0477",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 005.74 DEN i"
+   }
+  ],
+  "sumber_biblio_id": 96713
+ },
+ {
+  "kode_koleksi": "KOL-UJI-009",
+  "kategori": "Filsafat & Psikologi",
+  "judul": "Business Crimes and Ethics : konsep dan Studi Kasus Fraud di Indonesia dan Global",
+  "pengarang": [
+   "Subagio Tjahjono",
+   "Budi Untung",
+   "Josua Tarigan"
+  ],
+  "isbn": "9789792939354",
+  "penerbit": "Andi",
+  "tahun_terbit": 2013,
+  "edisi": null,
+  "nomor_panggil": "174.4 BUS",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000221210",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 174.4 BUS"
+   },
+   {
+    "kode_eksemplar": "18000224505",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 174.4 BUS"
+   }
+  ],
+  "sumber_biblio_id": 101872
+ },
+ {
+  "kode_koleksi": "KOL-UJI-010",
+  "kategori": "Filsafat & Psikologi",
+  "judul": "Etika Politik",
+  "pengarang": [
+   "INU Kencana"
+  ],
+  "isbn": "9786021982426",
+  "penerbit": "Pustaka Reka Cipta",
+  "tahun_terbit": 2012,
+  "edisi": null,
+  "nomor_panggil": "172 INU e",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000220947",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 172 INU e"
+   },
+   {
+    "kode_eksemplar": "19000222813",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 172 INU e"
+   }
+  ],
+  "sumber_biblio_id": 118445
+ },
+ {
+  "kode_koleksi": "KOL-UJI-011",
+  "kategori": "Agama",
+  "judul": "Pemikiran Ekonomi Islam: Analisis Komparatif Terpilih",
+  "pengarang": [
+   "Mohamed Aslam Haneef"
+  ],
+  "isbn": "9789797693190",
+  "penerbit": "Rajawali Pers",
+  "tahun_terbit": 2010,
+  "edisi": null,
+  "nomor_panggil": "297.63 MOH p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "19000222126",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 297.63 MOH p"
+   },
+   {
+    "kode_eksemplar": "HBM15UA1016",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 297.63 MOH p"
+   }
+  ],
+  "sumber_biblio_id": 93162
+ },
+ {
+  "kode_koleksi": "KOL-UJI-012",
+  "kategori": "Agama",
+  "judul": "Pendidikan Agama Islam Pembentukan Karakter Bangsa",
+  "pengarang": [
+   "Izharman"
+  ],
+  "isbn": "9786026953360",
+  "penerbit": "Andalas University Press",
+  "tahun_terbit": 2018,
+  "edisi": null,
+  "nomor_panggil": "297.64 IZH p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "22000222404",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 297.64 IZH p"
+   },
+   {
+    "kode_eksemplar": "22000223797",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 297.64 IZH p"
+   }
+  ],
+  "sumber_biblio_id": 147815
+ },
+ {
+  "kode_koleksi": "KOL-UJI-013",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Malapraktik : Catatan Jujur Sang Dokter",
+  "pengarang": [
+   "DOKTER QYU",
+   "DINAR Tanama  M."
+  ],
+  "isbn": "9790742878",
+  "penerbit": "Bhuana Ilmu Populer",
+  "tahun_terbit": 2011,
+  "edisi": null,
+  "nomor_panggil": "346.033 2 DOK m",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20128M05608",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 346.033 2 DOK m"
+   },
+   {
+    "kode_eksemplar": "HBM16UA1998",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 346.033 2 DOK m"
+   }
+  ],
+  "sumber_biblio_id": 14620
+ },
+ {
+  "kode_koleksi": "KOL-UJI-014",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Pendidikan Pancasila",
+  "pengarang": [
+   "Ahmad Asroni",
+   "Alif Lukmanul Hakim"
+  ],
+  "isbn": "9786026215833",
+  "penerbit": "UII Press Yogyakarta",
+  "tahun_terbit": 2021,
+  "edisi": "Cet. 1",
+  "nomor_panggil": "370.114 AHM p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "23000224458",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 370.114 AHM p"
+   },
+   {
+    "kode_eksemplar": "24000223915",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 370.114 AHM p"
+   }
+  ],
+  "sumber_biblio_id": 169135
+ },
+ {
+  "kode_koleksi": "KOL-UJI-015",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Perlindungan Hukum Pidana Bagi Anak di Indonesia",
+  "pengarang": [
+   "NASHRIANA"
+  ],
+  "isbn": "9789797693855",
+  "penerbit": "Rajawali Pers",
+  "tahun_terbit": 2011,
+  "edisi": null,
+  "nomor_panggil": "342. 087 72 NAS p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12BOPTN3477",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 342. 087 72 NAS p"
+   },
+   {
+    "kode_eksemplar": "12BOPTN3478",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 342. 087 72 NAS p"
+   }
+  ],
+  "sumber_biblio_id": 14564
+ },
+ {
+  "kode_koleksi": "KOL-UJI-016",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Kebijakan Makro Prudensial Di Indonesia: Konsep, Kerangka, Dan Implementasi",
+  "pengarang": [
+   "JUDA Agung  dkk."
+  ],
+  "isbn": "9786232319028",
+  "penerbit": "Rajawali Pers",
+  "tahun_terbit": 2021,
+  "edisi": "Ed.1., Cet. 1",
+  "nomor_panggil": "339.5 KEB",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "23000221067",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 339.5 KEB"
+   },
+   {
+    "kode_eksemplar": "24000210005",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 339.5 KEB"
+   }
+  ],
+  "sumber_biblio_id": 162047
+ },
+ {
+  "kode_koleksi": "KOL-UJI-017",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Tax Treaty: Memahami Persetujuan Penghindaran Pajak Berganda (P3B) Melalui Studi Kasus",
+  "pengarang": [
+   "Anang Mury Kurniawan"
+  ],
+  "isbn": "9789793122106",
+  "penerbit": "MUC Consulting Group",
+  "tahun_terbit": 2012,
+  "edisi": null,
+  "nomor_panggil": "336.24 ANA t",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "HBM15UA1052",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 336.24 ANA t"
+   },
+   {
+    "kode_eksemplar": "HBM15UA3813",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 336.24 ANA t"
+   }
+  ],
+  "sumber_biblio_id": 95921
+ },
+ {
+  "kode_koleksi": "KOL-UJI-018",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Praktikum Perpajakan : Instruksi Dan Kertas Kerja",
+  "pengarang": [
+   "Siti Resmi"
+  ],
+  "isbn": "9789796913909",
+  "penerbit": "Salemba Empat",
+  "tahun_terbit": 2007,
+  "edisi": null,
+  "nomor_panggil": "336.2 SIT p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20128M02804",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 336.2 SIT p"
+   },
+   {
+    "kode_eksemplar": "33601094602",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 336.2 SIT p"
+   }
+  ],
+  "sumber_biblio_id": 11008
+ },
+ {
+  "kode_koleksi": "KOL-UJI-019",
+  "kategori": "Ilmu Sosial, Ekonomi & Hukum",
+  "judul": "Komunikasi Pemerintahan:Filosofi,Konsep dan Aplikasi",
+  "pengarang": [
+   "Asep Saeful Muhtadi"
+  ],
+  "isbn": "9789790765856",
+  "penerbit": "Pustaka setia Bandung",
+  "tahun_terbit": 2016,
+  "edisi": null,
+  "nomor_panggil": "354.7 YUS k",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000225705",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 354.7 YUS k"
+   },
+   {
+    "kode_eksemplar": "19000222211",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 354.7 YUS k"
+   }
+  ],
+  "sumber_biblio_id": 127493
+ },
+ {
+  "kode_koleksi": "KOL-UJI-020",
+  "kategori": "Bahasa",
+  "judul": "Bahasa Indonesia Pada Era Globalisasi: Kedudukan Fungsi Pembinaan dan Pengembangan",
+  "pengarang": [
+   "Masnur Muslich"
+  ],
+  "isbn": "9789790102612",
+  "penerbit": "Bumi  Aksara",
+  "tahun_terbit": 2010,
+  "edisi": null,
+  "nomor_panggil": "499.221 MAS b",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13BOPTN4769",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 499.221 MAS b"
+   },
+   {
+    "kode_eksemplar": "13BOPTN4771",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 499.221 MAS b"
+   }
+  ],
+  "sumber_biblio_id": 83052
+ },
+ {
+  "kode_koleksi": "KOL-UJI-021",
+  "kategori": "Bahasa",
+  "judul": "Mastering Basic English :Belajar Bahasa Inggris dengan Mudah dan Cepat",
+  "pengarang": [
+   "Rachman Arfan"
+  ],
+  "isbn": "9789792940152",
+  "penerbit": "Andi",
+  "tahun_terbit": 2013,
+  "edisi": null,
+  "nomor_panggil": "420 RAC m",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "HBM17UA2354",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 420 RAC m"
+   },
+   {
+    "kode_eksemplar": "HBM17UA2355",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 420 RAC m"
+   }
+  ],
+  "sumber_biblio_id": 109628
+ },
+ {
+  "kode_koleksi": "KOL-UJI-022",
+  "kategori": "Bahasa",
+  "judul": "Improving Reading Skill In English : For University Student Book 2",
+  "pengarang": [
+   "Team of Five"
+  ],
+  "isbn": "979392523X",
+  "penerbit": "Kencana",
+  "tahun_terbit": 2006,
+  "edisi": null,
+  "nomor_panggil": "420 TEA i",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "42000410104",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 420 TEA i"
+   },
+   {
+    "kode_eksemplar": "42000410105",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 420 TEA i"
+   }
+  ],
+  "sumber_biblio_id": 4163
+ },
+ {
+  "kode_koleksi": "KOL-UJI-023",
+  "kategori": "Sains & Matematika",
+  "judul": "Teknologi Rekayasa Genetika",
+  "pengarang": [
+   "Muladno"
+  ],
+  "isbn": "9789794932360",
+  "penerbit": "IPB Press",
+  "tahun_terbit": 2010,
+  "edisi": "Ed.2",
+  "nomor_panggil": "576.54 MUL t",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000220815",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 576.54 MUL t"
+   },
+   {
+    "kode_eksemplar": "18000224719",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 576.54 MUL t"
+   }
+  ],
+  "sumber_biblio_id": 88593
+ },
+ {
+  "kode_koleksi": "KOL-UJI-024",
+  "kategori": "Sains & Matematika",
+  "judul": "Pencemaran dan Toksikologi Logam Berat / Heryando Palar",
+  "pengarang": [
+   "HERYANDO Palar"
+  ],
+  "isbn": "9789795185956",
+  "penerbit": "Rineka Cipta",
+  "tahun_terbit": 2008,
+  "edisi": null,
+  "nomor_panggil": "571.95 PAL p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "19000228957",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 571.95 PAL p"
+   },
+   {
+    "kode_eksemplar": "19000228958",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 571.95 PAL p"
+   }
+  ],
+  "sumber_biblio_id": 47974
+ },
+ {
+  "kode_koleksi": "KOL-UJI-025",
+  "kategori": "Sains & Matematika",
+  "judul": "Analisis Genetik Ternak Lokal",
+  "pengarang": [
+   "Tety Hartatik"
+  ],
+  "isbn": "9789794209226",
+  "penerbit": "Gadjah Mada University Press",
+  "tahun_terbit": 2019,
+  "edisi": null,
+  "nomor_panggil": "590.7 TET a",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "23000222539",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 590.7 TET a"
+   },
+   {
+    "kode_eksemplar": "23000222616",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 590.7 TET a"
+   }
+  ],
+  "sumber_biblio_id": 119800
+ },
+ {
+  "kode_koleksi": "KOL-UJI-026",
+  "kategori": "Sains & Matematika",
+  "judul": "Menyerap Karbon: Layanan Ekosistem Pesisir Untuk Mitigasi Perubahan Iklim",
+  "pengarang": [
+   "A'an J. Wahyudi, dkk"
+  ],
+  "isbn": "9786023862658",
+  "penerbit": "Gadjah Mada University Press",
+  "tahun_terbit": 2018,
+  "edisi": "Cet. 2",
+  "nomor_panggil": "577 MEN",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "22000220925",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 577 MEN"
+   },
+   {
+    "kode_eksemplar": "22000221966",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 577 MEN"
+   }
+  ],
+  "sumber_biblio_id": 160480
+ },
+ {
+  "kode_koleksi": "KOL-UJI-027",
+  "kategori": "Sains & Matematika",
+  "judul": "Kimia Kuantum Untuk Perekayasa Nanomaterial",
+  "pengarang": [
+   "Karna Wijaya",
+   "Akhmad Syoufian",
+   "Iqmal Tahir"
+  ],
+  "isbn": "9786023868599",
+  "penerbit": "Gadjah Mada University Press",
+  "tahun_terbit": 2020,
+  "edisi": null,
+  "nomor_panggil": "541.2 KIM",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20000223458",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 541.2 KIM"
+   },
+   {
+    "kode_eksemplar": "20000223459",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 541.2 KIM"
+   }
+  ],
+  "sumber_biblio_id": 150084
+ },
+ {
+  "kode_koleksi": "KOL-UJI-028",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Potato Biology and Biotechnology : Advances and Perspectives",
+  "pengarang": [
+   "VREUGDENHIL, Dick  edited"
+  ],
+  "isbn": "9780444510181",
+  "penerbit": "Elsevier",
+  "tahun_terbit": 2007,
+  "edisi": null,
+  "nomor_panggil": "635.21 POT",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13BOPTN6820",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 635.21 POT"
+   },
+   {
+    "kode_eksemplar": "13BOPTN6822",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 635.21 POT"
+   }
+  ],
+  "sumber_biblio_id": 30750
+ },
+ {
+  "kode_koleksi": "KOL-UJI-029",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Maders Understanding Human Anatomy and Physiology",
+  "pengarang": [
+   "Longenbaker, Susannah Nelson"
+  ],
+  "isbn": "9781259060687",
+  "penerbit": "Mc Graw Hill Company",
+  "tahun_terbit": 2014,
+  "edisi": "8th.ed",
+  "nomor_panggil": "612 LON m",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "15BOPTN1471",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 612 LON m"
+   },
+   {
+    "kode_eksemplar": "15BOPTN1472",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 612 LON m"
+   }
+  ],
+  "sumber_biblio_id": 112646
+ },
+ {
+  "kode_koleksi": "KOL-UJI-030",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Sembilan Puluh Sembilan Parsen Gagal Beternak Broiler",
+  "pengarang": [
+   "Edy Ustomo"
+  ],
+  "isbn": "9789790027015",
+  "penerbit": "Penebar Swadaya",
+  "tahun_terbit": 2016,
+  "edisi": null,
+  "nomor_panggil": "636.513 EDY s",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "19000223071",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 636.513 TIM p"
+   },
+   {
+    "kode_eksemplar": "19000223072",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 636.513 TIM p"
+   }
+  ],
+  "sumber_biblio_id": 143723
+ },
+ {
+  "kode_koleksi": "KOL-UJI-031",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Metode Instant Kuasai Akuntansi Dasar",
+  "pengarang": [
+   "Yayah Sinaga"
+  ],
+  "isbn": "9786029694598",
+  "penerbit": "Langit Publisher",
+  "tahun_terbit": 2016,
+  "edisi": null,
+  "nomor_panggil": "657.42 YAY m",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "19000221250",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 657.42 YAY m"
+   },
+   {
+    "kode_eksemplar": "19000221251",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 657.42 YAY m"
+   }
+  ],
+  "sumber_biblio_id": 141283
+ },
+ {
+  "kode_koleksi": "KOL-UJI-032",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Pengantar Patofisiologi: Untuk Mahasiswa Diploma Keperawatan",
+  "pengarang": [
+   "Budhy Ermawan"
+  ],
+  "isbn": "9786023762965",
+  "penerbit": "Pustaka Baru Press",
+  "tahun_terbit": 2019,
+  "edisi": null,
+  "nomor_panggil": "616.7 BUD p",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20000220318",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 616.7 BUD p"
+   },
+   {
+    "kode_eksemplar": "20000220549",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 616.7 BUD p"
+   }
+  ],
+  "sumber_biblio_id": 146701
+ },
+ {
+  "kode_koleksi": "KOL-UJI-033",
+  "kategori": "Teknologi & Ilmu Terapan",
+  "judul": "Essentials Of Cardiopulmonary Physical Therapy",
+  "pengarang": [
+   "Hillegass, Ellen"
+  ],
+  "isbn": "9781437703818",
+  "penerbit": "Elsevier Saunders",
+  "tahun_terbit": 2011,
+  "edisi": "3rd.ed",
+  "nomor_panggil": "616.102 5 HIL e",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "13BOPTN3652",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 616.102 5 HIL e"
+   },
+   {
+    "kode_eksemplar": "13BOPTN3653",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 616.102 5 HIL e"
+   }
+  ],
+  "sumber_biblio_id": 84998
+ },
+ {
+  "kode_koleksi": "KOL-UJI-034",
+  "kategori": "Seni & Rekreasi",
+  "judul": "Teknik Dasar Menggambar Bentuk : Cara Mudah Belajar Menggambar",
+  "pengarang": [
+   "Miky Endro"
+  ],
+  "isbn": "9789792969788",
+  "penerbit": "Andi",
+  "tahun_terbit": 2018,
+  "edisi": null,
+  "nomor_panggil": "741.2 MIK t",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "20000221147",
+    "lokasi_rak": "Ruang Sirkulasi 2 - Sayap Kanan Lantai 1 · 741.2 MIK t"
+   },
+   {
+    "kode_eksemplar": "20000222512",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 741.2 MIK t"
+   }
+  ],
+  "sumber_biblio_id": 145134
+ },
+ {
+  "kode_koleksi": "KOL-UJI-035",
+  "kategori": "Seni & Rekreasi",
+  "judul": "18 Desain Rumah Modern 2 Lantai",
+  "pengarang": [
+   "BOWO Prihatno"
+  ],
+  "isbn": "9789792925456",
+  "penerbit": "Andi",
+  "tahun_terbit": 2011,
+  "edisi": null,
+  "nomor_panggil": "729 BOW l",
+  "bahasa": "Indonesia",
+  "status_aktif": false,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12BOPTN0557",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 729 BOW l"
+   },
+   {
+    "kode_eksemplar": "12BOPTN0558",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 729 BOW l"
+   }
+  ],
+  "sumber_biblio_id": 56119
+ },
+ {
+  "kode_koleksi": "KOL-UJI-036",
+  "kategori": "Sastra",
+  "judul": "Darah-Daging Sastra Indonesia",
+  "pengarang": [
+   "DAMHURI Muhammad"
+  ],
+  "isbn": "9786028252348",
+  "penerbit": "Jalasutra",
+  "tahun_terbit": 2010,
+  "edisi": null,
+  "nomor_panggil": "800. 598 DAM d",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12BOPTN1865",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 800. 598 DAM d"
+   },
+   {
+    "kode_eksemplar": "12BOPTN1866",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 800. 598 DAM d"
+   }
+  ],
+  "sumber_biblio_id": 56220
+ },
+ {
+  "kode_koleksi": "KOL-UJI-037",
+  "kategori": "Sastra",
+  "judul": "The Railway Children",
+  "pengarang": [
+   "E. Nesbit"
+  ],
+  "isbn": "9786020634166",
+  "penerbit": "Kompas Gramedia",
+  "tahun_terbit": 2019,
+  "edisi": null,
+  "nomor_panggil": "823 Nes t",
+  "bahasa": "Inggris",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "23000223784",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 823 Nes t"
+   },
+   {
+    "kode_eksemplar": "23000224397",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 823 Nes t"
+   }
+  ],
+  "sumber_biblio_id": 168999
+ },
+ {
+  "kode_koleksi": "KOL-UJI-038",
+  "kategori": "Sastra",
+  "judul": "Gitar yang merindukan cinta",
+  "pengarang": [
+   "Reni Sifia Wati"
+  ],
+  "isbn": "9786026222138",
+  "penerbit": "Rumah Kayu",
+  "tahun_terbit": 2016,
+  "edisi": null,
+  "nomor_panggil": "813 REN g",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "HBM17UA4921",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 813 REN g"
+   },
+   {
+    "kode_eksemplar": "HBM17UA4983",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 813 REN g"
+   }
+  ],
+  "sumber_biblio_id": 128105
+ },
+ {
+  "kode_koleksi": "KOL-UJI-039",
+  "kategori": "Sejarah & Geografi",
+  "judul": "Ideology And Shaping Of Malaysia : a socio intellectual history",
+  "pengarang": [
+   "SOH, Byungkuk"
+  ],
+  "isbn": "9789794564677",
+  "penerbit": "Universitas Indonesia (UI-Press)",
+  "tahun_terbit": 2012,
+  "edisi": null,
+  "nomor_panggil": "959.597 1 SOH i",
+  "bahasa": "Inggris",
+  "status_aktif": false,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "12BOPTN1895",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 959.597 1 SOH i"
+   },
+   {
+    "kode_eksemplar": "12boptn1894",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 959.597 1 SOH i"
+   }
+  ],
+  "sumber_biblio_id": 56238
+ },
+ {
+  "kode_koleksi": "KOL-UJI-040",
+  "kategori": "Sejarah & Geografi",
+  "judul": "Membongkar manipulasi sejarah : kontroversi pelaku dan peristiwa",
+  "pengarang": [
+   "Asvi Warman Adam"
+  ],
+  "isbn": "9789797094041",
+  "penerbit": "Kompas Media Nusantara",
+  "tahun_terbit": 2009,
+  "edisi": null,
+  "nomor_panggil": "920.71 ASV m",
+  "bahasa": "Indonesia",
+  "status_aktif": true,
+  "eksemplar": [
+   {
+    "kode_eksemplar": "18000220857",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 920.71 ASV m"
+   },
+   {
+    "kode_eksemplar": "19000221376",
+    "lokasi_rak": "Ruang Sirkulasi Utama - Sayap Kiri Lantai 1 · 920.71 ASV m"
+   }
+  ],
+  "sumber_biblio_id": 28769
+ }
+]

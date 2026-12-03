@@ -7,6 +7,7 @@ import {
   samarkanDataPribadi,
 } from './chatbot.service.mjs';
 import { buildWhatsAppLink, formatWhatsAppDisplay } from './whatsapp.mjs';
+import { getWhatsAppNumber } from './config.mjs';
 
 const faqs = [
   {
@@ -30,7 +31,7 @@ const faqs = [
 ];
 
 const user = { nama: 'Mahasiswa Demo', pengenal: 'anggota01' };
-const nomorWa = '6282369502005';
+const nomorWa = '6286765643425';
 
 function geminiOk(text) {
   return vi.fn().mockResolvedValue({
@@ -61,12 +62,28 @@ describe('findFaqMatch', () => {
 
 describe('WhatsApp', () => {
   it('memformat nomor untuk tampilan', () => {
-    expect(formatWhatsAppDisplay('6282369502005')).toBe('+62 823-6950-2005');
+    expect(formatWhatsAppDisplay('6286765643425')).toBe('+62 867-6564-3425');
+    expect(formatWhatsAppDisplay('')).toBe('');
   });
 
-  it('membuat tautan wa.me dengan teks ter-encode', () => {
-    const link = buildWhatsAppLink('6282369502005', 'Halo & salam');
-    expect(link.url).toBe('https://wa.me/6282369502005?text=Halo%20%26%20salam');
+  it('membuat tautan wa.me dengan teks ter-encode dan mengembalikan null jika nomor kosong', () => {
+    const link = buildWhatsAppLink('6286765643425', 'Halo & salam');
+    expect(link.url).toBe('https://wa.me/6286765643425?text=Halo%20%26%20salam');
+    expect(buildWhatsAppLink('', 'Halo')).toBeNull();
+  });
+
+  it('membaca nomor WhatsApp murni dari env WA_NUMBER tanpa hardcode default', () => {
+    const prev = process.env.WA_NUMBER;
+    try {
+      delete process.env.WA_NUMBER;
+      expect(getWhatsAppNumber()).toBe('');
+
+      process.env.WA_NUMBER = '+62 867-6564-3425';
+      expect(getWhatsAppNumber()).toBe('6286765643425');
+    } finally {
+      if (prev === undefined) delete process.env.WA_NUMBER;
+      else process.env.WA_NUMBER = prev;
+    }
   });
 });
 
@@ -110,7 +127,7 @@ describe('answerQuestion', () => {
     });
     expect(hasil.sumber).toBe('whatsapp');
     expect(hasil.jawaban).toBe(PESAN_ALIHKAN_WA);
-    expect(hasil.whatsapp.url).toContain('https://wa.me/6282369502005?text=');
+    expect(hasil.whatsapp.url).toContain('https://wa.me/6286765643425?text=');
   });
 
   it('langkah 3: mengalihkan ke WhatsApp jika Gemini error', async () => {

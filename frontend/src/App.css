@@ -59,10 +59,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: var(--green-dark);
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  background-color: transparent;
   border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: inherit;
 }
 
 .brand-text {
@@ -353,12 +362,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  background: var(--green-dark);
-  border-radius: var(--radius-lg);
+  width: 64px;
+  height: 64px;
   margin-bottom: 12px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-lg);
+}
+.auth-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: inherit;
 }
 
 .auth-title {
@@ -395,7 +409,7 @@
   color: var(--text-main);
 }
 
-.form-control {
+.form-control:where(:not(select)) {
   width: 100%;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
@@ -408,7 +422,7 @@
   transition: all 0.2s;
 }
 
-.form-control:focus {
+.form-control:where(:not(select)):focus {
   background-color: var(--color-white);
   border-color: var(--green-accent);
   box-shadow: var(--shadow-focus);
@@ -601,16 +615,6 @@
   font-weight: 600;
 }
 
-.search-criteria-wrapper > select {
-  max-width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-control-border);
-  background: var(--color-surface-subtle);
-  color: var(--text-main);
-  font-size: var(--font-size-data);
-}
-
 .search-filter-bar {
   display: flex;
   flex-direction: column;
@@ -708,45 +712,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 215px;
+  min-width: min(215px, 100%);
 }
 
 .filter-select-box svg {
   position: absolute;
-  left: 14px;
+  inset-inline-start: var(--space-3);
   color: var(--text-muted);
   pointer-events: none;
-}
-
-.filter-select-input {
-  width: 100%;
-  padding: 12px 34px 12px 38px;
-  font-size: var(--font-size-data);
-  font-weight: 700;
-  font-family: inherit;
-  color: var(--text-main);
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  outline: none;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.filter-select-input:hover {
-  border-color: var(--green-accent);
-}
-
-.filter-select-input:focus {
-  border-color: var(--green-accent);
-  box-shadow: var(--shadow-focus);
-}
-
-.filter-select-input.has-active-filter {
-  background-color: var(--lime-soft);
-  border-color: var(--lime-border);
-  color: var(--green-dark);
 }
 
 /* Category Chips */
@@ -1814,7 +1787,7 @@
   gap: 10px;
 }
 
-.modal-form.bulk-koreksi-form .form-control {
+.modal-form.bulk-koreksi-form .form-control:where(:not(select)) {
   padding: 8px 11px;
   font-size: var(--font-size-note);
 }
@@ -2936,52 +2909,45 @@ button.table-cover-clickable {
 
 .autocomplete-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  background-color: var(--color-white);
-  border: 1px solid var(--green-border-soft);
-  border-radius: var(--radius-popover);
-  box-shadow: 0 10px 25px color-mix(in srgb, var(--green-dark) 14%, transparent);
+  top: calc(100% + var(--space-2));
+  inset-inline: 0;
   z-index: 60;
-  max-height: 220px;
-  overflow-y: auto;
+  max-height: min(14rem, 50dvh);
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
 }
 
 .autocomplete-dropdown-header {
-  padding: 6px 12px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-dropdown-option);
   font-size: var(--font-size-badge);
   font-weight: 700;
   color: var(--text-muted);
   background-color: var(--color-surface-subtle);
-  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .autocomplete-item {
   width: 100%;
-  text-align: left;
+  min-height: var(--control-height);
+  text-align: start;
   background: none;
-  border: none;
-  border-bottom: 1px solid var(--color-border-subtle);
-  padding: 8px 12px;
-  font-size: var(--font-size-note);
+  border: 0;
+  border-radius: var(--radius-dropdown-option);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-data);
   color: var(--text-main);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
   transition: background-color 0.12s ease;
 }
 
-.autocomplete-item:last-child {
-  border-bottom: none;
-}
-
 .autocomplete-item:hover {
-  background-color: var(--green-bg-soft);
+  background-color: var(--color-surface-subtle);
   color: var(--green-dark);
 }
 
@@ -2995,6 +2961,7 @@ button.table-cover-clickable {
 }
 
 .autocomplete-badge {
+  flex: 0 0 auto;
   font-size: var(--font-size-badge);
   font-weight: 700;
   padding: 2px 7px;

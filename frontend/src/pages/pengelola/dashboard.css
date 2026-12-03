@@ -80,15 +80,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.dsb-kpi.is-danger {
-  background: var(--red-bg);
-  border-color: var(--red-border);
-}
-
-.dsb-kpi.is-danger .dsb-kpi-value {
-  color: var(--red-text);
-}
-
 .dsb-kpi-label {
   font-size: var(--font-size-note);
   font-weight: 600;
@@ -137,14 +128,9 @@
 }
 
 .dsb-panel.dsb-panel--accent {
-  --text-main: var(--panel-accent-text);
-  --text-muted: var(--panel-accent-muted);
   --color-surface-subtle: var(--panel-accent-track);
   --color-border: var(--panel-accent-border);
   --chart-bar-fill: var(--panel-accent-fill);
-  background: linear-gradient(172deg, var(--panel-accent-start) 0%, var(--panel-accent-end) 68%);
-  border-color: var(--panel-accent-end);
-  color: var(--text-main);
 }
 
 .dsb-panel-head {
@@ -393,10 +379,6 @@
   cursor: pointer;
   color: var(--green-accent);
   font-weight: 600;
-}
-
-.dsb-tabel-alt .custom-table {
-  margin-top: 8px;
 }
 
 /* ---------- Perubahan terhadap periode sebelumnya (kartu KPI) ---------- */

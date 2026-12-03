@@ -15,7 +15,7 @@ const QRIS_LEGACY_DIR = path.resolve(__dirname, '../../qris');
 const DEFAULT_TARIF_DENDA = 1000;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_BUKTI_BYTES = 100 * 1024; // Maksimal 100 KB
-const BASE_POLL_INTERVAL_MS = 2000;
+const BASE_POLL_INTERVAL_MS = 30000;
 const BASE_RETRY_BACKOFF_MS = 2000;
 const MAX_RETRY_BACKOFF_MS = 60 * 1000;
 

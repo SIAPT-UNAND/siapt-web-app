@@ -7,7 +7,8 @@
   --color-border: #dce1de;
   --color-border-subtle: #e5e8e6;
   --color-control-border: #687f79;
-  --color-table-header: #edf1ef;
+  --color-table-header: #d6f0e2;
+  --color-table-header-text: var(--green-dark);
 
   --green-dark: #03403b;
   --green-dark-hover: color-mix(in srgb, var(--green-dark), var(--text-main) 18%);
@@ -93,4 +94,8 @@
   --radius-card: var(--radius-2xl);
   --radius-dialog: var(--radius-2xl);
   --radius-table: var(--radius-2xl);
+
+  --dropdown-inset: var(--space-1);
+  --dropdown-border-width: 1px;
+  --radius-dropdown-option: calc(var(--radius-popover) - var(--dropdown-inset) - var(--dropdown-border-width));
 }

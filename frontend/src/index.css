@@ -34,9 +34,9 @@ button, input, select, textarea, optgroup, code, pre, kbd, samp {
 }
 
 @media screen {
-  thead th {
+  thead :is(th, td) {
     background-color: var(--color-table-header);
-    color: var(--text-main);
+    color: var(--color-table-header-text);
   }
 }
 

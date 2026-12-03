@@ -261,25 +261,27 @@ export function GrafikKolom({
       {/* Tabel yang bisa dibuka (seperti GrafikTren): angka tiap kolom terbaca tanpa harus hover. */}
       <details className="dsb-tabel-alt">
         <summary>Lihat sebagai tabel</summary>
-        <DataTable className="custom-table">
-          <caption className="adm-sr-only">{judul}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{labelKolom}</th>
-              <th scope="col" className="text-right">Jumlah</th>
-              {adaRincian && <th scope="col" className="text-right">Nominal</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {baris.map((b) => (
-              <tr key={b.label}>
-                <th scope="row">{b.label}</th>
-                <td className="text-right">{formatAngka(b.jumlah)}</td>
-                {adaRincian && <td className="text-right">{b.rincian}</td>}
+        <div className="table-responsive-wrapper">
+          <DataTable className="custom-table">
+            <caption className="adm-sr-only">{judul}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{labelKolom}</th>
+                <th scope="col" className="text-right">Jumlah</th>
+                {adaRincian && <th scope="col" className="text-right">Nominal</th>}
               </tr>
-            ))}
-          </tbody>
-        </DataTable>
+            </thead>
+            <tbody>
+              {baris.map((b) => (
+                <tr key={b.label}>
+                  <th scope="row">{b.label}</th>
+                  <td className="text-right">{formatAngka(b.jumlah)}</td>
+                  {adaRincian && <td className="text-right">{b.rincian}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </div>
       </details>
     </Panel>
   );
@@ -452,24 +454,26 @@ export function GrafikTren({ judul, keterangan, titik, satuan, namaNilai, format
       {semuaNol && <p className="dsb-kosong">Belum ada data pada periode ini.</p>}
       <details className="dsb-tabel-alt">
         <summary>Lihat sebagai tabel</summary>
-        <DataTable className="custom-table">
-          <thead>
-            <tr>
-              <th scope="col">{satuan === 'minggu' ? 'Minggu mulai' : 'Tanggal'}</th>
-              <th scope="col" className="text-right">Jumlah</th>
-              {formatTambahan && <th scope="col" className="text-right">Keterangan</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {titik.map((t) => (
-              <tr key={t.tanggal}>
-                <td>{labelTanggal(t.tanggal)}</td>
-                <td className="text-right">{formatAngka(t.jumlah)}</td>
-                {formatTambahan && <td className="text-right">{formatTambahan(t)}</td>}
+        <div className="table-responsive-wrapper">
+          <DataTable className="custom-table">
+            <thead>
+              <tr>
+                <th scope="col">{satuan === 'minggu' ? 'Minggu mulai' : 'Tanggal'}</th>
+                <th scope="col" className="text-right">Jumlah</th>
+                {formatTambahan && <th scope="col" className="text-right">Keterangan</th>}
               </tr>
-            ))}
-          </tbody>
-        </DataTable>
+            </thead>
+            <tbody>
+              {titik.map((t) => (
+                <tr key={t.tanggal}>
+                  <td>{labelTanggal(t.tanggal)}</td>
+                  <td className="text-right">{formatAngka(t.jumlah)}</td>
+                  {formatTambahan && <td className="text-right">{formatTambahan(t)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </div>
       </details>
     </Panel>
   );

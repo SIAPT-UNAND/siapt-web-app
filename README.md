@@ -240,10 +240,12 @@ GitHub Actions runner otomatis membaca `Caddyfile`, build image, menjalankan
 migrasi Prisma saat kontainer `app` start, lalu mengganti service dengan
 Compose tanpa perlu mengubah atau mengekspos backend ke internet.
 
-Deployment Docker menjalankan `prisma migrate deploy` saat start, sehingga
-database baru dibuat oleh MySQL lalu langsung dimigrasikan oleh Prisma. Seed
-awal tidak dijalankan otomatis. Untuk mengeksekusi seed pada kontainer yang
-sedang berjalan:
+Deployment Docker hanya menjalankan `prisma migrate deploy` lalu memulai
+aplikasi; seeding tidak berjalan otomatis. Jalankan command manual di bawah
+saat ingin mengisi data. Perintah `seed` menjalankan `seed.js` dan semua file
+`.js` di [`backend/app/prisma/seeders/`](./backend/app/prisma/seeders/).
+Seeder berjalan dalam transaksi dan harus idempotent: data yang sudah ada
+tidak dihapus atau ditimpa, sedangkan data yang belum ada ditambahkan.
 
 ```bash
 docker compose --env-file .env.deploy exec app npm run seed -w @siapt/backend-app
