@@ -1,11 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   EXCEL_TEMPLATE_COLUMNS,
   OPTIONAL_EXCEL_COLUMNS,
   downloadExcelTemplate,
-  exportCollectionsToExcel,
   parseExcelFile,
 } from './excelHelper';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const makeMockFile = (content, name) => {
   const buf =
@@ -23,16 +27,8 @@ const makeMockFile = (content, name) => {
 };
 
 describe('excelHelper', () => {
-  const originalCreateObjectURL = URL.createObjectURL;
-  const originalRevokeObjectURL = URL.revokeObjectURL;
-
   beforeEach(() => {
     vi.restoreAllMocks();
-  });
-
-  afterEach(() => {
-    URL.createObjectURL = originalCreateObjectURL;
-    URL.revokeObjectURL = originalRevokeObjectURL;
   });
 
   it('exports template and optional column definitions', () => {
@@ -60,75 +56,17 @@ describe('excelHelper', () => {
     expect(removeSpy).toHaveBeenCalledWith(anchorMock);
   });
 
-  it('exports collections to an XLSX blob and round-trips through parseExcelFile', async () => {
-    let capturedBlob = null;
-    URL.createObjectURL = vi.fn((blob) => {
-      capturedBlob = blob;
-      return 'blob:mock-xlsx';
-    });
-    URL.revokeObjectURL = vi.fn();
+  it('parses the bundled template_import_buku.xlsx file cleanly', async () => {
+    const xlsxPath = path.resolve(
+      __dirname,
+      '../../../backend/app/public/template/template_import_buku.xlsx'
+    );
+    const xlsxBytes = fs.readFileSync(xlsxPath);
 
-    const clickMock = vi.fn();
-    const anchorMock = { href: '', download: '', click: clickMock };
-    vi.spyOn(document, 'createElement').mockReturnValue(anchorMock);
-    vi.spyOn(document.body, 'appendChild').mockImplementation(() => {});
-    vi.spyOn(document.body, 'removeChild').mockImplementation(() => {});
-
-    exportCollectionsToExcel([
-      {
-        judul: 'Algoritma & Struktur Data <Dasar>',
-        pengarang: 'Budi Raharjo, Adi Nugroho',
-        kategori: 'Ilmu Komputer',
-        penerbit: 'Informatika',
-        tahun_terbit: 2023,
-        edisi: '2',
-        isbn: '9786020000011',
-        nomor_panggil: '005.1 BUD a',
-        bahasa: 'Indonesia',
-        deskripsi: 'Buku algoritma & pemrograman "dasar".',
-        eksemplar: [
-          { kode_eksemplar: '001-2023-1', lokasi_rak: 'Rak A-1', status: 'TERSEDIA' },
-          { kode_eksemplar: '002-2023-1', lokasi_rak: 'Rak A-2', status: 'DIPINJAM' },
-        ],
-      },
-      {
-        judul: 'Basis Data Lanjut',
-        pengarang: 'Siti Aminah',
-        kategori: 'Basis Data',
-        penerbit: 'Andi',
-        tahun_terbit: 2022,
-        edisi: '',
-        isbn: '9786020000022',
-        nomor_panggil: '005.74 SIT b',
-        bahasa: 'Indonesia',
-        deskripsi: 'Materi sistem basis data.',
-        lokasi_rak: 'Rak B-1',
-        eksemplar: [],
-      },
-    ]);
-
-    expect(anchorMock.download).toBe('Data_Koleksi_Eksemplar_SIAPT.xlsx');
-    expect(clickMock).toHaveBeenCalledTimes(1);
-    expect(capturedBlob).toBeInstanceOf(Blob);
-
-    const buf = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(capturedBlob);
-    });
-
-    const parsed = await parseExcelFile(makeMockFile(buf, 'exported.xlsx'), []);
+    const parsed = await parseExcelFile(makeMockFile(xlsxBytes, 'template_import_buku.xlsx'), []);
     expect(parsed.conflicts).toEqual([]);
-    expect(parsed.items).toHaveLength(2);
-    expect(parsed.items[0].judul).toBe('Algoritma & Struktur Data <Dasar>');
-    expect(parsed.items[0].eksemplar).toHaveLength(2);
-    expect(parsed.items[0].eksemplar.map((e) => e.kode_eksemplar)).toEqual([
-      '001-2023-1',
-      '002-2023-1',
-    ]);
-    expect(parsed.items[1].judul).toBe('Basis Data Lanjut');
-    expect(parsed.items[1].eksemplar).toEqual([]);
+    expect(parsed.items.length).toBeGreaterThanOrEqual(2);
+    expect(parsed.items[0].judul).toBeTruthy();
   });
 
   it('parses CSV with semicolon delimiter, UTF-8 BOM, author grouping, and quoted fields', async () => {

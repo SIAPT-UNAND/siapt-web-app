@@ -5,6 +5,8 @@ import PengembalianBuku from './PengembalianBuku.jsx';
 export default function PustakawanPage({
   activeMenu,
   currentUser,
+  serverPagination = false,
+  refreshKey = 0,
   collections,
   dbCategories,
   dbAuthors,
@@ -23,6 +25,8 @@ export default function PustakawanPage({
     <div className="page-container">
       {activeMenu === 'daftar-koleksi' && (
         <DaftarKoleksi
+          serverPagination={serverPagination}
+          refreshKey={refreshKey}
           collections={collections}
           dbCategories={dbCategories}
           dbAuthors={dbAuthors}

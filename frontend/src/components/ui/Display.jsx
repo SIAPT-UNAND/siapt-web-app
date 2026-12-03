@@ -26,8 +26,32 @@ export function DataTable({ stack = false, className = '', ...props }) {
   );
 }
 
+export function getPaginationItems(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+
+  const items = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) {
+    items.push('ellipsis-start');
+  }
+  for (let p = left; p <= right; p += 1) {
+    items.push(p);
+  }
+  if (right < totalPages - 1) {
+    items.push('ellipsis-end');
+  }
+  items.push(totalPages);
+  return items;
+}
+
 export function Pagination({ page, pages, onChange, numbered = false, children }) {
   if (pages <= 1) return null;
+
+  const pageItems = numbered ? getPaginationItems(page, pages) : [];
 
   return (
     <nav className="ui-pagination" aria-label="Paginasi">
@@ -36,18 +60,24 @@ export function Pagination({ page, pages, onChange, numbered = false, children }
         <Button type="button" size="small" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           Sebelumnya
         </Button>
-        {numbered && Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
-          <Button
-            key={number}
-            type="button"
-            size="small"
-            aria-label={`Halaman ${number}`}
-            aria-current={page === number ? 'page' : undefined}
-            onClick={() => onChange(number)}
-          >
-            {number}
-          </Button>
-        ))}
+        {pageItems.map((item) =>
+          typeof item === 'number' ? (
+            <Button
+              key={item}
+              type="button"
+              size="small"
+              aria-label={`Halaman ${item}`}
+              aria-current={page === item ? 'page' : undefined}
+              onClick={() => onChange(item)}
+            >
+              {item}
+            </Button>
+          ) : (
+            <span key={item} className="ui-pagination-ellipsis" aria-hidden="true">
+              …
+            </span>
+          )
+        )}
         <Button type="button" size="small" disabled={page >= pages} onClick={() => onChange(page + 1)}>
           Berikutnya
         </Button>

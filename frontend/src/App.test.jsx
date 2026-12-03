@@ -149,10 +149,64 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
     }
 
     if (urlStr.includes('/api/koleksi')) {
+      const parsedUrl = new URL(urlStr, 'http://localhost');
+      const page = Math.max(1, parseInt(parsedUrl.searchParams.get('page') || '1', 10) || 1);
+      const limit = Math.min(100, Math.max(1, parseInt(parsedUrl.searchParams.get('limit') || '15', 10) || 15));
+      const q = (parsedUrl.searchParams.get('q') || '').trim().toLowerCase();
+      const searchBy = parsedUrl.searchParams.get('searchBy') || 'all';
+      const kategori = parsedUrl.searchParams.get('kategori') || '';
+      const onlyAvailable = parsedUrl.searchParams.get('onlyAvailable') === 'true';
+      const sampul = (parsedUrl.searchParams.get('sampul') || '').toLowerCase();
+
+      const sortedAll = [...dbBooks].sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
+      const filtered = sortedAll.filter((item) => {
+        if (kategori && kategori !== 'Semua' && item.kategori !== kategori) return false;
+        if (onlyAvailable && !(item.stok_tersedia > 0)) return false;
+        const hasCover = Boolean(String(item.sampul || '').trim());
+        if (sampul === 'belum' && hasCover) return false;
+        if (sampul === 'sudah' && !hasCover) return false;
+        if (!q) return true;
+        if (searchBy === 'judul') return Boolean(item.judul?.toLowerCase().includes(q));
+        if (searchBy === 'penulis') return Boolean(item.pengarang?.toLowerCase().includes(q));
+        if (searchBy === 'isbn') return Boolean(item.isbn?.toLowerCase().includes(q));
+        if (searchBy === 'penerbit') return Boolean(item.penerbit?.toLowerCase().includes(q));
+        if (searchBy === 'kategori') return Boolean(item.kategori?.toLowerCase().includes(q));
+        return Boolean(
+          item.judul?.toLowerCase().includes(q) ||
+            item.pengarang?.toLowerCase().includes(q) ||
+            item.isbn?.toLowerCase().includes(q) ||
+            item.penerbit?.toLowerCase().includes(q) ||
+            item.kategori?.toLowerCase().includes(q) ||
+            item.kode_koleksi?.toLowerCase().includes(q) ||
+            item.nomor_panggil?.toLowerCase().includes(q)
+        );
+      });
+
+      const start = (page - 1) * limit;
+      const sliced = filtered.slice(start, start + limit);
+      const totalEks = dbBooks.reduce((s, b) => s + (b.total_stok || 0), 0);
+      const stokTersedia = dbBooks.reduce((s, b) => s + (b.stok_tersedia || 0), 0);
+      const filteredEks = filtered.reduce((s, b) => s + (b.total_stok || 0), 0);
+
       return {
         ok: true,
         status: 200,
-        json: async () => ({ success: true, data: dbBooks }),
+        json: async () => ({
+          success: true,
+          meta: {
+            total: filtered.length,
+            page,
+            limit,
+            totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+            stats: {
+              total_judul: dbBooks.length,
+              total_eksemplar: totalEks,
+              stok_tersedia: stokTersedia,
+              filtered_eksemplar: filteredEks,
+            },
+          },
+          data: sliced,
+        }),
       };
     }
 
@@ -562,20 +616,24 @@ describe('App', () => {
 
     const search = screen.getByPlaceholderText(/Cari judul, penulis/i);
     changeValue(search, 'koleksi yang tidak ada');
-    expect(screen.queryByRole('row', { name: /Bumi Manusia/i })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('row', { name: /Bumi Manusia/i })).not.toBeInTheDocument(),
+    );
     changeValue(search, '');
-    expect(screen.getByRole('row', { name: /Bumi Manusia/i })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Bumi Manusia/i })).toBeVisible();
 
     clickButton(/Kategori: Semua/i);
     let dialog = within(screen.getByRole('dialog'));
     const categorySelect = dialog.getByRole('combobox');
     changeValue(categorySelect, 'Sastra & Humaniora');
-    expect(screen.queryByRole('row', { name: /Clean Code/i })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('row', { name: /Clean Code/i })).not.toBeInTheDocument(),
+    );
 
     clickButton(/Kategori: Sastra & Humaniora/i);
     dialog = within(screen.getByRole('dialog'));
     clickButton('Reset Kategori', dialog);
-    expect(screen.getByRole('row', { name: /Clean Code/i })).toBeVisible();
+    expect(await screen.findByRole('row', { name: /Clean Code/i })).toBeVisible();
 
     clickButton(/^Tambah koleksi$/i);
     dialog = within(screen.getByRole('dialog'));
@@ -606,8 +664,74 @@ describe('App', () => {
 
     await screen.findAllByText('Berhasil Menghapus Buku');
     clickButton('Tutup');
-    expect(screen.queryByRole('row', { name: /Koleksi Diperbarui/i })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('row', { name: /Koleksi Diperbarui/i })).not.toBeInTheDocument(),
+    );
   }, 60000);
+
+  it('memuat katalog per halaman (server-side pagination) untuk >200 buku di halaman Umum, Anggota, dan Pustakawan', async () => {
+    const manyBooks = Array.from({ length: 250 }, (_, idx) => {
+      const id = idx + 1;
+      return {
+        id_koleksi: id,
+        kode_koleksi: `KOL-${String(id).padStart(4, '0')}`,
+        judul: id === 1 ? 'Buku Langka Paling Awal' : `Koleksi Skala Besar ${id}`,
+        pengarang: `Penulis ${id}`,
+        penerbit: `Penerbit ${id}`,
+        tahun_terbit: 2024,
+        isbn: `978999${String(id).padStart(7, '0')}`,
+        nomor_panggil: `001.${id} BUK`,
+        kategori: id % 2 === 0 ? 'Ilmu Komputer' : 'Sastra & Humaniora',
+        lokasi_rak: 'RAK-A',
+        stok_tersedia: 1,
+        total_stok: 2,
+        eksemplar: [],
+      };
+    });
+
+    // 1. Katalog Umum / Publik (15 buku per halaman, 17 halaman untuk 250 buku)
+    const spyPublik = createKoleksiFetchMock(manyBooks);
+    const { unmount: unmountPublik } = render(<App />);
+
+    // Saat masih di LandingPage, belum menarik /api/koleksi
+    expect(spyPublik.mock.calls.some(([u]) => String(u).startsWith('/api/koleksi?'))).toBe(false);
+
+    clickButton(/Buka Katalog Buku/i);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Koleksi Skala Besar 250' })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Koleksi Skala Besar 235' })).not.toBeInTheDocument();
+
+    // Lompat ke halaman terakhir (Halaman 17) dan pastikan buku ke-1 (di luar 200 teratas) terjangkau
+    clickButton('Halaman 17');
+    expect(await screen.findByRole('heading', { level: 3, name: 'Buku Langka Paling Awal' })).toBeVisible();
+    unmountPublik();
+
+    // 2. Katalog Anggota (15 buku per halaman + pencarian server-side ke buku di luar 200 teratas)
+    cleanup();
+    vi.restoreAllMocks();
+    createKoleksiFetchMock(manyBooks);
+    loginSebagai('Anggota', 'Anggota Uji', '9900000001');
+    const { unmount: unmountAnggota } = render(<App />);
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Koleksi Skala Besar 250' })).toBeVisible();
+    changeValue(screen.getByLabelText('Kata kunci'), 'Buku Langka Paling Awal');
+    expect(await screen.findByRole('heading', { level: 3, name: 'Buku Langka Paling Awal' })).toBeVisible();
+    unmountAnggota();
+
+    // 3. Katalog Pustakawan (10 buku per halaman + statistik global akurat 250 judul / 500 eksemplar)
+    cleanup();
+    vi.restoreAllMocks();
+    createKoleksiFetchMock(manyBooks);
+    loginSebagai('Pustakawan', 'Pustakawan Uji', 'UJI-PST-01');
+    render(<App />);
+
+    expect(await screen.findByRole('row', { name: /Koleksi Skala Besar 250/i })).toBeVisible();
+    expect(within(screen.getByText('Total judul').closest('.stat-card-mini')).getByText('250')).toBeVisible();
+    expect(within(screen.getByText('Total eksemplar').closest('.stat-card-mini')).getByText('500')).toBeVisible();
+    expect(screen.getByText(/250 judul · 500 eksemplar/i)).toBeVisible();
+
+    clickButton('Halaman 25');
+    expect(await screen.findByRole('row', { name: /Buku Langka Paling Awal/i })).toBeVisible();
+  }, 30000);
 
   it('menolak kode yang tidak dikenal dan memproses pengembalian yang valid', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {

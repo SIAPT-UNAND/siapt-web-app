@@ -1,6 +1,6 @@
 /**
- * Utilitas untuk membaca file Excel (.xlsx, .xls, .csv), membuat file Template Excel (.xlsx),
- * dan mengekspor data koleksi ke Excel (.xlsx) untuk SIAPT UNAND.
+ * Utilitas untuk membaca file Excel (.xlsx, .xls, .csv) dan mengunduh
+ * file Template Excel (.xlsx) untuk impor koleksi SIAPT UNAND.
  *
  * Aturan Validasi Kolom:
  * - Boleh Kosong (Opsional): Kode Eksemplar, Edisi / Cetakan, Lokasi Rak
@@ -35,17 +35,6 @@ function colLettersToIndex(letters) {
     col = col * 26 + (letters.charCodeAt(i) - 64);
   }
   return col - 1;
-}
-
-function indexToColLetters(index) {
-  let n = index + 1;
-  let str = '';
-  while (n > 0) {
-    const rem = (n - 1) % 26;
-    str = String.fromCharCode(65 + rem) + str;
-    n = Math.floor((n - 1) / 26);
-  }
-  return str;
 }
 
 async function inflateRawBytes(compressedBytes) {
@@ -525,171 +514,6 @@ export async function parseExcelFile(file, existingCollections = []) {
   };
 }
 
-// =========================================================================
-// GENERATOR FILE EXCEL (.XLSX) UNTUK TEMPLATE & EXPORT KOLEKSI
-// =========================================================================
-
-function crc32(bytes) {
-  let c = -1;
-  for (let i = 0; i < bytes.length; i++) {
-    c ^= bytes[i];
-    for (let j = 0; j < 8; j++) {
-      c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-    }
-  }
-  return (c ^ -1) >>> 0;
-}
-
-function escapeXml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function createStoredZip(files) {
-  const encoder = new TextEncoder();
-  const localParts = [];
-  const cdParts = [];
-  let offset = 0;
-
-  for (const file of files) {
-    const nameBytes = encoder.encode(file.name);
-    const dataBytes = encoder.encode(file.content);
-    const crc = crc32(dataBytes);
-
-    const lh = new Uint8Array(30 + nameBytes.length);
-    const lhView = new DataView(lh.buffer);
-    lhView.setUint32(0, 0x04034b50, true);
-    lhView.setUint16(4, 20, true);
-    lhView.setUint16(6, 0, true);
-    lhView.setUint16(8, 0, true);
-    lhView.setUint16(10, 0, true);
-    lhView.setUint16(12, 0, true);
-    lhView.setUint32(14, crc, true);
-    lhView.setUint32(18, dataBytes.length, true);
-    lhView.setUint32(22, dataBytes.length, true);
-    lhView.setUint16(26, nameBytes.length, true);
-    lhView.setUint16(28, 0, true);
-    lh.set(nameBytes, 30);
-
-    const cd = new Uint8Array(46 + nameBytes.length);
-    const cdView = new DataView(cd.buffer);
-    cdView.setUint32(0, 0x02014b50, true);
-    cdView.setUint16(4, 20, true);
-    cdView.setUint16(6, 20, true);
-    cdView.setUint16(8, 0, true);
-    cdView.setUint16(10, 0, true);
-    cdView.setUint16(12, 0, true);
-    cdView.setUint16(14, 0, true);
-    cdView.setUint32(16, crc, true);
-    cdView.setUint32(20, dataBytes.length, true);
-    cdView.setUint32(24, dataBytes.length, true);
-    cdView.setUint16(28, nameBytes.length, true);
-    cdView.setUint16(30, 0, true);
-    cdView.setUint16(32, 0, true);
-    cdView.setUint16(34, 0, true);
-    cdView.setUint16(36, 0, true);
-    cdView.setUint32(38, 0, true);
-    cdView.setUint32(42, offset, true);
-    cd.set(nameBytes, 46);
-
-    localParts.push(lh, dataBytes);
-    cdParts.push(cd);
-    offset += lh.length + dataBytes.length;
-  }
-
-  let cdSize = 0;
-  for (const part of cdParts) cdSize += part.length;
-
-  const eocd = new Uint8Array(22);
-  const eocdView = new DataView(eocd.buffer);
-  eocdView.setUint32(0, 0x06054b50, true);
-  eocdView.setUint16(4, 0, true);
-  eocdView.setUint16(6, 0, true);
-  eocdView.setUint16(8, files.length, true);
-  eocdView.setUint16(10, files.length, true);
-  eocdView.setUint32(12, cdSize, true);
-  eocdView.setUint32(16, offset, true);
-  eocdView.setUint16(20, 0, true);
-
-  return new Blob([...localParts, ...cdParts, eocd], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-}
-
-function downloadRowsAsXlsx(rows, filename, sheetName = 'Koleksi Buku') {
-  let sheetRowsXml = '';
-  for (let r = 0; r < rows.length; r++) {
-    const rowNum = r + 1;
-    let cellsXml = '';
-    for (let c = 0; c < rows[r].length; c++) {
-      const colRef = `${indexToColLetters(c)}${rowNum}`;
-      const val = escapeXml(rows[r][c]);
-      cellsXml += `<c r="${colRef}" t="inlineStr"><is><t>${val}</t></is></c>`;
-    }
-    sheetRowsXml += `<row r="${rowNum}">${cellsXml}</row>`;
-  }
-
-  const files = [
-    {
-      name: '[Content_Types].xml',
-      content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
-        '<Default Extension="xml" ContentType="application/xml"/>' +
-        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
-        '</Types>',
-    },
-    {
-      name: '_rels/.rels',
-      content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
-        '</Relationships>',
-    },
-    {
-      name: 'xl/workbook.xml',
-      content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-        `<sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>` +
-        '</workbook>',
-    },
-    {
-      name: 'xl/_rels/workbook.xml.rels',
-      content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
-        '</Relationships>',
-    },
-    {
-      name: 'xl/worksheets/sheet1.xml',
-      content:
-        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        `<sheetData>${sheetRowsXml}</sheetData>` +
-        '</worksheet>',
-    },
-  ];
-
-  const blob = createStoredZip(files);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 /**
  * Mengunduh langsung file template_import_buku.xlsx dari folder public/template di backend.
  */
@@ -700,34 +524,4 @@ export function downloadExcelTemplate() {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-}
-
-export function exportCollectionsToExcel(collections = []) {
-  const rows = [EXCEL_TEMPLATE_COLUMNS];
-
-  for (const book of collections) {
-    const eksList =
-      Array.isArray(book.eksemplar) && book.eksemplar.length > 0
-        ? book.eksemplar
-        : [{ kode_eksemplar: '', lokasi_rak: book.lokasi_rak || '' }];
-
-    for (const eks of eksList) {
-      rows.push([
-        book.judul || '',
-        book.pengarang || '',
-        book.kategori || '',
-        book.penerbit || '',
-        book.tahun_terbit ? String(book.tahun_terbit) : '',
-        book.isbn || '',
-        book.nomor_panggil || '',
-        book.edisi || '',
-        book.bahasa || 'Indonesia',
-        eks.lokasi_rak || book.lokasi_rak || '',
-        eks.kode_eksemplar || '',
-        book.deskripsi || '',
-      ]);
-    }
-  }
-
-  downloadRowsAsXlsx(rows, 'Data_Koleksi_Eksemplar_SIAPT.xlsx', 'Data Koleksi');
 }

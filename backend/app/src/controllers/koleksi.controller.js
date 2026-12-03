@@ -303,11 +303,13 @@ export const getFormOptions = async (req, res, next) => {
       }),
       prisma.pengarang.findMany({
         orderBy: { nama_pengarang: 'asc' },
+        take: 500,
       }),
       prisma.koleksi.findMany({
         where: { penerbit: { not: null } },
         select: { penerbit: true },
         distinct: ['penerbit'],
+        take: 500,
       }),
       prisma.koleksi.findFirst({
         orderBy: { id_koleksi: 'desc' },
@@ -355,7 +357,8 @@ export const getKoleksi = async (req, res, next) => {
       searchBy = 'all',
       kategori,
       onlyAvailable,
-      limit = 200,
+      sampul,
+      limit = 15,
       page = 1,
     } = req.query;
 
@@ -376,6 +379,17 @@ export const getKoleksi = async (req, res, next) => {
             status: 'TERSEDIA',
           },
         },
+      });
+    }
+
+    const sampulMode = String(sampul || '').trim().toLowerCase();
+    if (sampulMode === 'belum' || sampulMode === 'tanpa' || sampulMode === 'false') {
+      andConditions.push({
+        OR: [{ sampul: null }, { sampul: '' }],
+      });
+    } else if (sampulMode === 'sudah' || sampulMode === 'ada' || sampulMode === 'true') {
+      andConditions.push({
+        AND: [{ sampul: { not: null } }, { sampul: { not: '' } }],
       });
     }
 
@@ -432,11 +446,21 @@ export const getKoleksi = async (req, res, next) => {
     }
 
     const whereClause = andConditions.length > 0 ? { AND: andConditions } : {};
+    const hasFilter = andConditions.length > 0;
 
-    const take = parseInt(limit, 10) || 200;
-    const skip = (parseInt(page, 10) - 1) * take;
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
+    const skip = (parsedPage - 1) * take;
+    const canCountEksemplar = typeof prisma.eksemplar?.count === 'function';
 
-    const [items, total] = await Promise.all([
+    const [
+      items,
+      total,
+      totalJudulAll,
+      totalEksemplarAll,
+      totalTersediaAll,
+      filteredEksemplarCount,
+    ] = await Promise.all([
       prisma.koleksi.findMany({
         where: whereClause,
         include: {
@@ -462,17 +486,42 @@ export const getKoleksi = async (req, res, next) => {
         },
       }),
       prisma.koleksi.count({ where: whereClause }),
+      hasFilter ? prisma.koleksi.count() : Promise.resolve(null),
+      canCountEksemplar ? prisma.eksemplar.count() : Promise.resolve(null),
+      canCountEksemplar
+        ? prisma.eksemplar.count({
+            where: { OR: [{ status: 'TERSEDIA' }, { status: null }] },
+          })
+        : Promise.resolve(null),
+      canCountEksemplar && hasFilter
+        ? prisma.eksemplar.count({ where: { koleksi: whereClause } })
+        : Promise.resolve(null),
     ]);
 
     const formattedData = items.map(formatKoleksi);
+    const fallbackTotalEks = formattedData.reduce((sum, b) => sum + (b.total_stok || 0), 0);
+    const fallbackTersediaEks = formattedData.reduce((sum, b) => sum + (b.stok_tersedia || 0), 0);
+
+    const resolvedTotalJudul = hasFilter ? (totalJudulAll ?? total) : total;
+    const resolvedTotalEks = totalEksemplarAll ?? fallbackTotalEks;
+    const resolvedTersediaEks = totalTersediaAll ?? fallbackTersediaEks;
+    const resolvedFilteredEks = hasFilter
+      ? (filteredEksemplarCount ?? fallbackTotalEks)
+      : resolvedTotalEks;
 
     res.status(200).json({
       success: true,
       meta: {
         total,
-        page: parseInt(page, 10),
+        page: parsedPage,
         limit: take,
-        totalPages: Math.ceil(total / take),
+        totalPages: Math.max(1, Math.ceil(total / take)),
+        stats: {
+          total_judul: resolvedTotalJudul,
+          total_eksemplar: resolvedTotalEks,
+          stok_tersedia: resolvedTersediaEks,
+          filtered_eksemplar: resolvedFilteredEks,
+        },
       },
       data: formattedData,
     });

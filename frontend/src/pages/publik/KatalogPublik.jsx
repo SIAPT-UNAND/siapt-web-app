@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
-import { Badge, Button, DataTable, EmptyState, PageHeader, SearchGroup } from '../../components/ui/Display.jsx';
+import { Badge, Button, DataTable, EmptyState, PageHeader, SearchGroup, getPaginationItems } from '../../components/ui/Display.jsx';
+import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 import './publik.css';
 
 const ITEMS_PER_PAGE = 15; // Maksimal 15 buku per halaman (sama seperti Katalog Anggota)
 
 export default function KatalogPublik({
+  serverPagination = false,
+  refreshKey = 0,
   collections = [],
   dbCategories = [],
   isLoadingCollections = false,
@@ -27,10 +30,37 @@ export default function KatalogPublik({
   // State Detail Modal Buku
   const [selectedBookForDetail, setSelectedBookForDetail] = useState(null);
 
+  const {
+    items: paginatedCollections,
+    totalFiltered,
+    totalPages,
+    safeCurrentPage,
+    startIndex,
+    isLoading,
+    error: activeError,
+    stats,
+    refresh: handleRefreshCatalog,
+  } = useCatalogPagination({
+    serverPagination,
+    collections,
+    itemsPerPage: ITEMS_PER_PAGE,
+    currentPage,
+    onPageChange: setCurrentPage,
+    searchQuery,
+    searchBy,
+    selectedCategory,
+    onlyAvailable,
+    isLoadingExternal: isLoadingCollections,
+    externalError: collectionError,
+    onRefreshExternal: onRefreshCollections,
+    refreshKey,
+  });
+
   const allCategoryNames = Array.from(
     new Set([
       ...dbCategories,
       ...collections.map((item) => item.kategori).filter(Boolean),
+      ...paginatedCollections.map((item) => item.kategori).filter(Boolean),
     ])
   );
   const categories = ['Semua', ...allCategoryNames];
@@ -43,53 +73,8 @@ export default function KatalogPublik({
     setCurrentPage(1);
   };
 
-  // Logika Pencarian Multi-Kriteria & Pengurutan Buku Terbaru di Paling Atas (id_koleksi DESC)
-  const filteredCollections = collections
-    .filter((item) => {
-      const query = searchQuery.trim().toLowerCase();
-
-      const matchCategoryFilter =
-        selectedCategory === 'Semua' || item.kategori === selectedCategory;
-
-      const matchAvailability = !onlyAvailable || item.stok_tersedia > 0;
-
-      if (!query) {
-        return matchCategoryFilter && matchAvailability;
-      }
-
-      let matchQuery = false;
-      if (searchBy === 'all') {
-        matchQuery =
-          (item.judul && item.judul.toLowerCase().includes(query)) ||
-          (item.pengarang && item.pengarang.toLowerCase().includes(query)) ||
-          (item.isbn && item.isbn.toLowerCase().includes(query)) ||
-          (item.penerbit && item.penerbit.toLowerCase().includes(query)) ||
-          (item.kategori && item.kategori.toLowerCase().includes(query)) ||
-          (item.kode_koleksi && item.kode_koleksi.toLowerCase().includes(query)) ||
-          (item.nomor_panggil && item.nomor_panggil.toLowerCase().includes(query));
-      } else if (searchBy === 'judul') {
-        matchQuery = item.judul && item.judul.toLowerCase().includes(query);
-      } else if (searchBy === 'penulis') {
-        matchQuery = item.pengarang && item.pengarang.toLowerCase().includes(query);
-      } else if (searchBy === 'isbn') {
-        matchQuery = item.isbn && item.isbn.toLowerCase().includes(query);
-      } else if (searchBy === 'penerbit') {
-        matchQuery = item.penerbit && item.penerbit.toLowerCase().includes(query);
-      } else if (searchBy === 'kategori') {
-        matchQuery = item.kategori && item.kategori.toLowerCase().includes(query);
-      }
-
-      return matchQuery && matchCategoryFilter && matchAvailability;
-    })
-    .sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
-
-  const totalPages = Math.max(1, Math.ceil(filteredCollections.length / ITEMS_PER_PAGE));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedCollections = filteredCollections.slice(
-    startIndex,
-    startIndex + ITEMS_PER_PAGE
-  );
+  const canRefresh = serverPagination || Boolean(onRefreshCollections);
+  const pageItems = getPaginationItems(safeCurrentPage, totalPages);
 
   return (
     <div className="public-catalog-shell">
@@ -150,14 +135,14 @@ export default function KatalogPublik({
               </p>
             </div>
             <div className="header-actions-group">
-              {onRefreshCollections && (
+              {canRefresh && (
                 <Button
                   type="button"
-                  onClick={onRefreshCollections}
-                  disabled={isLoadingCollections}
+                  onClick={handleRefreshCatalog}
+                  disabled={isLoading}
                   title="Muat ulang katalog"
                 >
-                  {isLoadingCollections ? 'Memuat...' : 'Muat ulang'}
+                  {isLoading ? 'Memuat...' : 'Muat ulang'}
                 </Button>
               )}
             </div>
@@ -249,7 +234,7 @@ export default function KatalogPublik({
           {(searchQuery || selectedCategory !== 'Semua' || onlyAvailable || searchBy !== 'all') && (
             <div className="search-status-bar">
               <span>
-                Menampilkan <strong>{filteredCollections.length}</strong> dari {collections.length} koleksi
+                Menampilkan <strong>{totalFiltered}</strong> dari {stats.totalJudul} koleksi
                 {searchQuery && (
                   <> untuk pencarian &quot;<em>{searchQuery}</em>&quot; (berdasarkan {
                     searchBy === 'all'
@@ -281,11 +266,11 @@ export default function KatalogPublik({
           )}
 
           {/* Pesan Error Koneksi Database jika ada */}
-          {collectionError && (
+          {activeError && (
             <div className="search-status-bar search-status-bar--error" role="alert">
-              <span>{collectionError}</span>
-              {onRefreshCollections && (
-                <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
+              <span>{activeError}</span>
+              {canRefresh && (
+                <button type="button" className="btn-reset-filters" onClick={handleRefreshCatalog}>
                   Coba Lagi
                 </button>
               )}
@@ -294,11 +279,11 @@ export default function KatalogPublik({
 
           {/* Grid Kartu Koleksi Buku (Khusus Pencarian & Informasi Katalog, Tanpa Peminjaman) */}
           <div className="collection-grid">
-            {isLoadingCollections ? (
+            {isLoading ? (
               <EmptyState className="empty-state-card" role="status">
                 <p>Sedang memuat katalog koleksi…</p>
               </EmptyState>
-            ) : filteredCollections.length === 0 ? (
+            ) : totalFiltered === 0 ? (
               <EmptyState className="empty-state-card">
                 <p>Tidak ada koleksi buku yang cocok dengan kriteria pencarian.</p>
                 <Button
@@ -376,12 +361,12 @@ export default function KatalogPublik({
           </div>
 
           {/* Bar Navigasi Halaman (Pagination - Maksimal 15 Buku per Halaman) */}
-          {!isLoadingCollections && filteredCollections.length > 0 && (
+          {!isLoading && totalFiltered > 0 && (
             <nav className="ui-pagination" aria-label="Paginasi">
               <span className="ui-pagination-caption">
                 Menampilkan <strong>{startIndex + 1}</strong>–
-                <strong>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)}</strong> dari{' '}
-                <strong>{filteredCollections.length}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
+                <strong>{Math.min(startIndex + paginatedCollections.length, totalFiltered)}</strong> dari{' '}
+                <strong>{totalFiltered}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
               </span>
 
               <div className="ui-pagination-controls">
@@ -394,18 +379,24 @@ export default function KatalogPublik({
                   Sebelumnya
                 </Button>
 
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <Button
-                    key={pageNum}
-                    type="button"
-                    size="small"
-                    aria-label={`Halaman ${pageNum}`}
-                    aria-current={safeCurrentPage === pageNum ? 'page' : undefined}
-                    onClick={() => setCurrentPage(pageNum)}
-                  >
-                    {pageNum}
-                  </Button>
-                ))}
+                {pageItems.map((item) =>
+                  typeof item === 'number' ? (
+                    <Button
+                      key={item}
+                      type="button"
+                      size="small"
+                      aria-label={`Halaman ${item}`}
+                      aria-current={safeCurrentPage === item ? 'page' : undefined}
+                      onClick={() => setCurrentPage(item)}
+                    >
+                      {item}
+                    </Button>
+                  ) : (
+                    <span key={item} className="ui-pagination-ellipsis" aria-hidden="true">
+                      …
+                    </span>
+                  )
+                )}
 
                 <Button
                   type="button"

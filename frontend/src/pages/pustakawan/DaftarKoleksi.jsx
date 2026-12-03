@@ -3,12 +3,12 @@ import { useState, useRef } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
 import { compressImageToWebp } from '../../utils/imageCompressor.js';
+import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 import {
   EXCEL_TEMPLATE_COLUMNS,
   OPTIONAL_EXCEL_COLUMNS,
   parseExcelFile,
   downloadExcelTemplate,
-  exportCollectionsToExcel,
 } from '../../utils/excelHelper.js';
 
 const ITEMS_PER_PAGE = 10; // Maksimal 10 buku per halaman untuk Katalog Pustakawan
@@ -31,6 +31,8 @@ const LANGUAGE_OPTIONS = [
 ];
 
 export default function DaftarKoleksi({
+  serverPagination = false,
+  refreshKey = 0,
   collections = [],
   dbCategories = [],
   dbAuthors = [],
@@ -48,7 +50,16 @@ export default function DaftarKoleksi({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchBy, setSearchBy] = useState('all'); // 'all' | 'judul' | 'penulis' | 'isbn' | 'penerbit' | 'kategori'
   const [selectedCategory, setSelectedCategory] = useState('Semua');
+  const [coverFilter, setCoverFilter] = useState('semua'); // 'semua' | 'belum' | 'sudah'
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+
+  const resetAllFilters = () => {
+    setSearchQuery('');
+    setSearchBy('all');
+    setSelectedCategory('Semua');
+    setCoverFilter('semua');
+    setCurrentPage(1);
+  };
 
   // State Pagination (Maksimal 10 buku per halaman)
   const [currentPage, setCurrentPage] = useState(1);
@@ -95,11 +106,41 @@ export default function DaftarKoleksi({
   const editFileInputRef = useRef(null);
   const excelFileInputRef = useRef(null);
 
+  const {
+    items: paginatedCollections,
+    totalFiltered,
+    totalPages,
+    safeCurrentPage,
+    startIndex,
+    isLoading,
+    error: activeError,
+    stats,
+    refresh: handleRefreshCatalog,
+  } = useCatalogPagination({
+    serverPagination,
+    collections,
+    itemsPerPage: ITEMS_PER_PAGE,
+    currentPage,
+    onPageChange: setCurrentPage,
+    searchQuery,
+    searchBy,
+    selectedCategory,
+    onlyAvailable: false,
+    coverFilter,
+    isLoadingExternal: isLoadingCollections,
+    externalError: collectionError,
+    onRefreshExternal: onRefreshCollections,
+    refreshKey,
+  });
+
+  const canRefresh = serverPagination || Boolean(onRefreshCollections);
+  const knownBooks = serverPagination ? paginatedCollections : collections;
+
   // Daftar kategori murni diambil dari Database (tabel kategori & koleksi di database)
   const allCategoryNames = Array.from(
     new Set([
       ...dbCategories,
-      ...collections.map((item) => item.kategori).filter(Boolean),
+      ...knownBooks.map((item) => item.kategori).filter(Boolean),
     ])
   );
   const categories = ['Semua', ...allCategoryNames];
@@ -108,7 +149,7 @@ export default function DaftarKoleksi({
   const allKnownAuthors = Array.from(
     new Set([
       ...dbAuthors,
-      ...collections.flatMap((item) =>
+      ...knownBooks.flatMap((item) =>
         (item.pengarang || '')
           .split(',')
           .map((a) => a.trim())
@@ -121,7 +162,7 @@ export default function DaftarKoleksi({
   const allKnownPublishers = Array.from(
     new Set([
       ...dbPublishers,
-      ...collections
+      ...knownBooks
         .map((item) => (item.penerbit || '').trim())
         .filter(Boolean),
     ])
@@ -232,9 +273,9 @@ export default function DaftarKoleksi({
 
     const rakTarget = (generateDefaultRak || '').trim();
 
-    // Kumpulkan seluruh kode_eksemplar yang sudah terdaftar di database dari seluruh koleksi
+    // Kumpulkan kode_eksemplar yang sudah diketahui pada daftar saat ini
     const existingDbCodes = new Set(
-      collections.flatMap((book) =>
+      knownBooks.flatMap((book) =>
         (Array.isArray(book.eksemplar) ? book.eksemplar : [])
           .map((e) => (e.kode_eksemplar || '').trim().toLowerCase())
           .filter(Boolean)
@@ -257,7 +298,7 @@ export default function DaftarKoleksi({
       }
     }
 
-    const maxExistingBookId = collections.reduce(
+    const maxExistingBookId = knownBooks.reduce(
       (max, b) => Math.max(max, Number(b.id_koleksi) || 0),
       0
     );
@@ -400,55 +441,6 @@ export default function DaftarKoleksi({
     setShowPublisherDropdown(false);
   };
 
-  // =========================================================================
-  // LOGIKA PENCARIAN MULTI-KRITERIA KATALOG & PENGURUTAN BUKU TERBARU DI ATAS
-  // =========================================================================
-  const filteredCollections = collections
-    .filter((item) => {
-      const query = searchQuery.trim().toLowerCase();
-
-      const matchCategoryFilter =
-        selectedCategory === 'Semua' || item.kategori === selectedCategory;
-
-      if (!query) {
-        return matchCategoryFilter;
-      }
-
-      let matchQuery = false;
-      if (searchBy === 'all') {
-        matchQuery =
-          (item.judul && item.judul.toLowerCase().includes(query)) ||
-          (item.pengarang && item.pengarang.toLowerCase().includes(query)) ||
-          (item.isbn && item.isbn.toLowerCase().includes(query)) ||
-          (item.penerbit && item.penerbit.toLowerCase().includes(query)) ||
-          (item.kategori && item.kategori.toLowerCase().includes(query)) ||
-          (item.kode_koleksi && item.kode_koleksi.toLowerCase().includes(query)) ||
-          (item.nomor_panggil && item.nomor_panggil.toLowerCase().includes(query));
-      } else if (searchBy === 'judul') {
-        matchQuery = item.judul && item.judul.toLowerCase().includes(query);
-      } else if (searchBy === 'penulis') {
-        matchQuery = item.pengarang && item.pengarang.toLowerCase().includes(query);
-      } else if (searchBy === 'isbn') {
-        matchQuery = item.isbn && item.isbn.toLowerCase().includes(query);
-      } else if (searchBy === 'penerbit') {
-        matchQuery = item.penerbit && item.penerbit.toLowerCase().includes(query);
-      } else if (searchBy === 'kategori') {
-        matchQuery = item.kategori && item.kategori.toLowerCase().includes(query);
-      }
-
-      return matchQuery && matchCategoryFilter;
-    })
-    .sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
-
-  // Perhitungan Pagination (Maksimal 10 buku per halaman)
-  const totalPages = Math.max(1, Math.ceil(filteredCollections.length / ITEMS_PER_PAGE));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedCollections = filteredCollections.slice(
-    startIndex,
-    startIndex + ITEMS_PER_PAGE
-  );
-
   // Handler Upload & Kompresi Sampul Buku menjadi WebP <= 100 KB
   const handleCoverFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -522,7 +514,7 @@ export default function DaftarKoleksi({
     const cleanIsbn = (bookForm.isbn || '').trim();
 
     if (cleanIsbn) {
-      const matchedIsbnBook = collections.find(
+      const matchedIsbnBook = knownBooks.find(
         (b) =>
           b.id_koleksi !== excludeKoleksiId &&
           b.isbn &&
@@ -550,7 +542,7 @@ export default function DaftarKoleksi({
         seenInForm.add(lowerCode);
       }
 
-      const matchedEksBook = collections.find(
+      const matchedEksBook = knownBooks.find(
         (b) =>
           b.id_koleksi !== excludeKoleksiId &&
           Array.isArray(b.eksemplar) &&
@@ -642,6 +634,7 @@ export default function DaftarKoleksi({
         eksemplar: validEksemplar,
       });
       setCurrentPage(1);
+      if (serverPagination) handleRefreshCatalog();
       setIsAddModalOpen(false);
       setCoverMeta(null);
       setFeedbackModal({
@@ -759,6 +752,7 @@ export default function DaftarKoleksi({
         tahun_terbit: Number(bookForm.tahun_terbit),
         eksemplar: validEksemplar,
       });
+      if (serverPagination) handleRefreshCatalog();
       setIsEditModalOpen(false);
       setCoverMeta(null);
       setFeedbackModal({
@@ -800,7 +794,7 @@ export default function DaftarKoleksi({
     setImportConflicts([]);
     setIsParsingExcel(true);
     try {
-      const { items, conflicts } = await parseExcelFile(file, collections);
+      const { items, conflicts } = await parseExcelFile(file, knownBooks);
       setImportPreviewRows(items);
       setImportConflicts(conflicts || []);
     } catch (err) {
@@ -843,6 +837,7 @@ export default function DaftarKoleksi({
       const countBooks = importPreviewRows.length;
       await onImportCollections(importPreviewRows);
       setCurrentPage(1);
+      if (serverPagination) handleRefreshCatalog();
       setIsImportModalOpen(false);
       setImportPreviewRows([]);
       setImportConflicts([]);
@@ -885,6 +880,7 @@ export default function DaftarKoleksi({
     const deletedTitle = selectedBook.judul;
     try {
       await onDeleteCollection(selectedBook.id_koleksi);
+      if (serverPagination) handleRefreshCatalog();
       setIsDeleteModalOpen(false);
       if (isDetailModalOpen) setIsDetailModalOpen(false);
       setFeedbackModal({
@@ -908,9 +904,9 @@ export default function DaftarKoleksi({
   };
 
   // Hitung ringkasan statistik koleksi dari database
-  const totalJudul = collections.length;
-  const totalEksemplar = collections.reduce((acc, curr) => acc + (curr.total_stok || 0), 0);
-  const totalTersedia = collections.reduce((acc, curr) => acc + (curr.stok_tersedia || 0), 0);
+  const totalJudul = stats.totalJudul;
+  const totalEksemplar = stats.totalEksemplar;
+  const totalTersedia = stats.totalTersedia;
 
   // Deteksi konflik duplikat secara real-time saat modal Tambah atau Edit dibuka
   const activeExcludeId = isEditModalOpen && selectedBook ? selectedBook.id_koleksi : null;
@@ -1247,7 +1243,7 @@ export default function DaftarKoleksi({
                           ? selectedBook.id_koleksi
                           : Math.max(
                               Number(nextBookId) || 0,
-                              collections.reduce(
+                              knownBooks.reduce(
                                 (max, b) => Math.max(max, Number(b.id_koleksi) || 0),
                                 0
                               ) + 1
@@ -1339,13 +1335,13 @@ export default function DaftarKoleksi({
             </svg>
             Tambah koleksi
           </Button>
-          {onRefreshCollections && (
+          {canRefresh && (
             <Button
               type="button"
               className="ui-icon-button"
-              onClick={onRefreshCollections}
-              disabled={isLoadingCollections}
-              aria-label={isLoadingCollections ? 'Memuat koleksi' : 'Muat ulang'}
+              onClick={handleRefreshCatalog}
+              disabled={isLoading}
+              aria-label={isLoading ? 'Memuat koleksi' : 'Muat ulang'}
               title="Muat ulang"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -1353,16 +1349,7 @@ export default function DaftarKoleksi({
               </svg>
             </Button>
           )}
-          <div className="header-actions-group" role="group" aria-label="Aksi Excel">
-            <Button type="button" onClick={handleOpenImportModal}>Impor Excel</Button>
-            <Button
-              type="button"
-              onClick={() => exportCollectionsToExcel(collections)}
-              disabled={collections.length === 0}
-            >
-              Ekspor Excel
-            </Button>
-          </div>
+          <Button type="button" onClick={handleOpenImportModal}>Impor Excel</Button>
         </div>
       </PageHeader>
 
@@ -1468,10 +1455,10 @@ export default function DaftarKoleksi({
       </div>
 
       {/* Info Status Filter Aktif */}
-      {(searchQuery || selectedCategory !== 'Semua' || searchBy !== 'all') && (
+      {(searchQuery || selectedCategory !== 'Semua' || coverFilter !== 'semua' || searchBy !== 'all') && (
         <div className="search-status-bar">
           <span>
-            Menampilkan <strong>{filteredCollections.length}</strong> dari {collections.length} koleksi
+            Menampilkan <strong>{totalFiltered}</strong> dari {totalJudul} koleksi
             {searchQuery && (
               <> untuk pencarian &quot;<em>{searchQuery}</em>&quot; (berdasarkan {
                 searchBy === 'all'
@@ -1490,16 +1477,13 @@ export default function DaftarKoleksi({
             {selectedCategory !== 'Semua' && (
               <> pada kategori &quot;<strong>{selectedCategory}</strong>&quot;</>
             )}
+            {coverFilter === 'belum' && <> (belum ada sampul)</>}
+            {coverFilter === 'sudah' && <> (sudah memiliki sampul)</>}
           </span>
           <button
             type="button"
             className="btn-reset-filters"
-            onClick={() => {
-              setSearchQuery('');
-              setSearchBy('all');
-              setSelectedCategory('Semua');
-              setCurrentPage(1);
-            }}
+            onClick={resetAllFilters}
           >
             Reset Semua Filter
           </button>
@@ -1507,22 +1491,47 @@ export default function DaftarKoleksi({
       )}
 
       {/* Pesan Error Koneksi Database jika ada */}
-      {collectionError && (
+      {activeError && (
         <div className="search-status-bar search-status-bar--error">
-          <span>⚠️ {collectionError}</span>
-          {onRefreshCollections && (
-            <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
+          <span>⚠️ {activeError}</span>
+          {canRefresh && (
+            <button type="button" className="btn-reset-filters" onClick={handleRefreshCatalog}>
               Coba Lagi
             </button>
           )}
         </div>
       )}
 
-      {!isLoadingCollections && filteredCollections.length > 0 && (
-        <p className="adm-meta">
-          {filteredCollections.length} judul · {filteredCollections.reduce((jumlah, buku) => jumlah + (Number(buku.total_stok) || 0), 0).toLocaleString('id-ID')} eksemplar
-        </p>
-      )}
+      <div className="inventory-subbar">
+        {!isLoading && totalFiltered > 0 ? (
+          <p className="adm-meta">
+            {totalFiltered} judul · {stats.filteredEksemplar.toLocaleString('id-ID')} eksemplar
+          </p>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+
+        <div className="inventory-cover-filter">
+          <label htmlFor="cover-filter-select" className="inventory-cover-label">
+            Sampul
+          </label>
+          <select
+            id="cover-filter-select"
+            className={`search-criteria-select inventory-cover-select ${
+              coverFilter !== 'semua' ? 'has-active-filter' : ''
+            }`}
+            value={coverFilter}
+            onChange={(e) => {
+              setCoverFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+          >
+            <option value="semua">Semua</option>
+            <option value="belum">Belum ada sampul</option>
+            <option value="sudah">Sudah memiliki sampul</option>
+          </select>
+        </div>
+      </div>
 
       {/* Tabel Manajemen Koleksi Buku (Maksimal 10 Buku per Halaman, Buku Terbaru di Paling Atas) */}
       <div className="table-responsive-wrapper">
@@ -1538,7 +1547,7 @@ export default function DaftarKoleksi({
             </tr>
           </thead>
           <tbody role="rowgroup">
-            {isLoadingCollections ? (
+            {isLoading ? (
               <tr role="row">
                 <td role="cell" colSpan="6" className="text-center py-6">
                   <div className="empty-table-state">
@@ -1546,7 +1555,7 @@ export default function DaftarKoleksi({
                   </div>
                 </td>
               </tr>
-            ) : filteredCollections.length === 0 ? (
+            ) : totalFiltered === 0 ? (
               <tr role="row">
                 <td role="cell" colSpan="6" className="text-center py-6">
                   <div className="empty-table-state">
@@ -1558,12 +1567,7 @@ export default function DaftarKoleksi({
                     <button
                       type="button"
                       className="btn-outline-sm"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSearchBy('all');
-                        setSelectedCategory('Semua');
-                        setCurrentPage(1);
-                      }}
+                      onClick={resetAllFilters}
                     >
                       Reset pencarian
                     </button>
@@ -1589,6 +1593,9 @@ export default function DaftarKoleksi({
                       <div className="table-sub-stack ui-inventory-meta">
                         <div className="table-sub-text">ISBN: {item.isbn || '-'}</div>
                         <div className="table-sub-text">No. panggil: {item.nomor_panggil || '-'}</div>
+                        {!String(item.sampul || '').trim() && (
+                          <span className="cover-missing-pill">Belum ada sampul</span>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -1674,9 +1681,9 @@ export default function DaftarKoleksi({
         </DataTable>
       </div>
 
-      {!isLoadingCollections && filteredCollections.length > 0 && (
+      {!isLoading && totalFiltered > 0 && (
         <Pagination page={safeCurrentPage} pages={totalPages} onChange={setCurrentPage} numbered>
-          Menampilkan {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)} dari {filteredCollections.length} judul
+          Menampilkan {startIndex + 1}–{Math.min(startIndex + paginatedCollections.length, totalFiltered)} dari {totalFiltered} judul
         </Pagination>
       )}
 

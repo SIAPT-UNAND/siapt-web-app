@@ -2,10 +2,13 @@ import { Badge, Button, PageHeader, EmptyState, SearchGroup, DataTable, Paginati
 import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
+import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 
 const ITEMS_PER_PAGE = 15; // Maksimal 15 buku per halaman untuk Beranda Anggota
 
 export default function BerandaKoleksi({
+  serverPagination = false,
+  refreshKey = 0,
   collections = [],
   dbCategories = [],
   isLoadingCollections = false,
@@ -27,66 +30,43 @@ export default function BerandaKoleksi({
   // State Detail Modal Buku
   const [selectedBookForDetail, setSelectedBookForDetail] = useState(null);
 
+  const {
+    items: paginatedCollections,
+    totalFiltered,
+    totalPages,
+    safeCurrentPage,
+    startIndex,
+    isLoading,
+    error: activeError,
+    stats,
+    refresh: handleRefreshCatalog,
+  } = useCatalogPagination({
+    serverPagination,
+    collections,
+    itemsPerPage: ITEMS_PER_PAGE,
+    currentPage,
+    onPageChange: setCurrentPage,
+    searchQuery,
+    searchBy,
+    selectedCategory,
+    onlyAvailable,
+    isLoadingExternal: isLoadingCollections,
+    externalError: collectionError,
+    onRefreshExternal: onRefreshCollections,
+    refreshKey,
+  });
+
+  const canRefresh = serverPagination || Boolean(onRefreshCollections);
+
   // Daftar kategori murni diambil dari Database (tabel kategori & koleksi di database)
   const allCategoryNames = Array.from(
     new Set([
       ...dbCategories,
       ...collections.map((item) => item.kategori).filter(Boolean),
+      ...paginatedCollections.map((item) => item.kategori).filter(Boolean),
     ])
   );
   const categories = ['Semua', ...allCategoryNames];
-
-  // Logika Pencarian Multi-Kriteria & Pengurutan Buku Terbaru di Paling Atas (id_koleksi DESC)
-  const filteredCollections = collections
-    .filter((item) => {
-      const query = searchQuery.trim().toLowerCase();
-
-      // 1. Filter Kategori dari Dropdown / Modal
-      const matchCategoryFilter =
-        selectedCategory === 'Semua' || item.kategori === selectedCategory;
-
-      // 2. Filter Ketersediaan Stok
-      const matchAvailability = !onlyAvailable || item.stok_tersedia > 0;
-
-      if (!query) {
-        return matchCategoryFilter && matchAvailability;
-      }
-
-      // 3. Pencarian berdasarkan Kriteria yang Dipilih
-      let matchQuery = false;
-      if (searchBy === 'all') {
-        matchQuery =
-          (item.judul && item.judul.toLowerCase().includes(query)) ||
-          (item.pengarang && item.pengarang.toLowerCase().includes(query)) ||
-          (item.isbn && item.isbn.toLowerCase().includes(query)) ||
-          (item.penerbit && item.penerbit.toLowerCase().includes(query)) ||
-          (item.kategori && item.kategori.toLowerCase().includes(query)) ||
-          (item.kode_koleksi && item.kode_koleksi.toLowerCase().includes(query)) ||
-          (item.nomor_panggil && item.nomor_panggil.toLowerCase().includes(query));
-      } else if (searchBy === 'judul') {
-        matchQuery = item.judul && item.judul.toLowerCase().includes(query);
-      } else if (searchBy === 'penulis') {
-        matchQuery = item.pengarang && item.pengarang.toLowerCase().includes(query);
-      } else if (searchBy === 'isbn') {
-        matchQuery = item.isbn && item.isbn.toLowerCase().includes(query);
-      } else if (searchBy === 'penerbit') {
-        matchQuery = item.penerbit && item.penerbit.toLowerCase().includes(query);
-      } else if (searchBy === 'kategori') {
-        matchQuery = item.kategori && item.kategori.toLowerCase().includes(query);
-      }
-
-      return matchQuery && matchCategoryFilter && matchAvailability;
-    })
-    .sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
-
-  // Perhitungan Pagination (15 buku per halaman)
-  const totalPages = Math.max(1, Math.ceil(filteredCollections.length / ITEMS_PER_PAGE));
-  const safeCurrentPage = Math.min(currentPage, totalPages);
-  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedCollections = filteredCollections.slice(
-    startIndex,
-    startIndex + ITEMS_PER_PAGE
-  );
 
   return (
     <section className="catalog-section">
@@ -97,15 +77,15 @@ export default function BerandaKoleksi({
           <p className="page-subtitle">Cari buku dan referensi Perpustakaan UNAND.</p>
         </div>
         <div className="header-actions-group">
-          {onRefreshCollections && (
+          {canRefresh && (
             <button
               type="button"
               className="btn-outline-sm"
-              onClick={onRefreshCollections}
-              disabled={isLoadingCollections}
+              onClick={handleRefreshCatalog}
+              disabled={isLoading}
               title="Muat ulang katalog"
             >
-              {isLoadingCollections ? 'Memuat...' : 'Muat ulang'}
+              {isLoading ? 'Memuat...' : 'Muat ulang'}
             </button>
           )}
           {/* <div className="active-loans-badge">
@@ -204,7 +184,7 @@ export default function BerandaKoleksi({
       {(searchQuery || selectedCategory !== 'Semua' || onlyAvailable || searchBy !== 'all') && (
         <div className="search-status-bar">
           <span>
-            Menampilkan <strong>{filteredCollections.length}</strong> dari {collections.length} koleksi
+            Menampilkan <strong>{totalFiltered}</strong> dari {stats.totalJudul} koleksi
             {searchQuery && (
               <> untuk pencarian &quot;<em>{searchQuery}</em>&quot; (berdasarkan {
                 searchBy === 'all'
@@ -242,11 +222,11 @@ export default function BerandaKoleksi({
       )}
 
       {/* Pesan Error Koneksi Database jika ada */}
-      {collectionError && (
+      {activeError && (
         <div className="search-status-bar search-status-bar--error">
-          <span>⚠️ {collectionError}</span>
-          {onRefreshCollections && (
-            <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
+          <span>⚠️ {activeError}</span>
+          {canRefresh && (
+            <button type="button" className="btn-reset-filters" onClick={handleRefreshCatalog}>
               Coba Lagi
             </button>
           )}
@@ -255,11 +235,11 @@ export default function BerandaKoleksi({
 
       {/* Grid Kartu Koleksi Buku (Maksimal 15 Buku per Halaman, Buku Terbaru di Paling Atas) */}
       <div className="collection-grid">
-        {isLoadingCollections ? (
+        {isLoading ? (
           <div className="empty-state-card">
             <p>Sedang memuat katalog koleksi…</p>
           </div>
-        ) : filteredCollections.length === 0 ? (
+        ) : totalFiltered === 0 ? (
           <EmptyState className="empty-state-card">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -365,9 +345,9 @@ export default function BerandaKoleksi({
         )}
       </div>
 
-      {!isLoadingCollections && filteredCollections.length > 0 && (
+      {!isLoading && totalFiltered > 0 && (
         <Pagination page={safeCurrentPage} pages={totalPages} onChange={setCurrentPage} numbered>
-          Menampilkan {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)} dari {filteredCollections.length} buku
+          Menampilkan {startIndex + 1}–{Math.min(startIndex + paginatedCollections.length, totalFiltered)} dari {totalFiltered} buku
         </Pagination>
       )}
 
