@@ -2731,8 +2731,8 @@ describe('Pengembalian & Denda API', () => {
   });
 
   it('syncDendaHarian discards obsolete active-loan retry when business date advances and reruns sync for the current date', async () => {
-    const dayOne = new Date(2026, 10, 27, 23, 59, 55); // Jumat 27 Nov 2026
-    const dayTwo = new Date(2026, 10, 28, 0, 0, 5); // Sabtu 28 Nov 2026
+    const dayOne = new Date('2026-11-27T23:59:55+07:00');
+    const dayTwo = new Date('2026-11-28T00:00:05+07:00');
     const duePast = new Date('2026-11-25T00:00:00.000Z'); // Rabu 25 Nov 2026
 
     vi.useFakeTimers({ toFake: ['Date'] });
