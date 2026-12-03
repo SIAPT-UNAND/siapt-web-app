@@ -215,6 +215,10 @@ describe('Pengembalian & Denda API', () => {
     // Mulai keesokan harinya (25 Nov), tarif menjadi 2000
     expect(resolveTarifForDayMs(Date.UTC(2026, 10, 25), sampleSchedule)).toBe(2000);
 
+    // Waktu dikunci (Jumat 4 Des 2026 pukul 12.00 WIB) agar hasil sama di laptop (WIB) dan CI (UTC):
+    // tanggal kalendernya sama di kedua zona waktu.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-04T12:00:00+07:00'));
     const now = new Date();
     const duePast = new Date(
       Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 8)
@@ -266,9 +270,14 @@ describe('Pengembalian & Denda API', () => {
       },
     ]);
 
-    const response = await request(app)
-      .post('/api/pengembalian/sync-denda')
-      .set('x-pengenal', '198805122014042001');
+    let response;
+    try {
+      response = await request(app)
+        .post('/api/pengembalian/sync-denda')
+        .set('x-pengenal', '198805122014042001');
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
