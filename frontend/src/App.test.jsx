@@ -281,7 +281,7 @@ describe('App', () => {
     expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
 
     clickButton(/Masuk ke Halaman Login/i);
-    expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Masuk' })).toBeVisible();
 
     clickButton(/Kembali ke Beranda/i);
     expect(screen.getByText(/Selamat Datang di/i)).toBeVisible();
@@ -300,16 +300,17 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByText('Admin Perpustakaan')).toBeVisible();
 
-    const sidebar = screen.getByRole('button', { name: 'Tutup Menu' }).closest('aside');
-    clickButton('Toggle Sidebar');
+    const sidebar = screen.getByRole('complementary', { name: 'Navigasi utama' });
+    clickButton('Buka menu navigasi');
     expect(sidebar).toHaveClass('open');
-    clickButton('Tutup Menu');
+    expect(screen.getByRole('button', { name: 'Tutup menu navigasi' })).toHaveAttribute('aria-expanded', 'true');
+    clickButton('Tutup Menu', within(sidebar));
     expect(sidebar).not.toHaveClass('open');
-    clickButton('Toggle Sidebar');
-    clickButton('Kelola Akun');
+    clickButton('Buka menu navigasi');
+    clickButton('Kelola akun');
     expect(sidebar).not.toHaveClass('open');
     clickButton('Keluar');
-    expect(await screen.findByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Masuk' })).toBeVisible();
   }, 15000);
 
   describe('identitas sesi saat Admin mengubah akunnya sendiri', () => {
@@ -350,22 +351,22 @@ describe('App', () => {
 
     async function keluar() {
       clickButton('Keluar');
-      await screen.findByRole('button', { name: 'Masuk ke Layanan' });
+      await screen.findByRole('button', { name: 'Masuk' });
     }
 
     async function masukLewatForm(pengenal) {
       changeValue(screen.getByLabelText(/nomor pengenal/i), pengenal);
-      changeValue(screen.getByLabelText('Kata Sandi:'), 'contoh');
-      clickButton('Masuk ke Layanan');
-      await screen.findByRole('button', { name: 'Kelola Akun' });
+      changeValue(screen.getByLabelText('Kata sandi'), 'contoh');
+      clickButton('Masuk');
+      await screen.findByRole('button', { name: 'Kelola akun' });
     }
 
     async function ubahPengenalSendiri() {
-      clickButton('Kelola Akun');
+      clickButton('Kelola akun');
       fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
       const dialog = within(screen.getByRole('dialog'));
       changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-BARU');
-      clickButton('Simpan Perubahan', dialog);
+      clickButton('Simpan perubahan', dialog);
     }
 
     afterEach(() => vi.unstubAllEnvs());
@@ -387,7 +388,7 @@ describe('App', () => {
       selesaikan();
       await tungguPatchSelesai(spy);
 
-      expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Masuk' })).toBeVisible();
       expect(headerBypass(bypassAktif)).toEqual({});
     }, 15000);
 
@@ -418,7 +419,7 @@ describe('App', () => {
 
       const dialog = within(screen.getByRole('dialog'));
       changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
-      clickButton('Simpan Perubahan', dialog);
+      clickButton('Simpan perubahan', dialog);
       await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' }));
     }, 15000);
 
@@ -432,12 +433,12 @@ describe('App', () => {
 
       // Pindah menu (KelolaAkun dilepas), lalu kembali dan simpan lagi
       clickButton('Tutup Modal');
-      clickButton('Kelola Konfigurasi Sistem');
-      clickButton('Kelola Akun');
+      clickButton('Konfigurasi sistem');
+      clickButton('Kelola akun');
       fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
       let dialog = within(screen.getByRole('dialog'));
       changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
-      clickButton('Simpan Perubahan', dialog);
+      clickButton('Simpan perubahan', dialog);
       expect(await screen.findByText(/Perubahan akunmu sebelumnya masih diproses/)).toBeInTheDocument();
       expect(jumlahPatch(spy)).toBe(1);
 
@@ -445,7 +446,7 @@ describe('App', () => {
       selesaikan();
       await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-BARU' }));
       dialog = within(screen.getByRole('dialog'));
-      clickButton('Simpan Perubahan', dialog);
+      clickButton('Simpan perubahan', dialog);
       await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-KEDUA' }));
       expect(jumlahPatch(spy)).toBe(2);
     }, 15000);
@@ -469,7 +470,7 @@ describe('App', () => {
       await ubahPengenalSendiri();
       expect(await screen.findByText('Pengenal sudah digunakan.')).toBeInTheDocument();
 
-      clickButton('Simpan Perubahan', within(screen.getByRole('dialog')));
+      clickButton('Simpan perubahan', within(screen.getByRole('dialog')));
       await waitFor(() => expect(headerBypass(bypassAktif)).toEqual({ 'x-pengenal': 'ADM-BARU' }));
     }, 15000);
 
@@ -480,11 +481,11 @@ describe('App', () => {
 
       await keluar();
       await masukLewatForm('ADM-001');
-      clickButton('Kelola Akun');
+      clickButton('Kelola akun');
       fireEvent.click(await screen.findByRole('button', { name: 'Ubah ADM-001' }));
       const dialog = within(screen.getByRole('dialog'));
       changeValue(dialog.getByLabelText('Pengenal *'), 'ADM-KEDUA');
-      clickButton('Simpan Perubahan', dialog);
+      clickButton('Simpan perubahan', dialog);
       await waitFor(() => expect(jumlahPatch(spy)).toBe(2));
 
       selesaikan();
@@ -503,7 +504,7 @@ describe('App', () => {
       selesaikan();
       // Daftar dimuat ulang setelah simpan, kini dengan pengenal yang baru
       await waitFor(() => expect(headerTerakhir(spy, '/api/admin/akun')).toBe('ADM-BARU'));
-      expect(screen.queryByRole('button', { name: 'Masuk ke Layanan' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Masuk' })).not.toBeInTheDocument();
     }, 15000);
   });
 
@@ -511,18 +512,18 @@ describe('App', () => {
     createAdminFetchMock();
     loginSebagai('Admin', 'Administrator', 'ADM-001');
     render(<App />);
-    clickButton('Kelola Akun');
+    clickButton('Kelola akun');
     await screen.findByText('ADM-001');
 
     // Kelola Akun memakai API (UC-13): tambah akun dengan kata sandi awal
-    clickButton(/Tambah Pengguna/);
+    clickButton('Tambah pengguna');
     let dialog = within(screen.getByRole('dialog'));
     changeValue(dialog.getByLabelText('Peran *'), 'Pustakawan');
     changeValue(dialog.getByLabelText('Pengenal (NIM / NIP / username) *'), '1985010101');
     changeValue(dialog.getByLabelText('Nama lengkap *'), 'Nadia Penguji');
     changeValue(dialog.getByLabelText('Kata sandi awal *'), 'rahasia123');
     changeValue(dialog.getByLabelText('Ulangi kata sandi *'), 'rahasia123');
-    clickButton('Simpan Pengguna', dialog);
+    clickButton('Simpan pengguna', dialog);
     await screen.findByRole('row', { name: /Nadia Penguji/ });
 
     // Nonaktifkan wajib alasan, lalu aktifkan kembali
@@ -540,15 +541,15 @@ describe('App', () => {
     );
 
     // Konfigurasi memakai API (UC-15): nilai baru tersimpan dan tercatat di riwayat
-    clickButton('Kelola Konfigurasi Sistem');
-    await screen.findByRole('row', { name: /durasi_pinjam_hari/i });
+    clickButton('Konfigurasi sistem');
+    await screen.findByRole('row', { name: /Durasi peminjaman/i });
     clickButton('Ubah nilai Durasi peminjaman');
     dialog = within(screen.getByRole('dialog'));
     changeValue(dialog.getByLabelText('Nilai baru (hari) *'), '21');
     clickButton('Simpan Nilai', dialog);
     expect(await screen.findByText('Durasi peminjaman diubah menjadi 21 hari.')).toBeVisible();
     await waitFor(() =>
-      expect(within(screen.getByRole('row', { name: /durasi_pinjam_hari/i })).getByText('21 hari')).toBeVisible(),
+      expect(within(screen.getByRole('button', { name: 'Ubah nilai Durasi peminjaman' }).closest('tr')).getByText('21 hari')).toBeVisible(),
     );
   }, 15000);
 
@@ -576,7 +577,7 @@ describe('App', () => {
     clickButton('Reset Kategori', dialog);
     expect(screen.getByRole('row', { name: /Clean Code/i })).toBeVisible();
 
-    clickButton(/Tambah Koleksi/);
+    clickButton(/^Tambah koleksi$/i);
     dialog = within(screen.getByRole('dialog'));
     changeValue(dialog.getByPlaceholderText(/Pemrograman Web/i), 'Koleksi Uji');
     changeValue(dialog.getByPlaceholderText(/Cari atau ketik penulis/i), 'Nadia');
@@ -584,24 +585,24 @@ describe('App', () => {
     changeValue(dialog.getByPlaceholderText(/9780132350884/i), '9781111222299');
     changeValue(dialog.getByPlaceholderText(/005.1 MAR c/i), '005.1 NAD');
     changeValue(dialog.getByPlaceholderText(/Tuliskan ringkasan materi/i), 'Deskripsi koleksi uji.');
-    clickButton('Simpan Koleksi Buku', dialog);
+    clickButton('Simpan koleksi', dialog);
 
     await screen.findAllByText('Berhasil Menambahkan Buku');
     clickButton('Tutup');
 
     const row = within(await screen.findByRole('row', { name: /Koleksi Uji/ }));
-    fireEvent.click(row.getByTitle('Edit Koleksi'));
+    fireEvent.click(row.getByRole('button', { name: 'Ubah Koleksi Uji' }));
     dialog = within(screen.getByRole('dialog'));
     changeValue(dialog.getByDisplayValue('Koleksi Uji'), 'Koleksi Diperbarui');
-    clickButton('Simpan Perubahan', dialog);
+    clickButton('Simpan perubahan', dialog);
 
     await screen.findAllByText('Berhasil Memperbarui Buku');
     clickButton('Tutup');
     expect(await screen.findByRole('row', { name: /Koleksi Diperbarui/ })).toBeVisible();
 
     const updatedRow = within(screen.getByRole('row', { name: /Koleksi Diperbarui/ }));
-    fireEvent.click(updatedRow.getByTitle('Hapus Koleksi'));
-    clickButton('Ya, Hapus Koleksi', within(screen.getByRole('dialog')));
+    fireEvent.click(updatedRow.getByRole('button', { name: 'Hapus Koleksi Diperbarui' }));
+    clickButton('Ya, Hapus koleksi', within(screen.getByRole('dialog')));
 
     await screen.findAllByText('Berhasil Menghapus Buku');
     clickButton('Tutup');
@@ -696,19 +697,20 @@ describe('App', () => {
     });
     loginSebagai('Pustakawan');
     render(<App />);
-    clickButton('Pengembalian Buku');
+    clickButton('Pengembalian & denda');
 
     expect(await screen.findByText('TRX-202611-001')).toBeInTheDocument();
 
-    const code = screen.getByPlaceholderText(/Contoh: EKS-001-A/i);
+    const code = screen.getByLabelText('Kode eksemplar');
+    const returnForm = within(code.closest('form'));
     changeValue(code, 'KODE-TIDAK-ADA');
-    clickButton('Verifikasi & Kembalikan');
+    clickButton('Kembalikan', returnForm);
     await waitFor(() =>
       expect(screen.getByText(/KODE-TIDAK-ADA/)).toBeVisible(),
     );
 
     changeValue(code, 'EKS-001-A');
-    clickButton('Verifikasi & Kembalikan');
+    clickButton('Kembalikan', returnForm);
     await waitFor(() => expect(screen.getByText(/berhasil dikembalikan/)).toBeVisible());
     await waitFor(() => expect(screen.queryByText('TRX-202611-001')).not.toBeInTheDocument());
   }, 60000);
@@ -751,11 +753,11 @@ describe('App', () => {
 
     loginSebagai('Pengelola');
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Dashboard Analitik' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Ringkasan' })).toBeVisible();
     expect(await screen.findByText('Lama keterlambatan')).toBeVisible();
     expect(screen.getByText('1 peminjaman terlambat lebih dari 30 hari')).toBeVisible();
     expect(screen.queryByText(/Top 5 Koleksi/)).not.toBeInTheDocument();
-    for (const menu of ['Ringkasan', 'Koleksi & Inventaris', 'Sirkulasi', 'Denda & Pembayaran', 'Layanan & Chatbot']) {
+    for (const menu of ['Ringkasan', 'Koleksi & inventaris', 'Sirkulasi', 'Denda & pembayaran', 'Layanan & chatbot']) {
       expect(screen.getByRole('button', { name: menu })).toBeInTheDocument();
     }
   }, 15000);
@@ -805,8 +807,8 @@ describe('DaftarKoleksi (Pustakawan)', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
-    expect(screen.getByText('Tambah Koleksi Buku Baru')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah koleksi' }));
+    expect(screen.getByRole('dialog', { name: 'Tambah koleksi' })).toBeInTheDocument();
 
     const isbnInput = screen.getByPlaceholderText(/9780132350884/i);
     fireEvent.change(isbnInput, { target: { value: '9780132350884' } });
@@ -832,7 +834,7 @@ describe('DaftarKoleksi (Pustakawan)', () => {
       target: { value: 'Buku dasar algoritma dan pemrograman.' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Simpan Koleksi Buku/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan koleksi' }));
 
     await waitFor(() => {
       expect(onAddCollection).toHaveBeenCalledTimes(1);
@@ -859,9 +861,9 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     );
 
     // 1. Uji Generate pada Modal Tambah Buku (menggunakan nextBookId = 11 -> 000011)
-    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah koleksi' }));
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat 2 kode' }));
 
     expect(screen.getByDisplayValue(`01${year}000011`)).toBeInTheDocument();
     expect(screen.getByDisplayValue(`02${year}000011`)).toBeInTheDocument();
@@ -869,11 +871,10 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Batal/i }));
 
     // 2. Uji Generate pada Modal Edit Buku (Clean Code id_koleksi = 1 -> 000001, sudah punya 2 eksemplar)
-    const editButtons = screen.getAllByRole('button', { name: /Edit/i });
-    fireEvent.click(editButtons[1]); // Baris ke-2 adalah Clean Code (id_koleksi: 1)
+    clickButton('Ubah Clean Code');
 
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat 2 kode' }));
 
     expect(screen.getByDisplayValue(`03${year}000001`)).toBeInTheDocument();
     expect(screen.getByDisplayValue(`04${year}000001`)).toBeInTheDocument();
@@ -914,9 +915,9 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     );
 
     // 1. Pada Tambah Buku: minta 100 eksemplar (melebihi ruang 01-99) -> ditolak eksplisit, tidak ada kode 100...
-    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah koleksi' }));
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '100' } });
-    fireEvent.click(screen.getByRole('button', { name: /Generate 100 Kode Eksemplar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat 100 kode' }));
 
     expect(
       screen.getByRole('dialog', { name: 'Batas Nomor Urut Eksemplar Tercapai' })
@@ -933,9 +934,9 @@ describe('DaftarKoleksi (Pustakawan)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Batal/i }));
 
     // 2. Pada Edit Buku (98 eksemplar sudah ada -> sisa 1 slot: 99): minta 2 -> ditolak tanpa mengubah 98 eksemplar lama
-    fireEvent.click(screen.getByTitle('Edit Koleksi'));
+    clickButton('Ubah Buku Hampir Penuh');
     fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Generate 2 Kode Eksemplar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat 2 kode' }));
 
     const errDialog = screen.getByRole('dialog', { name: 'Batas Nomor Urut Eksemplar Tercapai' });
     expect(within(errDialog).getByText(/sisa slot yang tersedia hanya 1/i)).toBeInTheDocument();
@@ -946,7 +947,7 @@ describe('DaftarKoleksi (Pustakawan)', () => {
 
     // Minta 1 (sesuai sisa slot) -> berhasil menghasilkan 99...
     fireEvent.change(screen.getByDisplayValue('2'), { target: { value: '1' } });
-    fireEvent.click(screen.getByRole('button', { name: /Generate 1 Kode Eksemplar/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buat 1 kode' }));
     expect(screen.getByDisplayValue(`99${year}000005`)).toBeInTheDocument();
   }, 15000);
 });

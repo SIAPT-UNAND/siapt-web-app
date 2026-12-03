@@ -141,7 +141,7 @@ describe('KelolaAkun', () => {
     async function bukaFormTambah() {
       tampilkan();
       await screen.findByText('2311523041');
-      fireEvent.click(screen.getByRole('button', { name: 'Tambah Pengguna' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       isi('Peran *', 'Pustakawan');
       isi('Pengenal (NIM / NIP / username) *', '198805122014042009');
@@ -154,7 +154,7 @@ describe('KelolaAkun', () => {
       await bukaFormTambah();
       isi('Ulangi kata sandi *', 'rahasia123');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Simpan Pengguna' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
 
       expect(await screen.findByText('Akun berhasil ditambahkan.')).toBeInTheDocument();
       expect(service.tambahAkun).toHaveBeenCalledWith({
@@ -171,7 +171,7 @@ describe('KelolaAkun', () => {
       await bukaFormTambah();
       isi('Ulangi kata sandi *', 'beda12345');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Simpan Pengguna' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
 
       expect(screen.getByRole('alert')).toHaveTextContent('Ulangi kata sandi tidak sama.');
       expect(service.tambahAkun).not.toHaveBeenCalled();
@@ -182,11 +182,11 @@ describe('KelolaAkun', () => {
       await bukaFormTambah();
       isi('Ulangi kata sandi *', 'rahasia123');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Simpan Pengguna' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
 
       const dialog = screen.getByRole('dialog');
       expect(await within(dialog).findByText('Pengenal sudah digunakan.')).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'Simpan Pengguna' })).toBeEnabled();
+      expect(within(dialog).getByRole('button', { name: 'Simpan pengguna' })).toBeEnabled();
     });
 
     it('Batal menutup modal', async () => {
@@ -204,7 +204,7 @@ describe('KelolaAkun', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ubah 2311523041' }));
     expect(screen.getByLabelText('Pengenal *')).toHaveValue('2311523041');
     isi('Nama lengkap *', 'Rafi Yandra');
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
 
     expect(await screen.findByText('Data akun berhasil diperbarui.')).toBeInTheDocument();
     expect(service.ubahAkun).toHaveBeenCalledWith(12, { nama: 'Rafi Yandra', pengenal: '2311523041' });
@@ -216,7 +216,7 @@ describe('KelolaAkun', () => {
     await screen.findByText('2311523041');
 
     fireEvent.click(screen.getByRole('button', { name: 'Ubah 2311523041' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
 
     expect(await screen.findByText('Pengenal sudah digunakan.')).toBeInTheDocument();
   });
@@ -229,12 +229,12 @@ describe('KelolaAkun', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset kata sandi 2311523041' }));
     isi('Kata sandi baru *', 'sandiBaru1');
     isi('Ulangi kata sandi baru *', 'sandiBaru2');
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Kata Sandi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Ulangi kata sandi tidak sama.');
     expect(service.resetKataSandi).not.toHaveBeenCalled();
 
     isi('Ulangi kata sandi baru *', 'sandiBaru1');
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Kata Sandi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan kata sandi' }));
 
     expect(await screen.findByText('Kata sandi berhasil diubah.')).toBeInTheDocument();
     expect(service.resetKataSandi).toHaveBeenCalledWith(12, 'sandiBaru1');
@@ -312,11 +312,11 @@ describe('KelolaAkun: aksesibilitas form dan keadaan kosong', () => {
   it('error kata sandi tidak sama tampil di bawah kolomnya dan terhubung lewat aria-describedby', async () => {
     tampilkan();
     await screen.findByText('2311523041');
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Pengguna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
     isi('Kata sandi awal *', 'rahasia123');
     isi('Ulangi kata sandi *', 'beda12345');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Pengguna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
 
     const kolom = screen.getByLabelText('Ulangi kata sandi *');
     expect(kolom).toHaveAttribute('aria-invalid', 'true');
@@ -340,14 +340,14 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ubah ADM-001' }));
     isi('Pengenal *', 'ADM-002');
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     await screen.findByText('Data akun berhasil diperbarui.');
     expect(onAkunSendiriBerubah).toHaveBeenCalledWith(expect.objectContaining({ pengenal: 'ADM-002', nama: 'Admin Baru' }));
 
     service.ubahAkun.mockResolvedValueOnce({ ...ANGGOTA, nama: 'Rafi Y' });
     // Tunggu daftar selesai dimuat ulang setelah simpan pertama
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah 2311523041' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     await waitFor(() => expect(service.ubahAkun).toHaveBeenCalledTimes(2));
     expect(onAkunSendiriBerubah).toHaveBeenCalledTimes(1);
   });
@@ -357,7 +357,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
     tampilkan();
     await screen.findByText('2311523041');
     fireEvent.click(screen.getByRole('button', { name: 'Ubah ADM-001' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     expect(await screen.findByText('Data akun berhasil diperbarui.')).toBeInTheDocument();
   });
 
@@ -396,7 +396,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
 
     // Admin menutup modal status lalu membuka form Tambah sebelum penyimpanan selesai
     fireEvent.click(screen.getByRole('button', { name: 'Tutup Modal' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tambah Pengguna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
     isi('Nama lengkap *', 'Isian belum disimpan');
 
     selesai({});
@@ -411,7 +411,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
     await screen.findByText('2311523041');
 
     fireEvent.click(screen.getByRole('button', { name: 'Ubah ADM-001' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     expect(await screen.findByText('Perubahan akunmu sebelumnya masih diproses.')).toBeInTheDocument();
     expect(service.ubahAkun).not.toHaveBeenCalled();
 
@@ -419,7 +419,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tutup Modal' }));
     service.ubahAkun.mockResolvedValueOnce({ ...ANGGOTA });
     fireEvent.click(screen.getByRole('button', { name: 'Ubah 2311523041' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     await screen.findByText('Data akun berhasil diperbarui.');
     expect(onSimpanAkunSendiri).toHaveBeenCalledTimes(1);
   });
@@ -440,7 +440,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
     );
     service.ubahAkun.mockResolvedValueOnce({ ...ADMIN, pengenal: 'ADM-BARU' });
     isi('Pengenal *', 'ADM-BARU');
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
 
     await waitFor(() =>
       expect(onAkunSendiriBerubah).toHaveBeenCalledWith(expect.objectContaining({ id_pengguna: 1, pengenal: 'ADM-BARU' })),
@@ -458,7 +458,7 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
       />,
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Ubah 2311523041' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     await screen.findByText('Data akun berhasil diperbarui.');
     expect(onAkunSendiriBerubah).not.toHaveBeenCalled();
   });
@@ -468,9 +468,9 @@ describe('KelolaAkun: perbaikan review CodeRabbit', () => {
     tampilkan();
     await screen.findByText('2311523041');
     fireEvent.click(screen.getByRole('button', { name: 'Ubah ADM-001' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     expect(await screen.findByText('Pengenal sudah digunakan.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     expect(await screen.findByText('Data akun berhasil diperbarui.')).toBeInTheDocument();
   });
 });

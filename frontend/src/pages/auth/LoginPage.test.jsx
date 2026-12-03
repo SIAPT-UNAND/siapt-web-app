@@ -11,9 +11,9 @@ afterEach(() => {
 });
 
 function isiForm(pengenal, sandi) {
-  fireEvent.change(screen.getByLabelText(/Nomor Pengenal/), { target: { value: pengenal } });
-  fireEvent.change(screen.getByLabelText('Kata Sandi:'), { target: { value: sandi } });
-  fireEvent.click(screen.getByRole('button', { name: 'Masuk ke Layanan' }));
+  fireEvent.change(screen.getByLabelText(/Nomor pengenal/), { target: { value: pengenal } });
+  fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: sandi } });
+  fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
 }
 
 describe('LoginPage', () => {
@@ -40,7 +40,7 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lupa kata sandi?' }));
     expect(await screen.findByRole('link')).toHaveAttribute('href', 'https://wa.me/62');
     fireEvent.click(screen.getByRole('button', { name: /Kembali/ }));
-    expect(screen.getByRole('button', { name: 'Masuk ke Layanan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Masuk' })).toBeInTheDocument();
   });
 
   it('menampilkan galat jika kontak bantuan gagal dimuat', async () => {

@@ -58,8 +58,7 @@ afterEach(() => {
 
 async function bukaUbah(label) {
   render(<KelolaKonfigurasi />);
-  await screen.findByText('durasi_pinjam_hari');
-  fireEvent.click(screen.getByRole('button', { name: `Ubah nilai ${label}` }));
+  fireEvent.click(await screen.findByRole('button', { name: `Ubah nilai ${label}` }));
   return screen.getByRole('dialog');
 }
 
@@ -68,7 +67,7 @@ describe('KelolaKonfigurasi: daftar dan riwayat', () => {
     render(<KelolaKonfigurasi />);
 
     expect(screen.getByText('Memuat parameter...')).toBeInTheDocument();
-    expect(await screen.findByText('durasi_pinjam_hari')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ubah nilai Durasi peminjaman' })).toBeInTheDocument();
     expect(screen.getAllByText('Durasi peminjaman').length).toBeGreaterThan(0);
     const tabelParameter = within(screen.getAllByRole('table')[0]);
     expect(tabelParameter.getByText('7 hari')).toBeInTheDocument();
@@ -85,7 +84,7 @@ describe('KelolaKonfigurasi: daftar dan riwayat', () => {
 
   it('filter riwayat per parameter', async () => {
     render(<KelolaKonfigurasi />);
-    await screen.findByText('durasi_pinjam_hari');
+    await screen.findByRole('button', { name: 'Ubah nilai Durasi peminjaman' });
 
     fireEvent.change(screen.getByLabelText('Filter parameter'), { target: { value: 'tarif_denda_per_hari' } });
 
@@ -117,7 +116,7 @@ describe('KelolaKonfigurasi: daftar dan riwayat', () => {
     expect(screen.getByText('Gagal memuat riwayat.')).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Coba lagi' })[0]);
-    expect(await screen.findByText('durasi_pinjam_hari')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ubah nilai Durasi peminjaman' })).toBeInTheDocument();
   });
 
   it('daftar kosong', async () => {

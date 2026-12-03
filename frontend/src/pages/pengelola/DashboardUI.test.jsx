@@ -64,7 +64,7 @@ describe('KepalaDashboard dan StatusMuat', () => {
         onMuatUlang={vi.fn()}
       />,
     );
-    expect(screen.getByText('7 hari terakhir (2026-11-15 s.d. 2026-11-21), dihitung pukul 15.49 WIB')).toBeInTheDocument();
+    expect(screen.getByText('15 Nov–21 Nov 2026 · Dihitung pukul 15.49 WIB')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Periode' })).not.toBeInTheDocument();
 
     rerender(<KepalaDashboard judul="K" keterangan="Bawaan" data={{ dihitung_pada: '2026-11-21T08:49:00Z' }} memuat onMuatUlang={vi.fn()} />);

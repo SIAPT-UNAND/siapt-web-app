@@ -154,7 +154,7 @@ const pasangFetch = () =>
   });
 
 const NIM = /NIM \/ NIP/;
-const KODE = /Kode Eksemplar/;
+const KODE = 'Kode eksemplar atau koleksi';
 const isi = (label, nilai) => fireEvent.change(screen.getByLabelText(label), { target: { value: nilai } });
 const tombol = (nama) => screen.getByRole('button', { name: nama });
 const tombolTambah = () => tombol(/^Tambah$/);

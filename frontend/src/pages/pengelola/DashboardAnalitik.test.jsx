@@ -60,7 +60,7 @@ describe('DashboardAnalitik', () => {
     render(<DashboardAnalitik />);
 
     expect(screen.getByText('Menghitung indikator...')).toBeInTheDocument();
-    await screen.findByText(/Data per 21 November 2026, dihitung pukul 15\.49 WIB/);
+    await screen.findByText('Data per 21 Nov 2026, dihitung pukul 15.49 WIB');
 
     expect(within(kartu('Koleksi aktif')).getByText('4')).toBeInTheDocument();
     expect(within(kartu('Koleksi aktif')).getByText('dari 5 koleksi (80%)')).toBeInTheDocument();

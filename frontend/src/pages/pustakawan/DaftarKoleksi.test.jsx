@@ -89,17 +89,17 @@ describe('DaftarKoleksi', () => {
     );
 
     // Export Excel triggers download without error
-    fireEvent.click(screen.getByTitle(/Export data koleksi/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Ekspor Excel' }));
 
     // Pagination (10 per page): book 12 on page 1, book 1 on page 2
     expect(screen.getAllByText('Design Patterns').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: /Selanjutnya/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
     expect(screen.getAllByText('Buku Pustaka 1').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /Sebelumnya/i }));
 
     // Search criteria checks
-    const criteriaSelect = screen.getByLabelText('Cari:');
-    const searchInput = screen.getByPlaceholderText(/Cari judul, penulis/i);
+    const criteriaSelect = screen.getByLabelText('Cari berdasarkan');
+    const searchInput = screen.getByLabelText('Kata kunci');
 
     fireEvent.change(criteriaSelect, { target: { value: 'judul' } });
     fireEvent.change(searchInput, { target: { value: 'Design' } });
@@ -157,11 +157,11 @@ describe('DaftarKoleksi', () => {
     );
 
     // Open Detail modal -> click Edit Buku Ini
-    fireEvent.click(screen.getAllByTitle('Lihat Detail Buku')[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Lihat detail / })[0]);
     const detailDialog = screen.getByRole('dialog', { name: 'Detail Koleksi Pustaka' });
-    fireEvent.click(within(detailDialog).getByRole('button', { name: /Edit Buku Ini/i }));
+    fireEvent.click(within(detailDialog).getByRole('button', { name: 'Ubah buku' }));
 
-    const editDialog = screen.getByRole('dialog', { name: 'Edit Data Koleksi Buku' });
+    const editDialog = screen.getByRole('dialog', { name: 'Ubah koleksi' });
     // Remove sample cover on book 2 via Kosongkan sampul if present, or verify Bahasa dropdown
     const langSelect = within(editDialog).getByDisplayValue('Indonesia');
     fireEvent.change(langSelect, { target: { value: 'Inggris' } });
@@ -170,11 +170,11 @@ describe('DaftarKoleksi', () => {
     // Add & update an eksemplar row via Enter key
     const eksInput = within(editDialog).getByDisplayValue('001-2024-2');
     fireEvent.keyDown(eksInput, { key: 'Enter' });
-    const rowInputs = within(editDialog).getAllByPlaceholderText(/Opsional \(Contoh:/i);
-    expect(rowInputs.length).toBeGreaterThanOrEqual(2);
+    const rowInputs = within(editDialog).getAllByRole('textbox', { name: /^Kode eksemplar \d+ \(opsional\)$/ });
+    expect(rowInputs).toHaveLength(2);
 
     // First submit fails -> shows error modal
-    fireEvent.click(within(editDialog).getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(within(editDialog).getByRole('button', { name: 'Simpan perubahan' }));
     await waitFor(() => {
       expect(onUpdateCollection).toHaveBeenCalledTimes(1);
     });
@@ -182,7 +182,7 @@ describe('DaftarKoleksi', () => {
     fireEvent.click(within(errUpdateDlg).getByRole('button', { name: 'Tutup' }));
 
     // Second submit succeeds
-    fireEvent.click(within(editDialog).getByRole('button', { name: 'Simpan Perubahan' }));
+    fireEvent.click(within(editDialog).getByRole('button', { name: 'Simpan perubahan' }));
     await waitFor(() => {
       expect(onUpdateCollection).toHaveBeenCalledTimes(2);
     });
@@ -190,8 +190,8 @@ describe('DaftarKoleksi', () => {
     fireEvent.click(within(okUpdateDlg).getByRole('button', { name: 'Tutup' }));
 
     // Delete modal failure then success
-    fireEvent.click(screen.getAllByTitle('Hapus Koleksi')[0]);
-    const delDialog = screen.getByRole('dialog', { name: 'Konfirmasi Hapus Koleksi' });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Hapus / })[0]);
+    const delDialog = screen.getByRole('dialog', { name: 'Konfirmasi Hapus koleksi' });
     fireEvent.click(within(delDialog).getByRole('button', { name: /Ya, Hapus Koleksi/i }));
     await waitFor(() => {
       expect(onDeleteCollection).toHaveBeenCalledTimes(1);
@@ -199,8 +199,8 @@ describe('DaftarKoleksi', () => {
     const errDelDlg = await screen.findByRole('dialog', { name: 'Gagal Menghapus Buku' });
     fireEvent.click(within(errDelDlg).getByRole('button', { name: 'Tutup' }));
 
-    fireEvent.click(screen.getAllByTitle('Hapus Koleksi')[0]);
-    const delDialog2 = screen.getByRole('dialog', { name: 'Konfirmasi Hapus Koleksi' });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Hapus / })[0]);
+    const delDialog2 = screen.getByRole('dialog', { name: 'Konfirmasi Hapus koleksi' });
     fireEvent.click(within(delDialog2).getByRole('button', { name: /Ya, Hapus Koleksi/i }));
     await waitFor(() => {
       expect(onDeleteCollection).toHaveBeenCalledTimes(2);
@@ -225,8 +225,8 @@ describe('DaftarKoleksi', () => {
     );
 
     // 1. Open Import modal & upload CSV with valid rows
-    fireEvent.click(screen.getByTitle(/Import daftar koleksi/i));
-    const importDialog = screen.getByRole('dialog', { name: 'Import Koleksi Buku dari Excel' });
+    fireEvent.click(screen.getByRole('button', { name: 'Impor Excel' }));
+    const importDialog = screen.getByRole('dialog', { name: 'Impor koleksi dari Excel' });
     const fileInput = document.getElementById('excel-import-input');
 
     const validCsv =
@@ -242,7 +242,7 @@ describe('DaftarKoleksi', () => {
     });
 
     fireEvent.click(
-      within(importDialog).getByRole('button', { name: /Import 1 Buku ke Database/i })
+      within(importDialog).getByRole('button', { name: 'Impor 1 judul' })
     );
     await waitFor(() => {
       expect(onImportCollections).toHaveBeenCalledTimes(1);
@@ -254,7 +254,7 @@ describe('DaftarKoleksi', () => {
 
     // 2. Test Add modal author/publisher autocomplete + cover upload + server failure
     fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
-    const addDialog = screen.getByRole('dialog', { name: 'Tambah Koleksi Buku Baru' });
+    const addDialog = screen.getByRole('dialog', { name: 'Tambah koleksi' });
 
     const authorInput = within(addDialog).getByPlaceholderText(/Cari atau ketik penulis/i);
     fireEvent.focus(authorInput);
