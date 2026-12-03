@@ -1,3 +1,4 @@
+import { Button, PageHeader, SearchGroup, DataTable } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import Paginasi from './Paginasi.jsx';
@@ -98,7 +99,7 @@ function FormPeran({ akun, pilihanPeran, onSimpan, onBatal }) {
                   {peran === akun.role && <span className="adm-you">Saat ini</span>}
                 </span>
                 <span className="adm-role-option-desc">
-                  {tersedia ? DESKRIPSI_PERAN[peran] ?? '' : 'Belum tersedia di database. Hubungi pengelola sistem.'}
+                  {tersedia ? DESKRIPSI_PERAN[peran] ?? '' : 'Peran belum tersedia. Hubungi pengelola sistem.'}
                 </span>
               </span>
             </label>
@@ -176,19 +177,16 @@ export default function KelolaHakAkses({ currentUser }) {
 
   return (
     <section className="adm-page">
-      <div className="adm-header">
+      <PageHeader className="adm-header">
         <div>
-          <h2 className="page-title">Pengaturan Hak Akses</h2>
-          <p className="page-subtitle">
-            Tetapkan peran setiap akun. Kewenangan tiap peran mengikuti matriks hak akses dan tidak dapat diubah di aplikasi.
-          </p>
+          <h2 className="page-title">Hak akses</h2>
+          <p className="page-subtitle">Tetapkan peran akun dengan hak akses baku.</p>
         </div>
-      </div>
+      </PageHeader>
 
       <form className="adm-toolbar is-simple" onSubmit={handleCari} role="search">
-        <div className="adm-search">
+        <SearchGroup inputId="cari-hak-akses" label="Cari pengenal atau nama" className="adm-search">
           <IkonCari />
-          <label className="adm-sr-only" htmlFor="cari-hak-akses">Cari pengenal atau nama</label>
           <input
             id="cari-hak-akses"
             type="search"
@@ -198,11 +196,10 @@ export default function KelolaHakAkses({ currentUser }) {
             maxLength={100}
             onChange={(e) => setInputCari(e.target.value)}
           />
-        </div>
-        <button type="submit" className="btn-primary">Cari</button>
+        </SearchGroup>
+        <Button type="submit">Cari</Button>
+        {adaData && <p className="adm-meta adm-search-result">{data.total} akun</p>}
       </form>
-
-      {adaData && <p className="adm-meta">{data.total} akun</p>}
 
       <div className="table-responsive-wrapper adm-table-wrap">
         {!adaData && (
@@ -216,7 +213,7 @@ export default function KelolaHakAkses({ currentUser }) {
         )}
 
         {adaData && (
-          <table className="custom-table adm-table">
+          <DataTable stack className="custom-table adm-table">
             <thead>
               <tr>
                 <th>Pengguna</th>
@@ -238,9 +235,9 @@ export default function KelolaHakAkses({ currentUser }) {
                     </td>
                     <td className="adm-cell-actions">
                       <div className="adm-actions">
-                        <button
+                        <Button
                           type="button"
-                          className="btn-action-primary-sm"
+                          size="small"
                           onClick={() => setModalPeran({ akun })}
                           disabled={milikSendiri}
                           title={milikSendiri ? 'Peran akunmu sendiri tidak dapat diubah.' : undefined}
@@ -248,7 +245,7 @@ export default function KelolaHakAkses({ currentUser }) {
                           aria-describedby={milikSendiri ? `catatan-${akun.id_pengguna}` : undefined}
                         >
                           Ubah peran
-                        </button>
+                        </Button>
                       </div>
                       {milikSendiri && (
                         <span id={`catatan-${akun.id_pengguna}`} className="adm-sr-only">
@@ -260,7 +257,7 @@ export default function KelolaHakAkses({ currentUser }) {
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 

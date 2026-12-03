@@ -62,8 +62,8 @@ describe('BerandaKoleksi', () => {
       />
     );
 
-    const select = screen.getByLabelText('Cari:');
-    const input = screen.getByPlaceholderText(/Cari judul, penulis, ISBN/i);
+    const select = screen.getByLabelText('Cari berdasarkan');
+    const input = screen.getByLabelText('Kata kunci');
 
     fireEvent.change(select, { target: { value: 'judul' } });
     expect(screen.getByPlaceholderText('Ketik judul buku...')).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('BerandaKoleksi', () => {
     fireEvent.change(input, { target: { value: 'ZzzTidakAda' } });
     expect(screen.getByText(/Tidak ada koleksi buku yang cocok/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Pencarian' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset pencarian' }));
     expect(screen.getByRole('heading', { level: 3, name: 'Buku Referensi 5' })).toBeInTheDocument();
 
     // Test clear button & filter modal onlyAvailable toggle
@@ -114,7 +114,7 @@ describe('BerandaKoleksi', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Clean Code' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3, name: 'Buku Referensi 1' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Selanjutnya/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
     expect(screen.getByRole('heading', { level: 3, name: 'Buku Referensi 1' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Sebelumnya/i }));

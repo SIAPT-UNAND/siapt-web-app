@@ -1,3 +1,4 @@
+import { PageHeader, SectionHeader, DataTable } from '../../components/ui/Display.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ambilKetentuanPeminjaman,
@@ -14,11 +15,7 @@ import BuktiCetak from '../anggota/BuktiCetak.jsx';
 import { cetakBukti } from '../anggota/cetakBukti.js';
 import '../anggota/peminjaman.css';
 import './peminjaman-buku.css';
-
-const formatTanggal = (tanggal, bulan = 'short') =>
-  tanggal
-    ? new Date(tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: bulan, year: 'numeric' })
-    : '-';
+import { displayDate } from '../../components/ui/formatTampilan.js';
 
 const formatRupiah = (angka) => `Rp ${Number(angka || 0).toLocaleString('id-ID')}`;
 
@@ -343,23 +340,21 @@ export default function PeminjamanBuku({ currentUser }) {
 
   return (
     <section className="pustakawan-loan-section pb">
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Pelayanan Peminjaman Buku</h2>
-          <p className="page-subtitle">
-            Proses pencatatan peminjaman sirkulasi di loket perpustakaan
-          </p>
+          <h2 className="page-title">Peminjaman di loket</h2>
+          <p className="page-subtitle">Catat peminjaman di loket perpustakaan.</p>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="circulation-card pb-card">
+      <div className={`circulation-card pb-card${a || memuatAnggota ? ' has-summary' : ''}`}>
         <div className="pb-main">
           <form onSubmit={handleProcessLoan} className="circulation-form" noValidate>
-            <h3 className="card-heading">Form Peminjaman Sirkulasi</h3>
+            <h3 className="card-heading">Catat peminjaman</h3>
             <div className="form-row-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="pb-nim">
-                  NIM / NIP / ID Anggota:
+                  NIM / NIP / ID anggota
                 </label>
                 <div className="pb-input-row">
                   <input
@@ -403,7 +398,7 @@ export default function PeminjamanBuku({ currentUser }) {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="pb-kode">
-                  Kode Eksemplar / Koleksi:
+                  Kode eksemplar atau koleksi
                 </label>
                 <div className="pb-input-row">
                   <input
@@ -411,7 +406,8 @@ export default function PeminjamanBuku({ currentUser }) {
                     ref={inputKode}
                     type="text"
                     className="form-control"
-                    placeholder={a ? 'Contoh: EKS-001-A' : 'Pilih anggota terlebih dahulu'}
+                    placeholder="Contoh: EKS-001-A"
+                    aria-describedby={!a ? 'pb-kode-hint' : undefined}
                     autoComplete="off"
                     value={loanBookCode}
                     onChange={(e) => setLoanBookCode(e.target.value)}
@@ -428,6 +424,7 @@ export default function PeminjamanBuku({ currentUser }) {
                     Tambah
                   </button>
                 </div>
+                {!a && <p id="pb-kode-hint" className="form-hint">Pilih anggota terlebih dahulu.</p>}
                 {mengecek > 0 && (
                   <span className="pb-checking" aria-live="polite">
                     <span className="pm-spinner pb-spinner" aria-hidden="true" />
@@ -527,66 +524,70 @@ export default function PeminjamanBuku({ currentUser }) {
           )}
         </div>
 
-        <aside className="pb-summary" aria-label="Ringkasan peminjaman">
-          <Ringkasan
-            label="Anggota"
-            pencarian={{ status: a ? 'siap' : memuatAnggota ? 'memuat' : 'kosong', galat: '' }}
-            judul={a?.nama}
-            keterangan={
-              a &&
-              [
-                a.status_aktif ? 'Aktif' : 'Nonaktif',
-                `${a.pinjaman_aktif}/${a.maks_pinjam} buku dipinjam`,
-                a.denda_belum_lunas.jumlah ? `Denda ${formatRupiah(a.denda_belum_lunas.total)}` : 'Tanpa denda',
-              ].join(' · ')
-            }
-            bahaya={anggotaTerhalang}
-          />
-          <Ringkasan
-            label="Buku"
-            pencarian={buku}
-            judul={b?.koleksi.judul}
-            sampul={b?.koleksi.sampul ?? null}
-            keterangan={
-              b &&
-              (b.eksemplar
-                ? [b.eksemplar.kode_eksemplar, b.eksemplar.lokasi_rak && `Rak ${b.eksemplar.lokasi_rak}`]
-                    .filter(Boolean)
-                    .join(' · ')
-                : 'Tidak ada eksemplar tersedia')
-            }
-            bahaya={bukuDitolak}
-          />
+        {(a || memuatAnggota) && (
+          <aside className="pb-summary" aria-label="Ringkasan peminjaman">
+            <Ringkasan
+              label="Anggota"
+              pencarian={{ status: a ? 'siap' : memuatAnggota ? 'memuat' : 'kosong', galat: '' }}
+              judul={a?.nama}
+              keterangan={
+                a &&
+                [
+                  a.status_aktif ? 'Aktif' : 'Nonaktif',
+                  `${a.pinjaman_aktif}/${a.maks_pinjam} buku dipinjam`,
+                  a.denda_belum_lunas.jumlah ? `Denda ${formatRupiah(a.denda_belum_lunas.total)}` : 'Tanpa denda',
+                ].join(' · ')
+              }
+              bahaya={anggotaTerhalang}
+            />
+            {buku.status !== 'kosong' && (
+              <Ringkasan
+                label="Buku"
+                pencarian={buku}
+                judul={b?.koleksi.judul}
+                sampul={b?.koleksi.sampul ?? null}
+                keterangan={
+                  b &&
+                  (b.eksemplar
+                    ? [b.eksemplar.kode_eksemplar, b.eksemplar.lokasi_rak && `Rak ${b.eksemplar.lokasi_rak}`]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : 'Tidak ada eksemplar tersedia')
+                }
+                bahaya={bukuDitolak}
+              />
+            )}
 
-          {alasanDitolak && (
-            <p className="pb-verdict ditolak" role="status">
-              <Ikon nama="x" ukuran={16} />
-              {alasanDitolak}
-            </p>
-          )}
-        </aside>
+            {alasanDitolak && (
+              <p className="pb-verdict ditolak" role="status">
+                <Ikon nama="x" ukuran={16} />
+                {alasanDitolak}
+              </p>
+            )}
+          </aside>
+        )}
       </div>
 
       {/* Riwayat Peminjaman Aktif */}
-      <div className="mt-8">
-        <h3 className="section-sub-title">Transaksi Sirkulasi Terbaru</h3>
+      <div className="pb-history">
+        <SectionHeader className="section-sub-title">Transaksi terbaru</SectionHeader>
         <div className="table-responsive-wrapper">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>No. Transaksi</th>
-                <th>Judul Buku</th>
-                <th>Anggota</th>
-                <th>Eksemplar</th>
-                <th>Tgl Pinjam</th>
-                <th>Jatuh Tempo</th>
-                <th>Status</th>
+          <DataTable stack role="table" className="custom-table operation-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">No. transaksi</th>
+                <th scope="col" role="columnheader">Judul buku</th>
+                <th scope="col" role="columnheader">Anggota</th>
+                <th scope="col" role="columnheader">Eksemplar</th>
+                <th scope="col" role="columnheader">Tanggal pinjam</th>
+                <th scope="col" role="columnheader">Jatuh tempo</th>
+                <th scope="col" role="columnheader">Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {terbaru.daftar.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="pb-table-empty">
+                <tr role="row">
+                  <td role="cell" colSpan={7} className="pb-table-empty">
                     {terbaru.kunci === null
                       ? 'Memuat transaksi…'
                       : terbaru.galat
@@ -596,19 +597,19 @@ export default function PeminjamanBuku({ currentUser }) {
                 </tr>
               ) : (
                 terbaru.daftar.map((l) => (
-                  <tr key={l.id_peminjaman} className={idTerbaru.has(l.id_peminjaman) ? 'pb-row-baru' : ''}>
-                    <td>
-                      <strong>{l.nomor_transaksi}</strong>
+                  <tr role="row" key={l.id_peminjaman} className={idTerbaru.has(l.id_peminjaman) ? 'pb-row-baru' : ''}>
+                    <td role="cell" data-label="No. transaksi">
+                      <strong className="ui-identifier">{l.nomor_transaksi}</strong>
                     </td>
-                    <td>{l.koleksi?.judul}</td>
-                    <td>{l.anggota?.nama ?? '-'}</td>
-                    <td>
+                    <td role="cell" data-label="Judul buku">{l.koleksi?.judul}</td>
+                    <td role="cell" data-label="Anggota">{l.anggota?.nama ?? '-'}</td>
+                    <td role="cell" data-label="Eksemplar">
                       <code>{l.eksemplar?.kode_eksemplar}</code>
                     </td>
-                    <td>{formatTanggal(l.tanggal_pinjam)}</td>
-                    <td>{formatTanggal(l.tanggal_jatuh_tempo)}</td>
-                    <td>
-                      <span className={`status-pill ${l.status === 'SELESAI' ? 'status-done' : 'status-active'}`}>
+                    <td role="cell" data-label="Tanggal pinjam">{displayDate(l.tanggal_pinjam)}</td>
+                    <td role="cell" data-label="Jatuh tempo">{displayDate(l.tanggal_jatuh_tempo)}</td>
+                    <td role="cell" data-label="Status">
+                      <span className={`status-pill ${l.status === 'SELESAI' ? 'status-returned' : 'status-active'}`}>
                         {l.status === 'SELESAI' ? 'Dikembalikan' : 'Dipinjam'}
                       </span>
                     </td>
@@ -616,7 +617,7 @@ export default function PeminjamanBuku({ currentUser }) {
                 ))
               )}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       </div>
 

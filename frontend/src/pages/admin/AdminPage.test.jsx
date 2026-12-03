@@ -48,7 +48,7 @@ describe('menu Admin', () => {
     expect(service.daftarAkun).toHaveBeenCalledWith({ per_halaman: 5 });
     expect(service.daftarAkun).toHaveBeenCalledWith({ status: 'nonaktif', per_halaman: 5 });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Kelola akun' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat semua akun' }));
     expect(onSelectMenu).toHaveBeenCalledWith('kelola-akun');
   });
 
@@ -57,8 +57,8 @@ describe('menu Admin', () => {
     expect(await screen.findByLabelText('Total akun: 0')).toBeInTheDocument();
     expect(screen.getByText('Belum ada akun.')).toBeInTheDocument();
     expect(screen.getByText('Tidak ada akun nonaktif.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Kelola akun' }));
-    expect(screen.getByText('Beranda Administrator')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat semua akun' }));
+    expect(screen.getByText('Beranda admin')).toBeInTheDocument();
   });
 
   it('Beranda menampilkan ringkasan jumlah akun dari API', async () => {
@@ -83,8 +83,8 @@ describe('menu Admin', () => {
   });
 
   it.each([
-    ['kelola-akun', 'Kelola Akun Pengguna'],
-    ['kelola-hak-akses', 'Pengaturan Hak Akses'],
+    ['kelola-akun', 'Kelola akun'],
+    ['kelola-hak-akses', 'Hak akses'],
   ])('menu %s merender halamannya', async (menu, judul) => {
     render(<AdminPage activeMenu={menu} currentUser={{ pengenal: 'ADM-001' }} configurations={[]} />);
     expect(screen.getByRole('heading', { name: judul })).toBeInTheDocument();

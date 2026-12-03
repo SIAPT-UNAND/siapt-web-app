@@ -1,3 +1,4 @@
+import { PageHeader, SearchGroup, StatCard, Button, DataTable, Pagination, StatGrid } from '../../components/ui/Display.jsx';
 import { useState, useRef } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
@@ -496,8 +497,8 @@ export default function DaftarKoleksi({
   // (Kode Eksemplar, Edisi, Lokasi Rak, dan Sampul Buku bersifat opsional / boleh kosong)
   const validateBookFormRequired = (form, cleanedAuthors) => {
     const missing = [];
-    if (!form.judul || !form.judul.trim()) missing.push('Judul Buku');
-    if (!cleanedAuthors) missing.push('Penulis / Pengarang');
+    if (!form.judul || !form.judul.trim()) missing.push('Judul buku');
+    if (!cleanedAuthors) missing.push('Penulis / pengarang');
     if (!form.kategori || !form.kategori.trim()) missing.push('Kategori');
     if (!form.penerbit || !form.penerbit.trim()) missing.push('Penerbit');
     if (
@@ -953,7 +954,7 @@ export default function DaftarKoleksi({
       <div className="form-row-2">
         <div className="form-group autocomplete-field-wrapper">
           <label className="form-label">
-            Penulis / Pengarang * <span className="label-hint">(Pisahkan dengan koma jika &gt; 1)</span>
+            Penulis / pengarang * <span className="label-hint">(Pisahkan dengan koma jika &gt; 1)</span>
           </label>
           <div className="autocomplete-input-container">
             <input
@@ -978,7 +979,7 @@ export default function DaftarKoleksi({
             {showAuthorDropdown && (
               <div className="autocomplete-dropdown">
                 <div className="autocomplete-dropdown-header">
-                  <span>Pilih penulis dari database atau ketik baru (pisahkan koma):</span>
+                  <span>Pilih penulis yang terdaftar atau ketik nama baru.</span>
                 </div>
 
                 {currentAuthorSearchToken &&
@@ -1184,15 +1185,14 @@ export default function DaftarKoleksi({
           </div>
         </div>
 
-        {/* Fitur Generate Kode Eksemplar Otomatis Berdasarkan Jumlah Buku Baru */}
         <div className="eksemplar-generator-bar">
           <div className="generator-bar-info">
-            <strong>Generate Kode Eksemplar Otomatis (Buku Baru Belum Memiliki Kode):</strong>
-            <span>Masukkan jumlah buku yang akan diinputkan, lalu klik Generate:</span>
+            <strong>Buat kode eksemplar</strong>
+            <span>Untuk eksemplar baru yang belum memiliki kode.</span>
           </div>
           <div className="generator-bar-controls">
-            <div className="generator-input-group">
-              <label>Jumlah Buku:</label>
+            <label className="generator-input-group">
+              <span>Jumlah buku</span>
               <input
                 type="number"
                 min="1"
@@ -1201,9 +1201,9 @@ export default function DaftarKoleksi({
                 value={generateBookCount}
                 onChange={(e) => setGenerateBookCount(e.target.value)}
               />
-            </div>
-            <div className="generator-input-group">
-              <label>Lokasi Rak (Opsional):</label>
+            </label>
+            <label className="generator-input-group">
+              <span>Lokasi rak (opsional)</span>
               <input
                 type="text"
                 className="form-control generator-rak-input"
@@ -1211,37 +1211,38 @@ export default function DaftarKoleksi({
                 value={generateDefaultRak}
                 onChange={(e) => setGenerateDefaultRak(e.target.value)}
               />
-            </div>
+            </label>
             <button
               type="button"
               className="btn-generate-eks"
               onClick={handleGenerateEksemplarByCount}
             >
-              Generate {Math.max(1, parseInt(generateBookCount, 10) || 1)} Kode Eksemplar
+              Buat {Math.max(1, parseInt(generateBookCount, 10) || 1)} kode
             </button>
           </div>
         </div>
 
         <div className="eksemplar-table-wrapper">
-          <table className="eksemplar-input-table">
-            <thead>
-              <tr>
-                <th style={{ width: '48px' }}>No</th>
-                <th>Kode Eksemplar (Opsional)</th>
-                <th style={{ width: '180px' }}>Lokasi Rak (Opsional)</th>
-                <th style={{ width: '150px' }}>Status</th>
-                <th style={{ width: '80px', textAlign: 'right' }}>Aksi</th>
+          <DataTable stack className="eksemplar-input-table eksemplar-edit-table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col" style={{ width: '48px' }}>No</th>
+                <th role="columnheader" scope="col">Kode eksemplar (opsional)</th>
+                <th role="columnheader" scope="col" style={{ width: '180px' }}>Lokasi rak (opsional)</th>
+                <th role="columnheader" scope="col" style={{ width: '150px' }}>Status</th>
+                <th role="columnheader" scope="col" style={{ width: '80px', textAlign: 'right' }}>Aksi</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {eksList.map((eks, idx) => (
-                <tr key={eks.id_eksemplar ? `id-${eks.id_eksemplar}` : `row-${idx}`}>
-                  <td className="text-center font-semibold">{idx + 1}</td>
-                  <td>
+                <tr role="row" key={eks.id_eksemplar ? `id-${eks.id_eksemplar}` : `row-${idx}`}>
+                  <td role="cell" data-label="No" className="font-semibold">{idx + 1}</td>
+                  <td role="cell" data-label="Kode eksemplar (opsional)">
                     <input
                       type="text"
                       className="form-control"
-                      placeholder={`Opsional (Contoh: ${String(idx + 1).padStart(2, '0')}${new Date().getFullYear()}${String(
+                      aria-label={`Kode eksemplar ${idx + 1} (opsional)`}
+                      placeholder={`Contoh: ${String(idx + 1).padStart(2, '0')}${new Date().getFullYear()}${String(
                         isEditModalOpen && selectedBook?.id_koleksi
                           ? selectedBook.id_koleksi
                           : Math.max(
@@ -1251,7 +1252,7 @@ export default function DaftarKoleksi({
                                 0
                               ) + 1
                             )
-                      ).padStart(6, '0')})`}
+                      ).padStart(6, '0')}`}
                       value={eks.kode_eksemplar}
                       onChange={(e) =>
                         handleUpdateEksemplarRow(idx, 'kode_eksemplar', e.target.value)
@@ -1264,32 +1265,34 @@ export default function DaftarKoleksi({
                       }}
                     />
                   </td>
-                  <td>
+                  <td role="cell" data-label="Lokasi rak (opsional)">
                     <input
                       type="text"
                       className="form-control"
-                      placeholder="Opsional (Contoh: RAK-CS-01)"
+                      aria-label={`Lokasi rak eksemplar ${idx + 1} (opsional)`}
+                      placeholder="Contoh: RAK-CS-01"
                       value={eks.lokasi_rak}
                       onChange={(e) =>
                         handleUpdateEksemplarRow(idx, 'lokasi_rak', e.target.value)
                       }
                     />
                   </td>
-                  <td>
+                  <td role="cell" data-label="Status">
                     <select
                       className="form-control"
+                      aria-label={`Status eksemplar ${idx + 1}`}
                       value={eks.status || 'TERSEDIA'}
                       onChange={(e) =>
                         handleUpdateEksemplarRow(idx, 'status', e.target.value)
                       }
                     >
-                      <option value="TERSEDIA">TERSEDIA</option>
-                      <option value="DIPINJAM">DIPINJAM</option>
-                      <option value="RUSAK">RUSAK</option>
-                      <option value="HILANG">HILANG</option>
+                      <option value="TERSEDIA">Tersedia</option>
+                      <option value="DIPINJAM">Dipinjam</option>
+                      <option value="RUSAK">Rusak</option>
+                      <option value="HILANG">Hilang</option>
                     </select>
                   </td>
-                  <td className="text-right">
+                  <td role="cell" className="text-right">
                     <button
                       type="button"
                       className="btn-remove-eks-row"
@@ -1302,7 +1305,7 @@ export default function DaftarKoleksi({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
 
         {activeEksConflicts.length > 0 && (
@@ -1324,87 +1327,70 @@ export default function DaftarKoleksi({
   return (
     <section className="pustakawan-koleksi-section">
       {/* Header Halaman */}
-      <div className="page-header-row">
+      <PageHeader className="page-header-row">
         <div>
-          <h2 className="page-title">Manajemen Koleksi Pustaka</h2>
-          <p className="page-subtitle">
-            Kelola katalog koleksi perpustakaan, inventaris kode eksemplar, dan ketersediaan sirkulasi UNAND
-          </p>
+          <h2 className="page-title">Kelola koleksi</h2>
+          <p className="page-subtitle">Kelola katalog, eksemplar, dan stok.</p>
         </div>
-        <div className="header-actions-group">
+        <div className="header-actions-group ui-inventory-toolbar">
+          <Button type="button" variant="primary" onClick={handleOpenAddModal}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Tambah koleksi
+          </Button>
           {onRefreshCollections && (
-            <button
+            <Button
               type="button"
-              className="btn-outline-sm"
+              className="ui-icon-button"
               onClick={onRefreshCollections}
               disabled={isLoadingCollections}
-              title="Muat ulang data dari database"
+              aria-label={isLoadingCollections ? 'Memuat koleksi' : 'Muat ulang'}
+              title="Muat ulang"
             >
-              {isLoadingCollections ? 'Memuat...' : 'Segarkan Data'}
-            </button>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M20 5v5h-5M20 10a8 8 0 1 0 0 4" />
+              </svg>
+            </Button>
           )}
-          <button
-            type="button"
-            className="btn-outline-sm"
-            onClick={() => exportCollectionsToExcel(collections)}
-            disabled={collections.length === 0}
-            title="Export data koleksi beserta kode eksemplar ke file Excel (.xlsx)"
-          >
-            Export Excel
-          </button>
-          <button
-            type="button"
-            className="btn-import-excel"
-            onClick={handleOpenImportModal}
-            title="Import daftar koleksi buku dari file Excel (.xlsx / .csv)"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="12" y1="18" x2="12" y2="12"></line>
-              <polyline points="9 15 12 12 15 15"></polyline>
-            </svg>
-            <span>Import Excel</span>
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleOpenAddModal}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Tambah Koleksi</span>
-          </button>
+          <div className="header-actions-group" role="group" aria-label="Aksi Excel">
+            <Button type="button" onClick={handleOpenImportModal}>Impor Excel</Button>
+            <Button
+              type="button"
+              onClick={() => exportCollectionsToExcel(collections)}
+              disabled={collections.length === 0}
+            >
+              Ekspor Excel
+            </Button>
+          </div>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Kartu Ringkasan Statistik */}
-      <div className="collection-stats-grid">
-        <div className="stat-card-mini">
-          <span className="stat-label">Total Judul Buku (DB)</span>
-          <strong className="stat-value text-green-bold">{totalJudul}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Total Eksemplar Fisik</span>
+      <StatGrid className="collection-stats-grid">
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Total judul</span>
+          <strong className="stat-value">{totalJudul}</strong>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Total eksemplar</span>
           <strong className="stat-value">{totalEksemplar}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Eksemplar Tersedia</span>
-          <strong className="stat-value text-emerald">{totalTersedia}</strong>
-        </div>
-        <div className="stat-card-mini">
-          <span className="stat-label">Buku Sedang Dipinjam</span>
-          <strong className="stat-value text-amber">{totalEksemplar - totalTersedia}</strong>
-        </div>
-      </div>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Eksemplar tersedia</span>
+          <strong className="stat-value">{totalTersedia}</strong>
+        </StatCard>
+        <StatCard className="stat-card-mini">
+          <span className="stat-label">Buku dipinjam</span>
+          <strong className="stat-value">{totalEksemplar - totalTersedia}</strong>
+        </StatCard>
+      </StatGrid>
 
       {/* Bar Pencarian Multi-Kriteria & Filter */}
       <div className="search-filter-bar">
         <div className="search-criteria-wrapper">
           <label htmlFor="search-criteria-select" className="search-criteria-label">
-            Cari:
+            Cari berdasarkan
           </label>
           <select
             id="search-criteria-select"
@@ -1415,21 +1401,22 @@ export default function DaftarKoleksi({
               setCurrentPage(1);
             }}
           >
-            <option value="all">Semua Kriteria</option>
-            <option value="judul">Judul Buku</option>
-            <option value="penulis">Penulis / Pengarang</option>
+            <option value="all">Semua kriteria</option>
+            <option value="judul">Judul buku</option>
+            <option value="penulis">Penulis / pengarang</option>
             <option value="isbn">ISBN</option>
             <option value="penerbit">Penerbit</option>
             <option value="kategori">Kategori</option>
           </select>
         </div>
 
-        <div className="search-input-box">
+        <SearchGroup inputId="cari-koleksi-operasi" label="Kata kunci">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input
+            id="cari-koleksi-operasi"
             type="text"
             className="search-input"
             placeholder={
@@ -1464,7 +1451,7 @@ export default function DaftarKoleksi({
               &times;
             </button>
           )}
-        </div>
+        </SearchGroup>
 
         <button
           type="button"
@@ -1521,7 +1508,7 @@ export default function DaftarKoleksi({
 
       {/* Pesan Error Koneksi Database jika ada */}
       {collectionError && (
-        <div className="search-status-bar" style={{ borderColor: '#fecaca', backgroundColor: '#fef2f2', color: '#991b1b' }}>
+        <div className="search-status-bar search-status-bar--error">
           <span>⚠️ {collectionError}</span>
           {onRefreshCollections && (
             <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
@@ -1531,32 +1518,37 @@ export default function DaftarKoleksi({
         </div>
       )}
 
+      {!isLoadingCollections && filteredCollections.length > 0 && (
+        <p className="adm-meta">
+          {filteredCollections.length} judul · {filteredCollections.reduce((jumlah, buku) => jumlah + (Number(buku.total_stok) || 0), 0).toLocaleString('id-ID')} eksemplar
+        </p>
+      )}
+
       {/* Tabel Manajemen Koleksi Buku (Maksimal 10 Buku per Halaman, Buku Terbaru di Paling Atas) */}
       <div className="table-responsive-wrapper">
-        <table className="custom-table">
-          <thead>
-            <tr>
-              <th style={{ width: '65px' }}>Sampul</th>
-              <th>Kode &amp; Judul Koleksi</th>
-              <th>Penulis &amp; Penerbit</th>
-              <th>Kategori</th>
-              <th>Lokasi Rak</th>
-              <th>Ketersediaan Stok</th>
-              <th className="text-right">Aksi</th>
+        <DataTable stack role="table" className="custom-table operation-table ui-inventory-table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Kode &amp; judul koleksi</th>
+              <th scope="col" role="columnheader">Penulis &amp; penerbit</th>
+              <th scope="col" role="columnheader">Kategori</th>
+              <th scope="col" role="columnheader">Lokasi rak</th>
+              <th scope="col" role="columnheader">Ketersediaan stok</th>
+              <th scope="col" role="columnheader" className="text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {isLoadingCollections ? (
-              <tr>
-                <td colSpan="7" className="text-center py-6">
+              <tr role="row">
+                <td role="cell" colSpan="6" className="text-center py-6">
                   <div className="empty-table-state">
-                    <p>Sedang memuat data koleksi dari database...</p>
+                    <p>Memuat data koleksi…</p>
                   </div>
                 </td>
               </tr>
             ) : filteredCollections.length === 0 ? (
-              <tr>
-                <td colSpan="7" className="text-center py-6">
+              <tr role="row">
+                <td role="cell" colSpan="6" className="text-center py-6">
                   <div className="empty-table-state">
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
@@ -1573,166 +1565,119 @@ export default function DaftarKoleksi({
                         setCurrentPage(1);
                       }}
                     >
-                      Reset Pencarian
+                      Reset pencarian
                     </button>
                   </div>
                 </td>
               </tr>
             ) : (
               paginatedCollections.map((item) => (
-                <tr key={item.id_koleksi}>
-                  <td>
-                    <div
-                      className="table-cover-clickable"
-                      onClick={() => handleOpenDetailModal(item)}
-                      title="Klik untuk melihat detail buku"
-                    >
-                      <BookCover
-                        src={item.sampul}
-                        title={item.judul}
-                        author={item.pengarang}
-                        category={item.kategori}
-                        size="sm"
-                      />
-                    </div>
-                  </td>
-
+                <tr role="row" key={item.id_koleksi}>
                   {/* Kolom Kode & Judul Koleksi (ISBN di atas, No Panggil di bawah) */}
-                  <td>
+                  <td role="cell" data-label="Kode & judul koleksi">
                     <div className="table-title-cell">
-                      <span className="code-pill">{item.kode_koleksi}</span>
-                      <strong
-                        className="table-main-text hover-link"
-                        onClick={() => handleOpenDetailModal(item)}
-                      >
-                        {item.judul}
-                      </strong>
-                      <div className="table-sub-stack">
+                      <div className="ui-inventory-title">
+                        <strong
+                          className="table-main-text hover-link"
+                          title={item.judul}
+                          onClick={() => handleOpenDetailModal(item)}
+                        >
+                          {item.judul}
+                        </strong>
+                        <span className="code-pill">{item.kode_koleksi}</span>
+                      </div>
+                      <div className="table-sub-stack ui-inventory-meta">
                         <div className="table-sub-text">ISBN: {item.isbn || '-'}</div>
-                        <div className="table-sub-text">No Panggil: {item.nomor_panggil || '-'}</div>
+                        <div className="table-sub-text">No. panggil: {item.nomor_panggil || '-'}</div>
                       </div>
                     </div>
                   </td>
 
                   {/* Kolom Penulis & Penerbit (Nama Penulis di atas, Nama Penerbit di bawah) */}
-                  <td>
+                  <td role="cell" data-label="Penulis & penerbit">
                     <div className="table-author-cell">
-                      <div className="table-author-name">{item.pengarang}</div>
-                      <div className="table-sub-text">
+                      <div className="table-author-name" title={item.pengarang}>{item.pengarang}</div>
+                      <div className="table-sub-text" title={`${item.penerbit || 'Penerbit belum diatur'}${item.tahun_terbit ? ` (${item.tahun_terbit})` : ''}`}>
                         {item.penerbit ? item.penerbit : 'Penerbit belum diatur'}
                         {item.tahun_terbit ? ` (${item.tahun_terbit})` : ''}
                       </div>
                     </div>
                   </td>
 
-                  <td>
-                    <span className="category-badge">{item.kategori}</span>
+                  <td role="cell" data-label="Kategori">
+                    {item.kategori}
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Lokasi rak">
                     <span className="rak-badge">{item.lokasi_rak || '-'}</span>
                   </td>
 
-                  <td>
+                  <td role="cell" data-label="Ketersediaan stok">
                     <span
                       className={`stock-pill ${
                         item.stok_tersedia > 0 ? 'in-stock' : 'out-stock'
                       }`}
                     >
-                      {item.stok_tersedia} / {item.total_stok} Tersedia
+                      {item.stok_tersedia > 0 ? 'Tersedia' : 'Habis'} · {item.stok_tersedia}/{item.total_stok}
                     </span>
                   </td>
 
-                  <td className="text-right">
+                  <td role="cell" data-label="Aksi" className="text-right">
                     <div className="action-buttons-inline">
-                      <button
+                      <Button
                         type="button"
-                        className="btn-action-detail"
+                        size="small"
+                        className="ui-icon-button"
                         onClick={() => handleOpenDetailModal(item)}
-                        title="Lihat Detail Buku"
+                        title="Lihat detail buku"
+                        aria-label={`Lihat detail ${item.judul}`}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
                           <circle cx="12" cy="12" r="10"></circle>
                           <line x1="12" y1="16" x2="12" y2="12"></line>
                           <line x1="12" y1="8" x2="12.01" y2="8"></line>
                         </svg>
-                        <span>Detail</span>
-                      </button>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
-                        className="btn-action-edit"
+                        size="small"
+                        className="ui-icon-button"
                         onClick={() => handleOpenEditModal(item)}
-                        title="Edit Koleksi"
+                        title="Ubah koleksi"
+                        aria-label={`Ubah ${item.judul}`}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                         </svg>
-                        <span>Edit</span>
-                      </button>
+                      </Button>
 
-                      <button
+                      <Button
                         type="button"
-                        className="btn-action-delete"
+                        size="small"
+                        className="ui-icon-button btn-action-delete"
                         onClick={() => handleOpenDeleteModal(item)}
-                        title="Hapus Koleksi"
+                        title="Hapus koleksi"
+                        aria-label={`Hapus ${item.judul}`}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                          <polyline points="3 6 5 6 21 6"></polyline>
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                         </svg>
-                        <span>Hapus</span>
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
               ))
             )}
           </tbody>
-        </table>
+        </DataTable>
       </div>
 
-      {/* Bar Navigasi Halaman (Pagination - Maksimal 10 Buku per Halaman) */}
       {!isLoadingCollections && filteredCollections.length > 0 && (
-        <div className="pagination-bar">
-          <span className="pagination-info">
-            Menampilkan <strong>{startIndex + 1}</strong>–
-            <strong>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)}</strong> dari{' '}
-            <strong>{filteredCollections.length}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
-          </span>
-
-          <div className="pagination-controls">
-            <button
-              type="button"
-              className="pagination-btn"
-              disabled={safeCurrentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            >
-              &laquo; Sebelumnya
-            </button>
-
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-              <button
-                key={pageNum}
-                type="button"
-                className={`pagination-btn ${safeCurrentPage === pageNum ? 'active' : ''}`}
-                onClick={() => setCurrentPage(pageNum)}
-              >
-                {pageNum}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              className="pagination-btn"
-              disabled={safeCurrentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Selanjutnya &raquo;
-            </button>
-          </div>
-        </div>
+        <Pagination page={safeCurrentPage} pages={totalPages} onChange={setCurrentPage} numbered>
+          Menampilkan {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)} dari {filteredCollections.length} judul
+        </Pagination>
       )}
 
       {/* ========================================================================= */}
@@ -1768,7 +1713,7 @@ export default function DaftarKoleksi({
                   >
                     {selectedBook.stok_tersedia > 0
                       ? `${selectedBook.stok_tersedia} dari ${selectedBook.total_stok} Eksemplar Tersedia`
-                      : 'Sedang Habis Dipinjam'}
+                      : 'Habis'}
                   </span>
                 </div>
 
@@ -1822,7 +1767,7 @@ export default function DaftarKoleksi({
                   Daftar Kode Eksemplar ({selectedBook.eksemplar.length} Eksemplar)
                 </h4>
                 <div className="eksemplar-table-wrapper">
-                  <table className="eksemplar-input-table">
+                  <DataTable className="eksemplar-input-table">
                     <thead>
                       <tr>
                         <th style={{ width: '50px' }}>No</th>
@@ -1853,7 +1798,7 @@ export default function DaftarKoleksi({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </DataTable>
                 </div>
               </div>
             )}
@@ -1878,7 +1823,7 @@ export default function DaftarKoleksi({
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                   <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                 </svg>
-                <span>Edit Buku Ini</span>
+                <span>Ubah buku</span>
               </button>
             </div>
           </div>
@@ -1890,7 +1835,7 @@ export default function DaftarKoleksi({
       {/* ========================================================================= */}
       <Modal
         isOpen={isAddModalOpen}
-        title="Tambah Koleksi Buku Baru"
+        title="Tambah koleksi"
         size="lg"
         onClose={() => !isSubmitting && setIsAddModalOpen(false)}
       >
@@ -1953,7 +1898,7 @@ export default function DaftarKoleksi({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Judul Buku *</label>
+            <label className="form-label">Judul buku *</label>
             <input
               type="text"
               className="form-control"
@@ -2060,7 +2005,7 @@ export default function DaftarKoleksi({
               className="btn-primary"
               disabled={isSubmitting || isCompressing}
             >
-              {isSubmitting ? 'Menyimpan ke Database...' : 'Simpan Koleksi Buku'}
+              {isSubmitting ? 'Menyimpan…' : 'Simpan koleksi'}
             </button>
           </div>
         </form>
@@ -2071,7 +2016,7 @@ export default function DaftarKoleksi({
       {/* ========================================================================= */}
       <Modal
         isOpen={isEditModalOpen}
-        title="Edit Data Koleksi Buku"
+        title="Ubah koleksi"
         size="lg"
         onClose={() => !isSubmitting && setIsEditModalOpen(false)}
       >
@@ -2139,7 +2084,7 @@ export default function DaftarKoleksi({
           </div>
 
           <div className="form-group">
-            <label className="form-label">Judul Buku *</label>
+            <label className="form-label">Judul buku *</label>
             <input
               type="text"
               className="form-control"
@@ -2242,7 +2187,7 @@ export default function DaftarKoleksi({
               className="btn-primary"
               disabled={isSubmitting || isCompressing}
             >
-              {isSubmitting ? 'Menyimpan ke Database...' : 'Simpan Perubahan'}
+              {isSubmitting ? 'Menyimpan…' : 'Simpan perubahan'}
             </button>
           </div>
         </form>
@@ -2253,7 +2198,7 @@ export default function DaftarKoleksi({
       {/* ========================================================================= */}
       <Modal
         isOpen={isImportModalOpen}
-        title="Import Koleksi Buku dari Excel"
+        title="Impor koleksi dari Excel"
         size="lg"
         onClose={() => !isSubmitting && setIsImportModalOpen(false)}
       >
@@ -2263,7 +2208,7 @@ export default function DaftarKoleksi({
               <div>
                 <strong>Format Kolom Excel (Tanpa Sampul):</strong>
                 <p className="form-help-text">
-                  Kolom <strong>Kode Eksemplar, Edisi / Cetakan, dan Lokasi Rak</strong> boleh dikosongkan (opsional), sedangkan kolom lainnya wajib diisi. Baris dengan <strong>Judul Buku, Penulis, Penerbit, dan Tahun Terbit</strong> yang sama akan masuk ke dalam <strong>ID Buku yang sama</strong>.
+                  Kolom <strong>Kode Eksemplar, Edisi / Cetakan, dan Lokasi Rak</strong> boleh dikosongkan (opsional), sedangkan kolom lainnya wajib diisi. Baris dengan <strong>Judul buku, Penulis, Penerbit, dan Tahun Terbit</strong> yang sama akan masuk ke dalam <strong>ID Buku yang sama</strong>.
                 </p>
               </div>
               <button
@@ -2331,7 +2276,7 @@ export default function DaftarKoleksi({
                 </span>
               </div>
               <p className="modal-conflict-subtitle">
-                Terdapat Kode Eksemplar atau ISBN yang sama dengan buku yang sudah ada di database atau duplikat antar buku yang akan diimport. Mohon perbaiki file Excel terlebih dahulu:
+                Ada kode eksemplar atau ISBN yang sudah terdaftar atau berulang di file ini. Perbaiki data Excel lalu unggah ulang.
               </p>
               <ul className="modal-conflict-list">
                 {importConflicts.map((conflictMsg, idx) => (
@@ -2345,17 +2290,17 @@ export default function DaftarKoleksi({
             <div className="import-preview-section">
               <div className="import-preview-header">
                 <strong>
-                  {importConflicts.length > 0 ? '⚠️' : '✓'} Terdeteksi {importPreviewRows.length} Judul Buku Unik (Total{' '}
+                  {importConflicts.length > 0 ? '⚠️' : '✓'} Terdeteksi {importPreviewRows.length} Judul buku Unik (Total{' '}
                   {importPreviewRows.reduce((sum, r) => sum + (r.eksemplar?.length || 0), 0)} Kode Eksemplar){' '}
                   {importConflicts.length > 0 ? '— Perbaiki Duplikat Sebelum Import' : 'Siap Diimport'}
                 </strong>
               </div>
               <div className="import-preview-table-wrapper">
-                <table className="import-preview-table">
+                <DataTable className="import-preview-table">
                   <thead>
                     <tr>
                       <th>No</th>
-                      <th>Judul Buku</th>
+                      <th>Judul buku</th>
                       <th>Penulis</th>
                       <th>Penerbit (Tahun)</th>
                       <th>Daftar Kode Eksemplar</th>
@@ -2402,7 +2347,7 @@ export default function DaftarKoleksi({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </div>
             </div>
           )}
@@ -2423,10 +2368,10 @@ export default function DaftarKoleksi({
               onClick={handleConfirmImportExcel}
             >
               {isSubmitting
-                ? 'Mengimport ke Database...'
+                ? 'Mengimpor…'
                 : importConflicts.length > 0
                 ? 'Tidak Dapat Import (Ada Duplikat)'
-                : `Import ${importPreviewRows.length || ''} Buku ke Database`}
+                : `Impor ${importPreviewRows.length || ''} judul`}
             </button>
           </div>
         </div>
@@ -2437,7 +2382,7 @@ export default function DaftarKoleksi({
       {/* ========================================================================= */}
       <Modal
         isOpen={isDeleteModalOpen}
-        title="Konfirmasi Hapus Koleksi"
+        title="Konfirmasi Hapus koleksi"
         onClose={() => !isSubmitting && setIsDeleteModalOpen(false)}
       >
         <div className="confirm-delete-box">
@@ -2458,7 +2403,7 @@ export default function DaftarKoleksi({
           </div>
 
           <p>
-            Apakah Anda yakin ingin menghapus buku <strong>&quot;{selectedBook?.judul}&quot;</strong> dari database perpustakaan?
+            Hapus <strong>&quot;{selectedBook?.judul}&quot;</strong> dari koleksi perpustakaan?
           </p>
           <p className="text-warning-sm">
             Tindakan ini tidak dapat dibatalkan. Data koleksi, eksemplar, serta file sampul buku di server akan ikut terhapus secara permanen.
@@ -2479,7 +2424,7 @@ export default function DaftarKoleksi({
               disabled={isSubmitting}
               onClick={handleConfirmDelete}
             >
-              {isSubmitting ? 'Menghapus...' : 'Ya, Hapus Koleksi'}
+              {isSubmitting ? 'Menghapus...' : 'Ya, Hapus koleksi'}
             </button>
           </div>
         </div>

@@ -141,12 +141,12 @@ afterEach(() => {
 
 describe('PengelolaPage memilih halaman sesuai menu', () => {
   it.each([
-    ['dashboard-analitik', 'Dashboard Analitik'],
-    [undefined, 'Dashboard Analitik'],
-    ['dashboard-koleksi', 'Koleksi & Inventaris'],
+    ['dashboard-analitik', 'Ringkasan'],
+    [undefined, 'Ringkasan'],
+    ['dashboard-koleksi', 'Koleksi & inventaris'],
     ['dashboard-sirkulasi', 'Sirkulasi'],
-    ['dashboard-denda', 'Denda & Pembayaran'],
-    ['dashboard-layanan', 'Layanan & Chatbot'],
+    ['dashboard-denda', 'Denda & pembayaran'],
+    ['dashboard-layanan', 'Layanan & chatbot'],
   ])('menu %s → %s', async (menu, judul) => {
     render(<PengelolaPage activeMenu={menu} />);
     expect(screen.getByRole('heading', { level: 2, name: judul })).toBeInTheDocument();
@@ -160,7 +160,8 @@ describe('DashboardKoleksi', () => {
     expect(await screen.findByText('Kondisi saat ini, dihitung pukul 15.49 WIB')).toBeInTheDocument();
     expect(within(kartu('Koleksi aktif')).getByText('dari 4 judul (75%)')).toBeInTheDocument();
     expect(within(kartu('Eksemplar tersedia')).getByText('dari 5 eksemplar (80%)')).toBeInTheDocument();
-    expect(within(kartu('Judul tanpa eksemplar tersedia')).getByText('Anggota belum bisa meminjam judul ini')).toBeInTheDocument();
+    expect(within(kartu('Judul aktif tanpa eksemplar tersedia')).getByText('1')).toBeInTheDocument();
+    expect(kartu('Judul aktif tanpa eksemplar tersedia').parentElement).toHaveAttribute('data-attention', 'true');
     expect(within(wilayah('Koleksi aktif per kategori')).getByRole('row', { name: /Komputer/ })).toHaveTextContent('1 nonaktif');
     expect(within(wilayah('Koleksi aktif per kategori')).getByRole('row', { name: /Sastra/ })).not.toHaveTextContent('nonaktif');
     expect(within(wilayah('Komposisi status eksemplar')).getByRole('row', { name: /Tersedia/ })).toHaveTextContent('480%');
@@ -178,7 +179,9 @@ describe('DashboardKoleksi', () => {
       per_bahasa: undefined,
     });
     render(<DashboardKoleksi />);
-    expect(await screen.findByText('Semua judul aktif bisa dipinjam')).toBeInTheDocument();
+    await screen.findByText('Komposisi status eksemplar');
+    expect(within(kartu('Judul aktif tanpa eksemplar tersedia')).getByText('0')).toBeInTheDocument();
+    expect(kartu('Judul aktif tanpa eksemplar tersedia').parentElement).toHaveAttribute('data-attention', 'false');
     expect(within(wilayah('Komposisi status eksemplar')).getByText('Belum ada data.')).toBeInTheDocument();
     expect(screen.getAllByText('Belum ada koleksi aktif.')).toHaveLength(2);
   });
@@ -202,7 +205,7 @@ describe('DashboardKoleksi', () => {
 describe('DashboardSirkulasi', () => {
   it('kartu dengan perubahan, tren, pola hari, jalur, keterlambatan, top koleksi; ganti periode', async () => {
     render(<DashboardSirkulasi />);
-    expect(await screen.findByText('30 hari terakhir (2026-10-23 s.d. 2026-11-21), dihitung pukul 15.49 WIB')).toBeInTheDocument();
+    expect(await screen.findByText('23 Okt–21 Nov 2026 · Dihitung pukul 15.49 WIB')).toBeInTheDocument();
     expect(svc.ambilSirkulasi).toHaveBeenCalledWith('30h');
     expect(within(kartu('Transaksi peminjaman')).getByText(/turun 20% dari 30 hari sebelumnya \(5\)/)).toBeInTheDocument();
     expect(within(kartu('Rata-rata lama pinjam')).getByText('9,5 hari')).toBeInTheDocument();
@@ -210,7 +213,7 @@ describe('DashboardSirkulasi', () => {
     expect(within(kartu('Terlambat saat ini')).getByText('3')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Tren peminjaman: total 3 transaksi/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Peminjaman per hari dalam seminggu: total 4 transaksi, tertinggi 3 pada Rab.' })).toBeInTheDocument();
-    expect(wilayah('5 koleksi paling sering dipinjam')).toHaveTextContent('Clean Code');
+    expect(wilayah('Koleksi paling sering dipinjam')).toHaveTextContent('Clean Code');
 
     fireEvent.click(screen.getByRole('button', { name: '7 hari' }));
     await waitFor(() => expect(svc.ambilSirkulasi).toHaveBeenLastCalledWith('7h'));
@@ -230,7 +233,8 @@ describe('DashboardSirkulasi', () => {
     await screen.findByText('Peminjaman per jalur');
     expect(within(kartu('Rata-rata lama pinjam')).getByText('-')).toBeInTheDocument();
     expect(kartu('Transaksi peminjaman').querySelector('.dsb-kpi-delta')).toBeNull();
-    expect(screen.getAllByText('Belum ada peminjaman pada periode ini.')).toHaveLength(2);
+    expect(within(wilayah('Koleksi paling sering dipinjam')).getByText('Belum ada peminjaman pada periode ini.')).toBeInTheDocument();
+    expect(within(wilayah('Peminjaman per jalur')).getByRole('row', { name: /Loket/ })).toHaveTextContent('0');
   });
 });
 
@@ -263,16 +267,18 @@ describe('DashboardDenda', () => {
     });
     render(<DashboardDenda />);
     expect(await screen.findByText('Status lain')).toBeInTheDocument();
-    expect(within(kartu('Rata-rata waktu verifikasi')).getByText('-')).toBeInTheDocument();
+    expect(within(kartu('Rata-rata waktu verifikasi')).getByText('—')).toBeInTheDocument();
     expect(within(kartu('Pembayaran menunggu')).getByText('0')).toBeInTheDocument();
     expect(within(wilayah('Denda per lama keterlambatan')).getByText('Belum ada data.')).toBeInTheDocument();
   });
 
-  it('tooltip tren denda memuat nominal Rupiah', async () => {
-    const { container } = render(<DashboardDenda />);
+  it('tren denda menampilkan nominal Rupiah di grafik dan tabel', async () => {
+    render(<DashboardDenda />);
     await screen.findByText('Komposisi pembayaran');
-    fireEvent.mouseEnter(container.querySelectorAll('.dsb-tren-hit')[1]);
-    expect(rapikan(screen.getByRole('status').textContent)).toContain('Rp 3.000');
+    const tren = within(wilayah('Denda terbentuk'));
+    expect(tren.getByTitle(/Rp\s*3\.000/)).toBeInTheDocument();
+    fireEvent.click(tren.getByText('Lihat sebagai tabel'));
+    expect(tren.getByRole('row', { name: /Rp\s*3\.000/ })).toBeInTheDocument();
   });
 });
 
@@ -288,8 +294,8 @@ describe('DashboardLayanan', () => {
     expect(within(wilayah('Jawaban chatbot')).getByRole('row', { name: /Terjawab dari FAQ/ })).toHaveTextContent('563%');
     expect(within(wilayah('Jawaban chatbot')).getByRole('row', { name: /Gagal dijawab/ })).toHaveTextContent('338%');
     expect(within(wilayah('Komposisi status permintaan')).queryByText('Lainnya')).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Pertanyaan chatbot per jam: total 7 pertanyaan, tertinggi 5 pada 13.' })).toBeInTheDocument();
-    expect(wilayah('5 FAQ yang paling sering dipakai chatbot')).toHaveTextContent('Batas pinjam?');
+    expect(screen.getByRole('img', { name: 'Pertanyaan chatbot per jam: total 7 pertanyaan, tertinggi 5 pada 13.00–13.59.' })).toBeInTheDocument();
+    expect(wilayah('FAQ yang paling sering dipakai')).toHaveTextContent('Batas pinjam?');
 
     fireEvent.click(screen.getByRole('button', { name: 'Bulan ini' }));
     await waitFor(() => expect(svc.ambilLayanan).toHaveBeenLastCalledWith('bulan'));

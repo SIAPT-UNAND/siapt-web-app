@@ -1,3 +1,4 @@
+import { Button, PageHeader, SearchGroup, ActionMenu, DataTable } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import Paginasi from './Paginasi.jsx';
@@ -135,7 +136,7 @@ function FormTambah({ onSimpan, onBatal }) {
           <ErrorKolom id="tambah-ulangi-error" pesan={errorUlangi} />
         </div>
       </div>
-      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan Pengguna" />
+      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan pengguna" />
     </form>
   );
 }
@@ -161,7 +162,7 @@ function FormUbah({ akun, onSimpan, onBatal }) {
         <input id="ubah-pengenal" className="form-control" value={form.pengenal} onChange={(e) => setForm({ ...form, pengenal: e.target.value })} />
         <span className="form-hint">Pengenal dipakai untuk masuk dan harus unik.</span>
       </div>
-      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan Perubahan" />
+      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan perubahan" />
     </form>
   );
 }
@@ -208,7 +209,7 @@ function FormKataSandi({ akun, onSimpan, onBatal }) {
         </div>
       </div>
       <p className="form-hint">Sampaikan kata sandi baru kepada pemilik akun secara langsung.</p>
-      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan Kata Sandi" />
+      <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan kata sandi" />
     </form>
   );
 }
@@ -257,8 +258,8 @@ function FormStatus({ akun, onSimpan, onBatal }) {
 
 const JUDUL_MODAL = {
   tambah: 'Tambah Akun Pengguna',
-  ubah: 'Ubah Data Akun',
-  sandi: 'Reset Kata Sandi',
+  ubah: 'Ubah data akun',
+  sandi: 'Reset kata sandi',
   status: 'Ubah Status Akun',
 };
 
@@ -341,21 +342,20 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
 
   return (
     <section className="adm-page">
-      <div className="adm-header">
+      <PageHeader className="adm-header">
         <div>
-          <h2 className="page-title">Kelola Akun Pengguna</h2>
-          <p className="page-subtitle">Tambah, cari, ubah, dan atur status aktif akun pengguna SIAPT</p>
+          <h2 className="page-title">Kelola akun</h2>
+          <p className="page-subtitle">Tambah dan kelola akun pengguna.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setModal({ jenis: 'tambah' })}>
+        <Button type="button" variant="primary" onClick={() => setModal({ jenis: 'tambah' })}>
           <IkonTambah />
-          <span>Tambah Pengguna</span>
-        </button>
-      </div>
+          <span>Tambah pengguna</span>
+        </Button>
+      </PageHeader>
 
       <form className="adm-toolbar" onSubmit={handleCari} role="search">
-        <div className="adm-search">
+        <SearchGroup inputId="cari-akun" label="Cari pengenal atau nama" className="adm-search">
           <IkonCari />
-          <label className="adm-sr-only" htmlFor="cari-akun">Cari pengenal atau nama</label>
           <input
             id="cari-akun"
             type="search"
@@ -365,7 +365,7 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
             maxLength={100}
             onChange={(e) => setInputCari(e.target.value)}
           />
-        </div>
+        </SearchGroup>
         <div className="adm-filters">
           <label className="adm-sr-only" htmlFor="filter-peran">Peran</label>
           <select id="filter-peran" className="adm-select" value={filter.role} onChange={(e) => gantiFilter({ role: e.target.value })}>
@@ -381,7 +381,7 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
             <option value="nonaktif">Nonaktif</option>
           </select>
         </div>
-        <button type="submit" className="btn-primary">Cari</button>
+        <Button type="submit">Cari</Button>
       </form>
 
       {keadaan === 'siap' && data.items.length > 0 && (
@@ -400,7 +400,7 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
         )}
 
         {adaData && (
-          <table className="custom-table adm-table">
+          <DataTable stack className="custom-table adm-table">
             <thead>
               <tr>
                 <th>Pengguna</th>
@@ -423,7 +423,7 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
                     </td>
                     <td data-label="Status">
                       <span>
-                        <span className={`status-pill ${akun.status_aktif ? 'status-active' : 'status-danger'}`}>
+                        <span className={`status-pill ${akun.status_aktif ? 'status-returned' : 'status-danger'}`}>
                           {akun.status_aktif ? 'Aktif' : 'Nonaktif'}
                         </span>
                         {!akun.status_aktif && akun.alasan_nonaktif && (
@@ -438,28 +438,30 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
                           <IkonUbah />
                           <span>Ubah</span>
                         </button>
-                        <button type="button" className="btn-action-edit" onClick={() => setModal({ jenis: 'sandi', akun })} aria-label={`Reset kata sandi ${akun.pengenal}`}>
-                          <IkonKunci />
-                          <span>Sandi</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn-action-edit${akun.status_aktif ? ' is-danger' : ''}`}
-                          onClick={() => setModal({ jenis: 'status', akun })}
-                          disabled={milikSendiri && akun.status_aktif}
-                          title={milikSendiri ? 'Akun yang sedang dipakai tidak dapat dinonaktifkan.' : undefined}
-                          aria-label={`${akun.status_aktif ? 'Nonaktifkan' : 'Aktifkan'} ${akun.pengenal}`}
-                        >
-                          <IkonDaya />
-                          <span>{akun.status_aktif ? 'Nonaktifkan' : 'Aktifkan'}</span>
-                        </button>
+                        <ActionMenu label={`Aksi lain untuk ${akun.pengenal}`} name="aksi-akun">
+                          <button type="button" className="btn-action-edit" onClick={() => setModal({ jenis: 'sandi', akun })} aria-label={`Reset kata sandi ${akun.pengenal}`}>
+                            <IkonKunci />
+                            <span>Reset kata sandi</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn-action-edit${akun.status_aktif ? ' is-danger' : ''}`}
+                            onClick={() => setModal({ jenis: 'status', akun })}
+                            disabled={milikSendiri && akun.status_aktif}
+                            title={milikSendiri ? 'Akun yang sedang dipakai tidak dapat dinonaktifkan.' : undefined}
+                            aria-label={`${akun.status_aktif ? 'Nonaktifkan' : 'Aktifkan'} ${akun.pengenal}`}
+                          >
+                            <IkonDaya />
+                            <span>{akun.status_aktif ? 'Nonaktifkan' : 'Aktifkan'}</span>
+                          </button>
+                        </ActionMenu>
                       </div>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 

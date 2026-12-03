@@ -1,13 +1,9 @@
+import { Badge, Button } from '../../components/ui/Display.jsx';
 import './publik.css';
 
 export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
   return (
     <div className="public-landing-wrapper">
-      <div className="public-landing-bg" aria-hidden="true">
-        <div className="public-landing-bg-orb orb-1"></div>
-        <div className="public-landing-bg-orb orb-2"></div>
-      </div>
-
       <main className="public-landing-main">
         <div className="public-hero-section">
           <img
@@ -21,14 +17,13 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
           <h1 className="public-hero-title">
             Selamat Datang di <span>Perpustakaan UNAND</span>
           </h1>
-
         </div>
 
         <div className="public-choice-grid">
           {/* Card 1: Login */}
-          <article className="public-choice-card card-login">
+          <article className="public-choice-card">
             <div className="choice-card-top">
-              <div className="choice-icon-badge icon-login" aria-hidden="true">
+              <div className="choice-icon-badge" aria-hidden="true">
                 <svg
                   width="22"
                   height="22"
@@ -44,7 +39,7 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
                   <line x1="15" y1="12" x2="3" y2="12"></line>
                 </svg>
               </div>
-              <span className="choice-card-tag">Akun Civitas</span>
+              <Badge>Akun Civitas</Badge>
             </div>
 
             <div className="choice-card-body">
@@ -61,9 +56,11 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
             </div>
 
             <div className="choice-card-footer">
-              <button
+              <Button
                 type="button"
-                className="btn-primary public-choice-btn"
+                variant="primary"
+                size="large"
+                className="public-choice-btn"
                 onClick={onGoToLogin}
               >
                 <span>Masuk ke Halaman Login</span>
@@ -81,12 +78,12 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
-              </button>
+              </Button>
             </div>
           </article>
 
           {/* Card 2: Katalog Buku */}
-          <article className="public-choice-card card-catalog">
+          <article className="public-choice-card">
             <div className="choice-card-top">
               <div className="choice-icon-badge icon-catalog" aria-hidden="true">
                 <svg
@@ -103,7 +100,7 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
               </div>
-              <span className="choice-card-tag tag-public">Akses Umum</span>
+              <Badge>Akses Umum</Badge>
             </div>
 
             <div className="choice-card-body">
@@ -120,8 +117,9 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
             </div>
 
             <div className="choice-card-footer">
-              <button
+              <Button
                 type="button"
+                size="large"
                 className="public-choice-btn btn-catalog-cta"
                 onClick={onGoToCatalog}
               >
@@ -140,7 +138,7 @@ export default function LandingPage({ onGoToLogin, onGoToCatalog }) {
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
-              </button>
+              </Button>
             </div>
           </article>
         </div>

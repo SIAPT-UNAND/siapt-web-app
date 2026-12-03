@@ -1,45 +1,10 @@
+import { PageHeader, SearchGroup, DataTable, Pagination } from '../../components/ui/Display.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import ReceiptImage from '../../components/ReceiptImage.jsx';
+import { displayDate, displayDateTime, displayStatus } from '../../components/ui/formatTampilan.js';
 
 const ITEMS_PER_PAGE = 20;
-
-function formatDateDdMmYyyy(value) {
-  if (!value || value === '-') return '-';
-  const str = String(value).trim();
-  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
-  }
-  const d = new Date(str);
-  if (Number.isNaN(d.getTime())) return str;
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}-${month}-${year}`;
-}
-
-function formatDateTimeDdMmYyyy(value) {
-  if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return formatDateDdMmYyyy(value);
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${day}-${month}-${year} ${hours}:${minutes}`;
-}
-
-function formatKoreksiDate(value) {
-  if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return formatDateDdMmYyyy(value);
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}-${month}-${year}`;
-}
 
 function formatPaymentStatusLabel(status) {
   const clean = String(status || 'MENUNGGU VERIFIKASI')
@@ -110,7 +75,7 @@ export default function PengembalianBuku({ currentUser }) {
   const [historyStatusFilter, setHistoryStatusFilter] = useState('SEMUA');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Form Verifikasi Pengembalian
+  // Form Pengembalian dengan kode
   const [returnCode, setReturnCode] = useState('');
   const [returnFeedback, setReturnFeedback] = useState('');
   const [actionError, setActionError] = useState('');
@@ -125,7 +90,7 @@ export default function PengembalianBuku({ currentUser }) {
   const [isSavingKoreksi, setIsSavingKoreksi] = useState(false);
   const [koreksiError, setKoreksiError] = useState('');
 
-  // Modal Koreksi Denda Massal
+  // Modal Koreksi denda massal
   const [isBulkKoreksiOpen, setIsBulkKoreksiOpen] = useState(false);
   const [bulkOperator, setBulkOperator] = useState('KURANG');
   const [bulkNilaiInput, setBulkNilaiInput] = useState('1000');
@@ -134,7 +99,7 @@ export default function PengembalianBuku({ currentUser }) {
   const [isSavingBulkKoreksi, setIsSavingBulkKoreksi] = useState(false);
   const [bulkKoreksiError, setBulkKoreksiError] = useState('');
 
-  // Modal Lihat & Verifikasi Bukti Pembayaran Denda
+  // Modal Lihat & Verifikasi Bukti pembayaran Denda
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [alasanPenolakanInput, setAlasanPenolakanInput] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -430,7 +395,7 @@ export default function PengembalianBuku({ currentUser }) {
     }
   };
 
-  // Handlers Koreksi Denda Massal
+  // Handlers Koreksi denda massal
   const handleOpenBulkKoreksiModal = () => {
     setBulkOperator('KURANG');
     setBulkNilaiInput('1000');
@@ -673,66 +638,15 @@ export default function PengembalianBuku({ currentUser }) {
     setCurrentPage(1);
   };
 
-  const renderPaginationControls = () => {
-    if (totalItems === 0) return null;
-
-    return (
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
-          marginTop: '14px',
-          padding: '10px 14px',
-          backgroundColor: '#ffffff',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius-md)',
-        }}
-      >
-        <span className="table-sub-text">
-          Menampilkan <strong>{startIdx + 1}</strong>&ndash;<strong>{endIdx}</strong> dari{' '}
-          <strong>{totalItems}</strong> data (Maks {ITEMS_PER_PAGE} per halaman)
-        </span>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn-outline-sm"
-            onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
-            disabled={safePage <= 1}
-          >
-            &laquo; Sebelumnya
-          </button>
-
-          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-            <button
-              key={pageNum}
-              type="button"
-              className={pageNum === safePage ? 'btn-action-primary-sm' : 'btn-outline-sm'}
-              onClick={() => setCurrentPage(pageNum)}
-            >
-              {pageNum}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            className="btn-outline-sm"
-            onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
-            disabled={safePage >= totalPages}
-          >
-            Selanjutnya &raquo;
-          </button>
-        </div>
-      </div>
-    );
-  };
+  const renderPaginationControls = () => (
+    <Pagination page={safePage} pages={totalPages} onChange={setCurrentPage} numbered>
+      Menampilkan {startIdx + 1}–{endIdx} dari {totalItems} hasil
+    </Pagination>
+  );
 
   return (
     <section className="pustakawan-return-section">
-      <div
+      <PageHeader
         className="page-header-row"
         style={{
           flexDirection: 'row',
@@ -742,20 +656,18 @@ export default function PengembalianBuku({ currentUser }) {
         }}
       >
         <div>
-          <h2 className="page-title">Pelayanan Pengembalian Buku &amp; Verifikasi Denda</h2>
-          <p className="page-subtitle">
-            Proses pengembalian buku, sinkronisasi denda harian otomatis (00:00), koreksi denda, dan verifikasi bukti bayar QRIS
-          </p>
+          <h2 className="page-title">Pengembalian &amp; denda</h2>
+          <p className="page-subtitle">Proses pengembalian, denda, dan pembayaran.</p>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
-            className="btn-action-primary-sm"
+            className="btn-outline-sm"
             onClick={handleSyncDenda}
             disabled={isSyncingDenda || isLoading || isSubmitting}
           >
-            {isSyncingDenda ? 'Menyinkronkan...' : 'Sinkronisasi Denda'}
+            {isSyncingDenda ? 'Menyinkronkan...' : 'Sinkronkan denda'}
           </button>
           <button
             type="button"
@@ -763,10 +675,10 @@ export default function PengembalianBuku({ currentUser }) {
             onClick={fetchAllData}
             disabled={isLoading || isSubmitting || isSyncingDenda}
           >
-            {isLoading ? 'Memuat...' : 'Muat Ulang'}
+            {isLoading ? 'Memuat...' : 'Muat ulang'}
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {(returnFeedback || actionError) && (
         <div className="toast-floating-wrapper" role="status" aria-live="polite">
@@ -814,11 +726,11 @@ export default function PengembalianBuku({ currentUser }) {
       )}
 
       <div className="circulation-card">
-        <h3 className="card-heading">Verifikasi Pengembalian</h3>
+        <h3 className="card-heading">Pengembalian dengan kode</h3>
         <form onSubmit={handleProcessReturn} className="circulation-form">
           <div className="form-group">
             <label className="form-label" htmlFor="return-code-input">
-              Masukkan Kode Eksemplar:
+              Kode eksemplar
             </label>
             <div className="input-group-btn">
               <input
@@ -834,11 +746,11 @@ export default function PengembalianBuku({ currentUser }) {
               <button type="submit" className="btn-primary" disabled={isSubmitting}>
                 {isSubmitting && processingDetailId === null
                   ? 'Memproses...'
-                  : 'Verifikasi & Kembalikan'}
+                  : 'Kembalikan'}
               </button>
             </div>
             <span className="form-hint">
-              Total nominal denda keterlambatan dihitung dan diperbarui otomatis di database setiap pergantian tanggal (tengah malam 00:00).
+              Pindai atau ketik kode eksemplar. Denda keterlambatan diperbarui otomatis setiap hari.
             </span>
           </div>
         </form>
@@ -846,45 +758,53 @@ export default function PengembalianBuku({ currentUser }) {
 
       {/* Navigasi Tab Pustakawan */}
       <div className="mt-8">
-        <div className="tab-filters" style={{ marginBottom: '14px' }}>
+        <div className="tab-filters ui-tabs" role="group" aria-label="Daftar pengembalian dan denda">
           <button
             type="button"
             className={`tab-btn ${activeTab === 'AKTIF' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'AKTIF'}
             onClick={() => handleSelectTab('AKTIF')}
           >
-            Daftar Buku Belum Kembali (Aktif) ({activeReturns.length})
+            Belum kembali ({activeReturns.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === 'DENDA' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'DENDA'}
             onClick={() => handleSelectTab('DENDA')}
           >
-            Koreksi &amp; Daftar Denda ({dendaRecords.length})
+            Denda ({dendaRecords.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === 'VERIFIKASI_BAYAR' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'VERIFIKASI_BAYAR'}
             onClick={() => handleSelectTab('VERIFIKASI_BAYAR')}
           >
-            Verifikasi Bukti Pembayaran Denda ({payments.length}
-            {pendingPaymentsCount > 0 ? ` • ${pendingPaymentsCount} Menunggu` : ''})
+            Bukti bayar ({payments.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${activeTab === 'RIWAYAT' ? 'active' : ''}`}
+            aria-pressed={activeTab === 'RIWAYAT'}
             onClick={() => handleSelectTab('RIWAYAT')}
           >
-            Riwayat Peminjaman ({historyRecords.length})
+            Riwayat ({historyRecords.length})
           </button>
         </div>
 
+        {activeTab === 'VERIFIKASI_BAYAR' && pendingPaymentsCount > 0 && (
+          <p className="adm-meta">{pendingPaymentsCount} bukti menunggu verifikasi</p>
+        )}
+
         <div className="search-filter-bar" style={{ marginBottom: '12px' }}>
-          <div className="search-input-box">
+          <SearchGroup inputId="cari-transaksi-kembali" label="Cari transaksi">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
+              id="cari-transaksi-kembali"
               type="text"
               className="search-input"
               placeholder="Cari no. transaksi, kode eksemplar, judul buku, atau nama/NIM anggota..."
@@ -901,7 +821,7 @@ export default function PengembalianBuku({ currentUser }) {
                 &times;
               </button>
             )}
-          </div>
+          </SearchGroup>
 
           {activeTab === 'DENDA' && (
             <div className="filter-select-box">
@@ -921,7 +841,7 @@ export default function PengembalianBuku({ currentUser }) {
               >
                 <option value="SEMUA">Semua</option>
                 <option value="LUNAS">Lunas</option>
-                <option value="BELUM_LUNAS">Belum Lunas</option>
+                <option value="BELUM_LUNAS">belum lunas</option>
               </select>
             </div>
           )}
@@ -994,7 +914,7 @@ export default function PengembalianBuku({ currentUser }) {
               onClick={retryLoadPayments}
               disabled={isLoadingPayments}
             >
-              {isLoadingPayments ? 'Memuat...' : 'Coba Lagi Pembayaran'}
+              {isLoadingPayments ? 'Memuat...' : 'Coba lagi Pembayaran'}
             </button>
           </div>
         )}
@@ -1003,35 +923,32 @@ export default function PengembalianBuku({ currentUser }) {
           <div className="empty-state-card">
             <p className="text-red">{fetchError}</p>
             <button type="button" className="btn-outline-sm" onClick={fetchAllData}>
-              Coba Lagi
+              Coba lagi
             </button>
           </div>
         ) : activeTab === 'AKTIF' ? (
           <div>
-            <h3 className="section-sub-title" style={{ marginBottom: '10px' }}>
-              Daftar Buku Belum Kembali (Aktif) ({filteredActiveReturns.length})
-            </h3>
             <div className="table-responsive-wrapper">
-              <table className="custom-table">
-                <thead>
-                  <tr>
-                    <th>No. Transaksi</th>
-                    <th>Judul &amp; Eksemplar</th>
-                    <th>Jatuh Tempo</th>
-                    <th>Keterlambatan / Denda</th>
-                    <th>Aksi</th>
+              <DataTable stack role="table" className="custom-table operation-table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">No. Transaksi</th>
+                    <th scope="col" role="columnheader">Judul &amp; Eksemplar</th>
+                    <th scope="col" role="columnheader">Jatuh tempo</th>
+                    <th scope="col" role="columnheader" className="text-right">Keterlambatan / denda</th>
+                    <th scope="col" role="columnheader">Aksi</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {isLoading ? (
-                    <tr>
-                      <td colSpan="5" className="text-center py-6">
-                        Memuat data pengembalian dari database...
+                    <tr role="row">
+                      <td role="cell" colSpan="5" className="text-center py-6">
+                        Memuat pengembalian…
                       </td>
                     </tr>
                   ) : filteredActiveReturns.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" className="text-center py-6">
+                    <tr role="row">
+                      <td role="cell" colSpan="5" className="text-center py-6">
                         {normalizedQuery
                           ? 'Tidak ada data peminjaman aktif yang sesuai dengan pencarian.'
                           : 'Tidak ada buku yang sedang dipinjam (semua sudah dikembalikan).'}
@@ -1046,8 +963,8 @@ export default function PengembalianBuku({ currentUser }) {
                         item.status_denda !== 'LUNAS';
 
                       return (
-                        <tr key={item.id_detail}>
-                          <td>
+                        <tr role="row" key={item.id_detail}>
+                          <td role="cell" data-label="No. Transaksi">
                             <strong>{item.nomor_transaksi}</strong>
                             {item.anggota && (
                               <div className="table-sub-text">
@@ -1055,7 +972,7 @@ export default function PengembalianBuku({ currentUser }) {
                               </div>
                             )}
                           </td>
-                          <td>
+                          <td role="cell" data-label="Judul & Eksemplar">
                             <div>{item.judul}</div>
                             <span className="table-sub-text">
                               {item.kode_eksemplar}
@@ -1064,16 +981,16 @@ export default function PengembalianBuku({ currentUser }) {
                                 : ''}
                             </span>
                           </td>
-                          <td>
+                          <td role="cell" data-label="Jatuh tempo">
                             <span
                               className={
                                 item.status === 'TERLAMBAT' ? 'text-red font-bold' : ''
                               }
                             >
-                              {formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}
+                              {displayDate(item.tanggal_jatuh_tempo)}
                             </span>
                           </td>
-                          <td>
+                          <td role="cell" data-label="Keterlambatan / denda" className="text-right">
                             {item.denda > 0 || item.hari_terlambat > 0 ? (
                               <div>
                                 <span
@@ -1089,21 +1006,21 @@ export default function PengembalianBuku({ currentUser }) {
                                     : ''}
                                 </span>
                                 <div className="table-sub-text">
-                                  Status: {String(item.status_denda || '').replace(/_/g, ' ')}
+                                  Status: {displayStatus(item.status_denda)}
                                   {item.riwayat_koreksi?.length > 0
                                     ? ` • Dikoreksi${
                                         item.riwayat_koreksi[0].waktu
-                                          ? ` (${formatKoreksiDate(item.riwayat_koreksi[0].waktu)})`
+                                          ? ` (${displayDate(item.riwayat_koreksi[0].waktu)})`
                                           : ''
                                       }`
                                     : ''}
                                 </div>
                               </div>
                             ) : (
-                              <span className="text-green">Tepat Waktu</span>
+                              <span className="text-green">Tepat waktu</span>
                             )}
                           </td>
-                          <td>
+                          <td role="cell" data-label="Aksi">
                             <div
                               style={{
                                 display: 'flex',
@@ -1118,7 +1035,7 @@ export default function PengembalianBuku({ currentUser }) {
                                 onClick={() => handleRowReturn(item)}
                                 disabled={isSubmitting}
                               >
-                                {isRowProcessing ? 'Memproses...' : 'Proses Kembali'}
+                                {isRowProcessing ? 'Memproses...' : 'Kembalikan'}
                               </button>
                               {canKoreksi && (
                                 <button
@@ -1136,7 +1053,7 @@ export default function PengembalianBuku({ currentUser }) {
                     })
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
             {renderPaginationControls()}
           </div>
@@ -1146,46 +1063,43 @@ export default function PengembalianBuku({ currentUser }) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                justifyContent: 'flex-end',
                 flexWrap: 'wrap',
-                gap: '10px',
-                marginBottom: '10px',
+                gap: '8px',
+                marginBottom: '12px',
               }}
             >
-              <h3 className="section-sub-title" style={{ margin: 0 }}>
-                Daftar Tagihan &amp; Koreksi Denda ({filteredDendaRecords.length})
-              </h3>
               <button
                 type="button"
                 className="btn-warn-sm"
                 onClick={handleOpenBulkKoreksiModal}
               >
-                Koreksi Denda Massal ({unpaidDendaRecords.length} Belum Lunas)
+                Koreksi denda massal ({unpaidDendaRecords.length} belum lunas)
               </button>
             </div>
             <div className="table-responsive-wrapper">
-              <table className="custom-table">
-                <thead>
-                  <tr>
-                    <th>No. Transaksi &amp; Anggota</th>
-                    <th>Judul &amp; Status Buku</th>
-                    <th>Keterlambatan</th>
-                    <th>Nominal Denda &amp; Riwayat Koreksi</th>
-                    <th>Status Denda</th>
-                    <th>Aksi</th>
+              <DataTable stack role="table" className="custom-table operation-table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">No. Transaksi &amp; Anggota</th>
+                    <th scope="col" role="columnheader">Judul &amp; Status Buku</th>
+                    <th scope="col" role="columnheader">Keterlambatan</th>
+                    <th scope="col" role="columnheader">Nominal Denda &amp; Riwayat Koreksi</th>
+                    <th scope="col" role="columnheader">Status Denda</th>
+                    <th scope="col" role="columnheader">Aksi</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {filteredDendaRecords.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="text-center py-6">
+                    <tr role="row">
+                      <td role="cell" colSpan="6" className="text-center py-6">
                         Tidak ada data denda keterlambatan yang ditemukan.
                       </td>
                     </tr>
                   ) : (
                     paginatedDendaRecords.map((item) => (
-                      <tr key={item.id_detail}>
-                        <td>
+                      <tr role="row" key={item.id_detail}>
+                        <td role="cell" data-label="No. Transaksi & Anggota">
                           <strong>{item.nomor_transaksi}</strong>
                           {item.anggota && (
                             <div className="table-sub-text">
@@ -1193,30 +1107,30 @@ export default function PengembalianBuku({ currentUser }) {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td role="cell" data-label="Judul & Status Buku">
                           <div>{item.judul}</div>
                           <span className="table-sub-text">
                             {item.kode_eksemplar} •{' '}
                             {item.status === 'SELESAI'
-                              ? `Sudah Kembali (${formatDateDdMmYyyy(item.tanggal_kembali)})`
-                              : 'Belum Kembali'}
+                              ? `Sudah kembali (${displayDate(item.tanggal_kembali)})`
+                              : 'Belum kembali'}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Keterlambatan">
                           <strong>{item.hari_terlambat} hari</strong>
                           <div className="table-sub-text">
-                            Jatuh tempo: {formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}
+                            Jatuh tempo: {displayDate(item.tanggal_jatuh_tempo)}
                           </div>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Nominal Denda & Riwayat Koreksi">
                           <strong className="text-red">
                             Rp {item.denda.toLocaleString('id-ID')}
                           </strong>
                           {item.riwayat_koreksi?.length > 0 && (
-                            <div className="table-sub-text" style={{ color: '#065f46' }}>
+                            <div className="table-sub-text text-green">
                               Dikoreksi
                               {item.riwayat_koreksi[0].waktu
-                                ? ` (${formatKoreksiDate(item.riwayat_koreksi[0].waktu)})`
+                                ? ` (${displayDate(item.riwayat_koreksi[0].waktu)})`
                                 : ''}{' '}
                               dari Rp{' '}
                               {item.riwayat_koreksi[0].nominal_lama.toLocaleString('id-ID')}: &quot;
@@ -1224,18 +1138,18 @@ export default function PengembalianBuku({ currentUser }) {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td role="cell" data-label="Status denda">
                           <span
                             className={`status-pill ${
                               item.status_denda === 'LUNAS'
-                                ? 'status-active'
+                                ? 'status-returned'
                                 : 'status-danger'
                             }`}
                           >
-                            {String(item.status_denda || '').replace(/_/g, ' ')}
+                            {displayStatus(item.status_denda)}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Aksi">
                           {item.status_denda !== 'LUNAS' ? (
                             <button
                               type="button"
@@ -1252,37 +1166,34 @@ export default function PengembalianBuku({ currentUser }) {
                     ))
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
             {renderPaginationControls()}
           </div>
         ) : activeTab === 'VERIFIKASI_BAYAR' ? (
           <div>
-            <h3 className="section-sub-title" style={{ marginBottom: '10px' }}>
-              Daftar Verifikasi Pembayaran Denda ({filteredPayments.length})
-            </h3>
             <div className="table-responsive-wrapper">
-              <table className="custom-table">
-                <thead>
-                  <tr>
-                    <th>Anggota &amp; Waktu Unggah</th>
-                    <th>Transaksi &amp; Buku</th>
-                    <th>Nominal Bayar</th>
-                    <th>Bukti Pembayaran</th>
-                    <th>Status Verifikasi</th>
-                    <th>Aksi</th>
+              <DataTable stack role="table" className="custom-table operation-table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">Anggota &amp; waktu unggah</th>
+                    <th scope="col" role="columnheader">Transaksi &amp; Buku</th>
+                    <th scope="col" role="columnheader">Nominal bayar</th>
+                    <th scope="col" role="columnheader">Bukti pembayaran</th>
+                    <th scope="col" role="columnheader">Status verifikasi</th>
+                    <th scope="col" role="columnheader">Aksi</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {isLoadingPayments ? (
-                    <tr>
-                      <td colSpan="6" className="text-center py-6">
+                    <tr role="row">
+                      <td role="cell" colSpan="6" className="text-center py-6">
                         Memuat daftar bukti pembayaran denda...
                       </td>
                     </tr>
                   ) : filteredPayments.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="text-center py-6">
+                    <tr role="row">
+                      <td role="cell" colSpan="6" className="text-center py-6">
                         {paymentsError
                           ? 'Gagal memuat daftar bukti pembayaran denda.'
                           : 'Belum ada bukti pembayaran denda yang diunggah oleh anggota.'}
@@ -1290,17 +1201,17 @@ export default function PengembalianBuku({ currentUser }) {
                     </tr>
                   ) : (
                     paginatedPayments.map((payment) => (
-                      <tr key={payment.id_pembayaran}>
-                        <td>
+                      <tr role="row" key={payment.id_pembayaran}>
+                        <td role="cell" data-label="Anggota & waktu unggah">
                           <strong>{payment.anggota?.nama || '-'}</strong>
                           <div className="table-sub-text">
                             {payment.anggota?.pengenal || '-'}
                             {payment.waktu_unggah
-                              ? ` • ${formatDateTimeDdMmYyyy(payment.waktu_unggah)}`
+                              ? ` • ${displayDateTime(payment.waktu_unggah)}`
                               : ''}
                           </div>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Transaksi & Buku">
                           {payment.rincian?.length > 0 ? (
                             payment.rincian.map((r) => (
                               <div key={r.id_rincian || r.id_denda}>
@@ -1314,35 +1225,35 @@ export default function PengembalianBuku({ currentUser }) {
                             <span>-</span>
                           )}
                         </td>
-                        <td>
+                        <td role="cell" data-label="Nominal bayar">
                           <strong>
                             Rp {payment.nominal_bayar.toLocaleString('id-ID')}
                           </strong>
                         </td>
-                        <td>
+                        <td role="cell" data-label="Bukti pembayaran">
                           {payment.path_bukti ? (
                             <button
                               type="button"
                               className="btn-outline-sm"
                               onClick={() => handleOpenPaymentModal(payment)}
                             >
-                              Lihat Bukti
+                              Lihat bukti
                             </button>
                           ) : (
                             <span className="table-sub-text">Tidak ada berkas</span>
                           )}
                         </td>
-                        <td>
+                        <td role="cell" data-label="Status verifikasi">
                           <span
                             className={`status-pill ${
                               formatPaymentStatusLabel(payment.status) === 'LUNAS'
-                                ? 'status-active'
+                                ? 'status-returned'
                                 : formatPaymentStatusLabel(payment.status) === 'DITOLAK'
                                 ? 'status-danger'
-                                : 'status-done'
+                                : 'status-warning'
                             }`}
                           >
-                            {formatPaymentStatusLabel(payment.status)}
+                            {displayStatus(formatPaymentStatusLabel(payment.status))}
                           </span>
                           {payment.alasan_penolakan && (
                             <div className="table-sub-text text-red">
@@ -1350,7 +1261,7 @@ export default function PengembalianBuku({ currentUser }) {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td role="cell" data-label="Aksi">
                           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                             <button
                               type="button"
@@ -1358,8 +1269,8 @@ export default function PengembalianBuku({ currentUser }) {
                               onClick={() => handleOpenPaymentModal(payment)}
                             >
                               {formatPaymentStatusLabel(payment.status) === 'MENUNGGU VERIFIKASI'
-                                ? 'Periksa & Verifikasi'
-                                : 'Detail Bukti'}
+                                ? 'Periksa & verifikasi'
+                                : 'Detail bukti'}
                             </button>
                           </div>
                         </td>
@@ -1367,31 +1278,28 @@ export default function PengembalianBuku({ currentUser }) {
                     ))
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
             {renderPaginationControls()}
           </div>
         ) : (
           <div>
-            <h3 className="section-sub-title" style={{ marginBottom: '10px' }}>
-              Riwayat Peminjaman Keseluruhan ({filteredHistoryRecords.length})
-            </h3>
             <div className="table-responsive-wrapper">
-              <table className="custom-table">
-                <thead>
-                  <tr>
-                    <th>No. Transaksi &amp; Anggota</th>
-                    <th>Judul &amp; Eksemplar</th>
-                    <th>Tgl Pinjam &amp; Jatuh Tempo</th>
-                    <th>Tgl Kembali</th>
-                    <th>Denda</th>
-                    <th>Status</th>
+              <DataTable stack role="table" className="custom-table operation-table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">No. Transaksi &amp; Anggota</th>
+                    <th scope="col" role="columnheader">Judul &amp; Eksemplar</th>
+                    <th scope="col" role="columnheader">Tanggal pinjam &amp; Jatuh tempo</th>
+                    <th scope="col" role="columnheader">Tanggal kembali</th>
+                    <th scope="col" role="columnheader">Denda</th>
+                    <th scope="col" role="columnheader">Status</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {filteredHistoryRecords.length === 0 ? (
-                    <tr>
-                      <td colSpan="6" className="text-center py-6">
+                    <tr role="row">
+                      <td role="cell" colSpan="6" className="text-center py-6">
                         Tidak ada riwayat peminjaman yang ditemukan.
                       </td>
                     </tr>
@@ -1401,8 +1309,8 @@ export default function PengembalianBuku({ currentUser }) {
                       const isOverdue = item.status === 'TERLAMBAT';
 
                       return (
-                        <tr key={item.id_detail}>
-                          <td>
+                        <tr role="row" key={item.id_detail}>
+                          <td role="cell" data-label="No. Transaksi & Anggota">
                             <strong>{item.nomor_transaksi}</strong>
                             {item.anggota && (
                               <div className="table-sub-text">
@@ -1410,7 +1318,7 @@ export default function PengembalianBuku({ currentUser }) {
                               </div>
                             )}
                           </td>
-                          <td>
+                          <td role="cell" data-label="Judul & Eksemplar">
                             <div>{item.judul}</div>
                             <span className="table-sub-text">
                               {item.kode_eksemplar}
@@ -1419,20 +1327,20 @@ export default function PengembalianBuku({ currentUser }) {
                                 : ''}
                             </span>
                           </td>
-                          <td>
-                            <div>Pinjam: {formatDateDdMmYyyy(item.tanggal_pinjam)}</div>
+                          <td role="cell" data-label="Tanggal pinjam & Jatuh tempo">
+                            <div>Pinjam: {displayDate(item.tanggal_pinjam)}</div>
                             <div className="table-sub-text">
-                              Tempo: {formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}
+                              Tempo: {displayDate(item.tanggal_jatuh_tempo)}
                             </div>
                           </td>
-                          <td>
+                          <td role="cell" data-label="Tanggal kembali">
                             {item.tanggal_kembali ? (
-                              <span>{formatDateDdMmYyyy(item.tanggal_kembali)}</span>
+                              <span>{displayDate(item.tanggal_kembali)}</span>
                             ) : (
-                              <span className="table-sub-text">Belum Kembali</span>
+                              <span className="table-sub-text">Belum kembali</span>
                             )}
                           </td>
-                          <td>
+                          <td role="cell" data-label="Denda">
                             {item.denda > 0 || item.hari_terlambat > 0 ? (
                               <div>
                                 <strong
@@ -1444,28 +1352,28 @@ export default function PengembalianBuku({ currentUser }) {
                                 </strong>
                                 <div className="table-sub-text">
                                   {item.hari_terlambat} hari •{' '}
-                                  {String(item.status_denda || '').replace(/_/g, ' ')}
+                                  {displayStatus(item.status_denda)}
                                 </div>
                               </div>
                             ) : (
-                              <span className="text-green">Tepat Waktu</span>
+                              <span className="text-green">Tepat waktu</span>
                             )}
                           </td>
-                          <td>
+                          <td role="cell" data-label="Status">
                             <span
                               className={`status-pill ${
                                 isReturned
-                                  ? 'status-done'
+                                  ? 'status-returned'
                                   : isOverdue
-                                  ? 'status-danger'
+                                  ? 'status-warning'
                                   : 'status-active'
                               }`}
                             >
                               {isReturned
-                                ? 'DIKEMBALIKAN'
+                                ? 'Dikembalikan'
                                 : isOverdue
-                                ? 'TERLAMBAT'
-                                : 'SEDANG DIPINJAM'}
+                                ? 'Terlambat'
+                                : 'Dipinjam'}
                             </span>
                           </td>
                         </tr>
@@ -1473,14 +1381,14 @@ export default function PengembalianBuku({ currentUser }) {
                     })
                   )}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
             {renderPaginationControls()}
           </div>
         )}
       </div>
 
-      {/* Modal Koreksi Denda Massal */}
+      {/* Modal Koreksi denda massal */}
       <Modal
         isOpen={isBulkKoreksiOpen}
         title="Koreksi Denda Keterlambatan Massal"
@@ -1505,7 +1413,7 @@ export default function PengembalianBuku({ currentUser }) {
                 onChange={(e) => setBulkTargetStatus(e.target.value)}
               >
                 <option value="SEMUA">
-                  Semua Belum Lunas ({unpaidDendaRecords.length})
+                  Semua belum lunas ({unpaidDendaRecords.length})
                 </option>
                 <option value="BELUM_KEMBALI">
                   Belum Mengembalikan Saja ({unpaidUnreturnedCount})
@@ -1571,7 +1479,7 @@ export default function PengembalianBuku({ currentUser }) {
 
           <div className="form-group">
             <label className="form-label" htmlFor="bulk-alasan-input">
-              Alasan Koreksi Denda Massal *
+              Alasan Koreksi denda massal *
             </label>
             <input
               id="bulk-alasan-input"
@@ -1674,7 +1582,7 @@ export default function PengembalianBuku({ currentUser }) {
                     <li key={k.id_koreksi}>
                       {k.waktu && (
                         <span className="table-sub-text" style={{ fontWeight: 600 }}>
-                          [{formatKoreksiDate(k.waktu)}]{' '}
+                          [{displayDate(k.waktu)}]{' '}
                         </span>
                       )}
                       Rp {k.nominal_lama.toLocaleString('id-ID')} &rarr;{' '}
@@ -1736,10 +1644,10 @@ export default function PengembalianBuku({ currentUser }) {
         )}
       </Modal>
 
-      {/* Modal Lihat & Verifikasi Bukti Pembayaran Denda */}
+      {/* Modal Lihat & Verifikasi Bukti pembayaran Denda */}
       <Modal
         isOpen={Boolean(selectedPayment)}
-        title="Verifikasi Bukti Pembayaran Denda"
+        title="Verifikasi Bukti pembayaran Denda"
         onClose={handleClosePaymentModal}
       >
         {selectedPayment && (
@@ -1755,7 +1663,7 @@ export default function PengembalianBuku({ currentUser }) {
                 </span>
               </div>
               <div className="meta-item">
-                <span className="meta-label">Nominal Bayar:</span>
+                <span className="meta-label">Nominal bayar:</span>
                 <span className="meta-val">
                   Rp {(selectedPayment.nominal_bayar || 0).toLocaleString('id-ID')}
                 </span>
@@ -1763,7 +1671,7 @@ export default function PengembalianBuku({ currentUser }) {
               <div className="meta-item">
                 <span className="meta-label">Status Saat Ini:</span>
                 <span className="meta-val">
-                  {formatPaymentStatusLabel(selectedPayment.status)}
+                  {displayStatus(formatPaymentStatusLabel(selectedPayment.status))}
                 </span>
               </div>
               {selectedPayment.alasan_penolakan && (
@@ -1784,21 +1692,21 @@ export default function PengembalianBuku({ currentUser }) {
               <div
                 style={{
                   textAlign: 'center',
-                  padding: '12px',
-                  backgroundColor: '#f8faf9',
-                  border: '1px solid #d5e2da',
-                  borderRadius: '8px',
+                  padding: 'var(--space-3)',
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-xl)',
                 }}
               >
                 <ReceiptImage
                   src={selectedPayment.path_bukti}
                   pengenal={currentUser?.pengenal}
-                  alt="Bukti Pembayaran Denda Anggota"
+                  alt="Bukti pembayaran Denda Anggota"
                   style={{
                     maxWidth: '100%',
                     maxHeight: '300px',
                     objectFit: 'contain',
-                    borderRadius: '6px',
+                    borderRadius: 'calc(var(--radius-xl) - var(--space-3) - 1px)',
                   }}
                 />
               </div>
@@ -1809,7 +1717,7 @@ export default function PengembalianBuku({ currentUser }) {
                 {showRejectInput && (
                   <div className="form-group">
                     <label className="form-label" htmlFor="alasan-penolakan-input">
-                      Alasan Penolakan Bukti Pembayaran *
+                      Alasan Penolakan Bukti pembayaran *
                     </label>
                     <input
                       id="alasan-penolakan-input"

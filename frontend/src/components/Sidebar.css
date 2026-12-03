@@ -12,30 +12,53 @@
 }
 
 .app-sidebar.app-sidebar {
-  border-right: 1px solid var(--color-border);
+  border-right-color: var(--color-border-subtle);
 }
 
 .app-sidebar .nav-list {
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .app-sidebar .nav-button {
-  gap: 10px;
-  padding: 9px 12px;
-  border: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-navigation);
+  background: transparent;
+  color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: var(--font-size-data);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .app-sidebar .nav-button .nav-icon {
-  color: var(--text-subtle);
-  transition: color 0.15s ease;
+  display: grid;
+  flex: 0 0 var(--space-4);
+  place-items: center;
 }
 
 .app-sidebar .nav-button .nav-icon svg {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-sidebar .nav-button .nav-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .app-sidebar .nav-button:hover {
@@ -44,7 +67,7 @@
 }
 
 .app-sidebar .system-pill {
-  font-size: 0.68rem;
+  font-size: var(--font-size-badge);
 }
 
 .app-sidebar .nav-button:focus-visible {
@@ -52,27 +75,11 @@
   outline-offset: 2px;
 }
 
-/* Menu aktif: latar hijau lembut + garis aksen tipis di kiri */
 .app-sidebar .nav-button.active {
-  background-color: var(--green-bg-soft);
-  color: var(--green-dark);
-  font-weight: 700;
+  background-color: var(--green-dark);
+  color: var(--color-white);
+  font-weight: 600;
   box-shadow: none;
-}
-
-.app-sidebar .nav-button.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background-color: var(--green-accent);
-}
-
-.app-sidebar .nav-button.active .nav-icon {
-  color: var(--green-accent);
 }
 
 /* ---------- Laptop: sidebar menempel, tidak ikut ter-scroll ---------- */
@@ -88,8 +95,7 @@
 
 /* Pengguna yang mematikan animasi */
 @media (prefers-reduced-motion: reduce) {
-  .app-sidebar .nav-button,
-  .app-sidebar .nav-button .nav-icon {
+  .app-sidebar .nav-button {
     transition: none;
   }
 }

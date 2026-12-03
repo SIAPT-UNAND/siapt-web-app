@@ -49,7 +49,7 @@ describe('KelolaHakAkses', () => {
     expect(await screen.findByText('2311523041')).toBeInTheDocument();
     expect(screen.getAllByText('Anggota').length).toBe(2);
     expect(screen.getByText('Nonaktif')).toBeInTheDocument();
-    expect(screen.getByText(/tidak dapat diubah di aplikasi/)).toBeInTheDocument();
+    expect(screen.getByText('Tetapkan peran akun dengan hak akses baku.')).toBeInTheDocument();
     expect(service.daftarAkun).toHaveBeenCalledWith({ q: '', halaman: 1, per_halaman: 10 });
   });
 
@@ -176,7 +176,7 @@ describe('KelolaHakAkses: peran yang belum ada di database', () => {
 
     const pengelola = within(dialog).getByRole('radio', { name: 'Pengelola' });
     expect(pengelola).toBeDisabled();
-    expect(within(dialog).getByText(/Belum tersedia di database/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Peran belum tersedia. Hubungi pengelola sistem.')).toBeInTheDocument();
     expect(within(dialog).getByRole('radio', { name: 'Pustakawan' })).toBeEnabled();
   });
 });

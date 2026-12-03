@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
+import { Badge, Button, DataTable, EmptyState, PageHeader, SearchGroup } from '../../components/ui/Display.jsx';
 import './publik.css';
 
 const ITEMS_PER_PAGE = 15; // Maksimal 15 buku per halaman (sama seperti Katalog Anggota)
@@ -113,9 +114,8 @@ export default function KatalogPublik({
 
           <div className="public-catalog-nav-right">
             {onBackToLanding && (
-              <button
+              <Button
                 type="button"
-                className="btn-outline-sm public-nav-back-btn"
                 onClick={onBackToLanding}
               >
                 <svg
@@ -133,7 +133,7 @@ export default function KatalogPublik({
                   <polyline points="12 19 5 12 12 5"></polyline>
                 </svg>
                 <span>Kembali ke Beranda</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -142,27 +142,26 @@ export default function KatalogPublik({
       <main className="public-catalog-main">
         <section className="catalog-section">
           {/* Header Katalog Publik */}
-          <div className="page-header-row">
+          <PageHeader className="page-header-row">
             <div>
               <h1 className="page-title">Katalog Koleksi Pustaka</h1>
               <p className="page-subtitle">
-                Fasilitas pencarian koleksi buku umum Perpustakaan Universitas Andalas
+                Cari koleksi umum Perpustakaan UNAND.
               </p>
             </div>
             <div className="header-actions-group">
               {onRefreshCollections && (
-                <button
+                <Button
                   type="button"
-                  className="btn-outline-sm"
                   onClick={onRefreshCollections}
                   disabled={isLoadingCollections}
-                  title="Muat ulang data dari database"
+                  title="Muat ulang katalog"
                 >
-                  {isLoadingCollections ? 'Memuat...' : 'Segarkan Katalog'}
-                </button>
+                  {isLoadingCollections ? 'Memuat...' : 'Muat ulang'}
+                </Button>
               )}
             </div>
-          </div>
+          </PageHeader>
 
           {/* Bar Pencarian Multi-Kriteria & Filter (Sama seperti Katalog Anggota) */}
           <div className="search-filter-bar">
@@ -179,21 +178,22 @@ export default function KatalogPublik({
                   setCurrentPage(1);
                 }}
               >
-                <option value="all">Semua Kriteria</option>
-                <option value="judul">Judul Buku</option>
-                <option value="penulis">Penulis / Pengarang</option>
+                <option value="all">Semua kriteria</option>
+                <option value="judul">Judul buku</option>
+                <option value="penulis">Penulis / pengarang</option>
                 <option value="isbn">ISBN</option>
                 <option value="penerbit">Penerbit</option>
                 <option value="kategori">Kategori</option>
               </select>
             </div>
 
-            <div className="search-input-box">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <SearchGroup inputId="publik-search-query" label="Kata kunci">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
               <input
+                id="publik-search-query"
                 type="text"
                 className="search-input"
                 placeholder={
@@ -207,7 +207,7 @@ export default function KatalogPublik({
                     ? 'Ketik nama penerbit...'
                     : searchBy === 'kategori'
                     ? 'Ketik kategori koleksi...'
-                    : 'Cari judul, penulis, ISBN, penerbit, atau kategori...'
+                    : 'Cari judul, penulis, ISBN…'
                 }
                 value={searchQuery}
                 onChange={(e) => {
@@ -228,7 +228,7 @@ export default function KatalogPublik({
                   &times;
                 </button>
               )}
-            </div>
+            </SearchGroup>
 
             <button
               type="button"
@@ -282,11 +282,8 @@ export default function KatalogPublik({
 
           {/* Pesan Error Koneksi Database jika ada */}
           {collectionError && (
-            <div
-              className="search-status-bar"
-              style={{ borderColor: '#fecaca', backgroundColor: '#fef2f2', color: '#991b1b' }}
-            >
-              <span>⚠️ {collectionError}</span>
+            <div className="search-status-bar search-status-bar--error" role="alert">
+              <span>{collectionError}</span>
               {onRefreshCollections && (
                 <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
                   Coba Lagi
@@ -298,31 +295,19 @@ export default function KatalogPublik({
           {/* Grid Kartu Koleksi Buku (Khusus Pencarian & Informasi Katalog, Tanpa Peminjaman) */}
           <div className="collection-grid">
             {isLoadingCollections ? (
-              <div className="empty-state-card">
-                <p>Sedang memuat katalog koleksi dari database...</p>
-              </div>
+              <EmptyState className="empty-state-card" role="status">
+                <p>Sedang memuat katalog koleksi…</p>
+              </EmptyState>
             ) : filteredCollections.length === 0 ? (
-              <div className="empty-state-card">
-                <svg
-                  width="48"
-                  height="48"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                </svg>
+              <EmptyState className="empty-state-card">
                 <p>Tidak ada koleksi buku yang cocok dengan kriteria pencarian.</p>
-                <button
+                <Button
                   type="button"
-                  className="btn-outline-sm"
                   onClick={resetAllFilters}
                 >
                   Reset Pencarian
-                </button>
-              </div>
+                </Button>
+              </EmptyState>
             ) : (
               paginatedCollections.map((book) => {
                 const isReady = book.stok_tersedia > 0;
@@ -339,53 +324,50 @@ export default function KatalogPublik({
                         author={book.pengarang}
                         category={book.kategori}
                         size="md"
+                        className="catalog-cover"
                       />
                     </div>
 
                     <div className="book-card-content">
                       <div className="book-card-top">
                         <span className="book-category-tag">{book.kategori}</span>
-                        <span className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`}>
-                          {isReady ? `Tersedia (${book.stok_tersedia})` : 'Dipinjam Penuh'}
-                        </span>
+                        <Badge className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`} tone={isReady ? 'success' : 'warning'}>
+                          {isReady ? `Tersedia (${book.stok_tersedia})` : 'Habis'}
+                        </Badge>
                       </div>
 
                       <h3
                         className="book-title hover-link"
+                        title={book.judul}
                         onClick={() => setSelectedBookForDetail(book)}
                       >
                         {book.judul}
                       </h3>
                       <p className="book-author">
-                        Oleh: <strong>{book.pengarang}</strong>
+                        <strong>{book.pengarang}</strong>
                       </p>
 
                       <div className="book-meta-list">
                         <div className="meta-item">
-                          <span className="meta-label">Penerbit:</span>
+                          <span className="meta-label">Penerbit</span>
                           <span className="meta-val">
                             {book.penerbit || '-'} {book.tahun_terbit ? `(${book.tahun_terbit})` : ''}
                           </span>
                         </div>
                         <div className="meta-item">
-                          <span className="meta-label">ISBN:</span>
+                          <span className="meta-label">ISBN</span>
                           <span className="meta-val">{book.isbn || '-'}</span>
                         </div>
                         <div className="meta-item">
-                          <span className="meta-label">Lokasi Rak:</span>
+                          <span className="meta-label">Lokasi rak</span>
                           <span className="meta-val text-green-bold">{book.lokasi_rak || '-'}</span>
                         </div>
                       </div>
-
-                      <div className="book-card-actions public-book-actions">
-                        <button
-                          type="button"
-                          className="btn-primary public-detail-btn"
-                          onClick={() => setSelectedBookForDetail(book)}
-                        >
-                          <span>Lihat Detail Buku</span>
-                        </button>
-                      </div>
+                    </div>
+                    <div className="book-card-actions">
+                      <Button type="button" onClick={() => setSelectedBookForDetail(book)}>
+                        Lihat detail buku
+                      </Button>
                     </div>
                   </article>
                 );
@@ -395,44 +377,46 @@ export default function KatalogPublik({
 
           {/* Bar Navigasi Halaman (Pagination - Maksimal 15 Buku per Halaman) */}
           {!isLoadingCollections && filteredCollections.length > 0 && (
-            <div className="pagination-bar">
-              <span className="pagination-info">
+            <nav className="ui-pagination" aria-label="Paginasi">
+              <span className="ui-pagination-caption">
                 Menampilkan <strong>{startIndex + 1}</strong>–
                 <strong>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)}</strong> dari{' '}
                 <strong>{filteredCollections.length}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
               </span>
 
-              <div className="pagination-controls">
-                <button
+              <div className="ui-pagination-controls">
+                <Button
                   type="button"
-                  className="pagination-btn"
+                  size="small"
                   disabled={safeCurrentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 >
-                  &laquo; Sebelumnya
-                </button>
+                  Sebelumnya
+                </Button>
 
                 {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
+                  <Button
                     key={pageNum}
                     type="button"
-                    className={`pagination-btn ${safeCurrentPage === pageNum ? 'active' : ''}`}
+                    size="small"
+                    aria-label={`Halaman ${pageNum}`}
+                    aria-current={safeCurrentPage === pageNum ? 'page' : undefined}
                     onClick={() => setCurrentPage(pageNum)}
                   >
                     {pageNum}
-                  </button>
+                  </Button>
                 ))}
 
-                <button
+                <Button
                   type="button"
-                  className="pagination-btn"
+                  size="small"
                   disabled={safeCurrentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 >
-                  Selanjutnya &raquo;
-                </button>
+                  Selanjutnya
+                </Button>
               </div>
-            </div>
+            </nav>
           )}
 
           {/* Modal Detail Buku Publik (Hanya Informasi Buku & Eksemplar, Tanpa Peminjaman) */}
@@ -531,13 +515,13 @@ export default function KatalogPublik({
                         Daftar Kode Eksemplar ({selectedBookForDetail.eksemplar.length} Eksemplar)
                       </h4>
                       <div className="eksemplar-table-wrapper">
-                        <table className="eksemplar-input-table">
+                        <DataTable className="eksemplar-input-table">
                           <thead>
                             <tr>
-                              <th style={{ width: '50px' }}>No</th>
-                              <th>Kode Eksemplar</th>
-                              <th>Lokasi Rak</th>
-                              <th>Status</th>
+                              <th scope="col" style={{ width: '50px' }}>No</th>
+                              <th scope="col">Kode eksemplar</th>
+                              <th scope="col">Lokasi rak</th>
+                              <th scope="col">Status</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -562,19 +546,19 @@ export default function KatalogPublik({
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </DataTable>
                       </div>
                     </div>
                   )}
 
                 <div className="modal-actions-row">
-                  <button
+                  <Button
                     type="button"
-                    className="btn-primary"
+                    variant="primary"
                     onClick={() => setSelectedBookForDetail(null)}
                   >
                     Tutup
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -588,8 +572,9 @@ export default function KatalogPublik({
           >
             <div className="filter-modal-content">
               <div className="form-group">
-                <label className="form-label">Pilih Kategori:</label>
+                <label className="form-label" htmlFor="publik-filter-category">Kategori</label>
                 <select
+                  id="publik-filter-category"
                   className="form-control"
                   value={selectedCategory}
                   onChange={(e) => {
@@ -623,9 +608,8 @@ export default function KatalogPublik({
               </div>
 
               <div className="modal-actions-row">
-                <button
+                <Button
                   type="button"
-                  className="btn-outline-sm"
                   onClick={() => {
                     setSelectedCategory('Semua');
                     setOnlyAvailable(false);
@@ -634,14 +618,14 @@ export default function KatalogPublik({
                   }}
                 >
                   Reset Filter
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="btn-primary"
+                  variant="primary"
                   onClick={() => setIsFilterModalOpen(false)}
                 >
                   Terapkan Filter
-                </button>
+                </Button>
               </div>
             </div>
           </Modal>

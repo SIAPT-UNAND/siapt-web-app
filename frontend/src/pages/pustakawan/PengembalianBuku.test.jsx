@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import PengembalianBuku from './PengembalianBuku.jsx';
 
 function mockJsonResponse(body, ok = true, status = 200) {
@@ -80,7 +80,7 @@ describe('PengembalianBuku', () => {
     );
 
     // Klik tombol Sinkronisasi Denda
-    fireEvent.click(screen.getByRole('button', { name: 'Sinkronisasi Denda' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sinkronkan denda' }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/pengembalian/sync-denda',
@@ -139,7 +139,7 @@ describe('PengembalianBuku', () => {
 
     render(<PengembalianBuku currentUser={{ pengenal: '198805122014042001' }} />);
 
-    const returnButton = await screen.findByRole('button', { name: 'Proses Kembali' });
+    const returnButton = await within(await screen.findByRole('table')).findByRole('button', { name: 'Kembalikan' });
     fireEvent.click(returnButton);
 
     await waitFor(() => {
@@ -314,15 +314,15 @@ describe('PengembalianBuku', () => {
     });
 
     // Tab Koreksi & Daftar Denda
-    fireEvent.click(screen.getByRole('button', { name: /Koreksi & Daftar Denda/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Denda \(/ }));
     const dendaSelect = screen.getByLabelText('Filter status denda');
     fireEvent.change(dendaSelect, { target: { value: 'LUNAS' } });
     expect(screen.getByText('TRX-LUNAS-01')).toBeInTheDocument();
     expect(screen.queryByText('TRX-BELUM-02')).not.toBeInTheDocument();
 
     // Tab Verifikasi Bukti Pembayaran Denda + Tolak Bukti
-    fireEvent.click(screen.getByRole('button', { name: /Verifikasi Bukti Pembayaran Denda/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Periksa & Verifikasi' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bukti bayar \(/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Periksa & verifikasi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tolak' }));
     fireEvent.change(screen.getByLabelText(/Alasan Penolakan Bukti Pembayaran/i), {
       target: { value: 'Bukti tidak terbaca' },
@@ -337,8 +337,8 @@ describe('PengembalianBuku', () => {
     });
 
     // Tab Riwayat Peminjaman + Pencarian
-    fireEvent.click(screen.getByRole('button', { name: /Riwayat Peminjaman/i }));
-    const searchInput = screen.getByPlaceholderText(/Cari no\. transaksi/i);
+    fireEvent.click(screen.getByRole('button', { name: /^Riwayat \(/ }));
+    const searchInput = screen.getByLabelText('Cari transaksi');
     fireEvent.change(searchInput, { target: { value: 'TIDAK-ADA' } });
     fireEvent.click(screen.getByRole('button', { name: 'Hapus pencarian' }));
   });
@@ -388,7 +388,7 @@ describe('PengembalianBuku', () => {
 
     expect(await screen.findByText('TRX-BELUM-02')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Koreksi & Daftar Denda/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Denda \(/ }));
     fireEvent.click(screen.getByRole('button', { name: /Koreksi Denda Massal/i }));
 
     fireEvent.change(screen.getByLabelText(/Sasaran Status Pengembalian Buku/i), {
@@ -448,14 +448,14 @@ describe('PengembalianBuku', () => {
     render(<PengembalianBuku currentUser={{ pengenal: '198805122014042001' }} />);
 
     expect(await screen.findByText(/Server API backend/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
 
     expect(await screen.findByText('TRX-PAGE-22')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Selanjutnya/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Berikutnya' }));
     expect(await screen.findByText('TRX-PAGE-01')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Sebelumnya/i }));
     expect(await screen.findByText('TRX-PAGE-22')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Halaman 2' }));
     expect(await screen.findByText('TRX-PAGE-01')).toBeInTheDocument();
   });
 
@@ -585,14 +585,14 @@ describe('PengembalianBuku', () => {
     expect(await screen.findByText('TRX-TIE-01')).toBeInTheDocument();
 
     // Sync denda gagal
-    fireEvent.click(screen.getByRole('button', { name: 'Sinkronisasi Denda' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sinkronkan denda' }));
     expect(await screen.findByText('Gagal sinkron')).toBeInTheDocument();
 
     // Form return gagal
-    fireEvent.change(screen.getByLabelText(/Masukkan Kode Eksemplar/i), {
+    fireEvent.change(screen.getByLabelText('Kode eksemplar'), {
       target: { value: 'EKS-SALAH' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Verifikasi & Kembalikan' }));
+    fireEvent.click(within(screen.getByLabelText('Kode eksemplar').closest('form')).getByRole('button', { name: 'Kembalikan' }));
     expect(await screen.findByText('Kode tidak valid')).toBeInTheDocument();
 
     // Buka & tutup modal Koreksi Denda satuan + validasi alasan kosong
@@ -604,7 +604,7 @@ describe('PengembalianBuku', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
 
     // Tab Denda -> Koreksi Denda Massal (validasi, TAMBAH, SUDAH_KEMBALI, lalu LUNASI_SEMUA)
-    fireEvent.click(screen.getByRole('button', { name: /Koreksi & Daftar Denda/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Denda \(/ }));
     fireEvent.change(screen.getByLabelText('Filter status denda'), {
       target: { value: 'BELUM_LUNAS' },
     });
@@ -649,8 +649,8 @@ describe('PengembalianBuku', () => {
     });
 
     // Tab Verifikasi Pembayaran -> Setujui (TERVERIFIKASI)
-    fireEvent.click(screen.getByRole('button', { name: /Verifikasi Bukti Pembayaran Denda/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Periksa & Verifikasi' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bukti bayar \(/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Periksa & verifikasi' }));
     fireEvent.click(
       screen.getByRole('button', { name: /Verifikasi & Setujui \(Lunas\)/i })
     );
@@ -718,7 +718,7 @@ describe('PengembalianBuku', () => {
 
     // Tabel pengembalian aktif tetap tampil lengkap dengan tombol aksi
     expect(await screen.findByText('TRX-ACTIVE-401')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Proses Kembali' })).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByRole('button', { name: 'Kembalikan' })).toBeInTheDocument();
 
     // Error pembayaran tampil terpisah beserta tombol retry
     expect(
@@ -726,19 +726,19 @@ describe('PengembalianBuku', () => {
     ).toBeInTheDocument();
 
     // Retry pertama mengembalikan respons non-JSON -> aktif tetap tampil, error diperbarui
-    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi Pembayaran' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Coba lagi pembayaran$/i }));
     expect(await screen.findByText(/Respons server tidak valid \(HTTP 502\)/i)).toBeInTheDocument();
     expect(screen.getByText('TRX-ACTIVE-401')).toBeInTheDocument();
 
     // Retry kedua berhasil -> banner error hilang dan daftar pembayaran tampil di tab verifikasi
-    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi Pembayaran' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Coba lagi pembayaran$/i }));
     await waitFor(() => {
       expect(
         screen.queryByText(/Daftar pembayaran denda gagal dimuat/i)
       ).not.toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /Verifikasi Bukti Pembayaran Denda/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bukti bayar \(/ }));
     expect(await screen.findByText('Rp 5.000')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
@@ -803,7 +803,7 @@ describe('PengembalianBuku', () => {
     expect(await screen.findByText('TRX-INDEP-501')).toBeInTheDocument();
 
     // Pindah ke tab Verifikasi saat request pembayaran awal masih pending -> tampil loading, bukan empty-state
-    fireEvent.click(screen.getByRole('button', { name: /Verifikasi Bukti Pembayaran Denda/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bukti bayar \(/ }));
     expect(screen.getByText('Memuat daftar bukti pembayaran denda...')).toBeInTheDocument();
     expect(
       screen.queryByText(/Belum ada bukti pembayaran denda yang diunggah/i)
@@ -816,14 +816,14 @@ describe('PengembalianBuku', () => {
     ).toBeInTheDocument();
 
     // Klik Coba Lagi Pembayaran (request #2 lambat) -> kembali ke state loading saat pending
-    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi Pembayaran' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Coba lagi pembayaran$/i }));
     expect(screen.getByText('Memuat daftar bukti pembayaran denda...')).toBeInTheDocument();
     expect(
       screen.queryByText(/Belum ada bukti pembayaran denda yang diunggah/i)
     ).not.toBeInTheDocument();
 
     // Klik Muat Ulang sebelum retry #2 selesai -> returns gagal namun payment terbaru (#3) menang atas #2 yang datang belakangan
-    fireEvent.click(screen.getByRole('button', { name: 'Muat Ulang' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Muat ulang' }));
     refreshReturns.reject(new Error('Returns gagal saat refresh'));
     refreshFastPayments.resolve(
       mockJsonResponse({

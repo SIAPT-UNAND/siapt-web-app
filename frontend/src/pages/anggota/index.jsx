@@ -17,6 +17,7 @@ export default function AnggotaPage({
   isLoadingCollections,
   collectionError,
   onRefreshCollections,
+  onOpenCatalog,
   loans,
 }) {
   const [cart, setCart] = useState([]);
@@ -149,6 +150,7 @@ export default function AnggotaPage({
           onAddToCart={tambahKeKeranjang}
           onRemoveFromCart={handleRemoveFromCart}
           onConfirmCheckout={handleConfirmCheckout}
+          onOpenCatalog={onOpenCatalog}
           onTutupHasil={() => setHasilPinjam([])}
         />
       )}

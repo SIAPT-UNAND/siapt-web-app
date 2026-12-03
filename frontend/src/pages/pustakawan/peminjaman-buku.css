@@ -15,13 +15,13 @@
   gap: 20px;
 }
 
-@media (min-width: 1000px) {
-  .pb .pb-card {
+@media (min-width: 992px) {
+  .pb .pb-card.has-summary {
     grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
     gap: 0;
   }
 
-  .pb-main {
+  .has-summary .pb-main {
     padding-right: 24px;
   }
 
@@ -51,7 +51,7 @@
 .pb .form-control:focus {
   outline: none;
   border-color: var(--green-accent);
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+  box-shadow: var(--shadow-focus);
 }
 
 /* Tombol proses + catatan kecil di sampingnya */
@@ -68,7 +68,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   color: var(--text-subtle);
 }
 
@@ -88,11 +88,11 @@
   gap: 8px;
   padding: 9px 16px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--green-dark);
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s, border-color 0.2s;
@@ -136,7 +136,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 0.74rem;
+  font-size: var(--font-size-badge);
   color: var(--text-subtle);
 }
 
@@ -151,14 +151,14 @@
 .pb-list,
 .pb-done {
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
 }
 
 .pb-list-head {
   display: block;
   padding: 10px 14px;
   border-bottom: 1px solid var(--color-border-subtle);
-  font-size: 0.78rem;
+  font-size: var(--font-size-badge);
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -173,11 +173,11 @@
 .pb-list li,
 .pb-done li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 8px 8px 8px 14px;
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
 }
 
 .pb-list li + li,
@@ -224,8 +224,8 @@
 }
 
 .pb-list-code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.78rem;
+  font-family: inherit;
+  font-size: var(--font-size-badge);
   color: var(--text-muted);
 }
 
@@ -265,7 +265,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
   color: var(--green-dark);
 }
 
@@ -306,7 +306,7 @@
 }
 
 .pb-sum-label {
-  font-size: 0.72rem;
+  font-size: var(--font-size-badge);
   font-weight: 700;
   color: var(--text-subtle);
 }
@@ -316,7 +316,7 @@
   flex-direction: column;
   gap: 2px;
   min-height: 38px;
-  font-size: 0.86rem;
+  font-size: var(--font-size-data);
 }
 
 .pb-sum-body strong {
@@ -324,7 +324,7 @@
 }
 
 .pb-sum-meta {
-  font-size: 0.8rem;
+  font-size: var(--font-size-note);
   color: var(--text-muted);
 }
 
@@ -346,7 +346,7 @@
   align-items: center;
   gap: 8px;
   margin: 12px 0 0;
-  font-size: 0.84rem;
+  font-size: var(--font-size-note);
   font-weight: 700;
 }
 
@@ -377,24 +377,12 @@
   padding: 20px !important;
 }
 
-@media (max-width: 560px) {
-  .pb-actions .pm-btn {
-    width: 100%;
-  }
 
-  .pb-done li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .pb-done li > :first-child {
-    grid-column: 1 / -1;
-  }
-}
 
 /* ---------- Konfirmasi ganti anggota ---------- */
 .pb-confirm-text {
   margin: 0 0 16px;
-  font-size: 0.9rem;
+  font-size: var(--font-size-data);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -403,4 +391,26 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.pb-actions .pm-btn {
+  width: 100%;
+}
+
+.pb-done li > :first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .pb-actions .pm-btn {
+    width: auto;
+  }
+
+  .pb-done li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .pb-done li > :first-child {
+    grid-column: auto;
+  }
 }

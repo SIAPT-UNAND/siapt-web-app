@@ -127,14 +127,14 @@ describe('Informasi Peminjaman', () => {
     expect(await screen.findByText('TRX-202611-008')).toBeInTheDocument();
     expect(screen.getByText('Refactoring')).toBeInTheDocument();
     expect(screen.getByText('Clean Code')).toBeInTheDocument();
-    expect(screen.getByText(/Koreksi Pustakawan \(10-10-2026\):/)).toBeInTheDocument();
-    expect(screen.getByText(/Bukti pembayaran ditolak:/)).toBeInTheDocument();
+    expect(screen.getByText(/Koreksi Pustakawan \(10 Okt 2026\):/)).toBeInTheDocument();
+    expect(screen.getByText('Bukti pembayaran ditolak')).toBeInTheDocument();
     expect(screen.getByText(/Nominal kurang jelas/)).toBeInTheDocument();
     expect(screen.getByText(/Kembalikan buku untuk membayar denda/)).toBeInTheDocument();
 
     // Buka modal Lihat Bukti untuk denda yang sudah LUNAS
     fireEvent.click(screen.getByRole('button', { name: /Lihat Bukti/i }));
-    expect(await screen.findByText('Bukti Pembayaran Denda Terverifikasi')).toBeInTheDocument();
+    expect(await screen.findByText('Bukti pembayaran denda terverifikasi')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tutup Modal' }));
   });
 
@@ -146,11 +146,11 @@ describe('Informasi Peminjaman', () => {
     render(<InformasiPeminjaman currentUser={currentUser} />);
     expect(await screen.findByText('TRX-202611-008')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Sudah Dikembalikan/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dikembalikan \(/ }));
     expect(screen.queryByText('TRX-202611-008')).not.toBeInTheDocument();
     expect(screen.getByText('TRX-202611-001')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Sedang Dipinjam/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dipinjam \(/ }));
     expect(screen.getByText('TRX-202611-008')).toBeInTheDocument();
     expect(screen.queryByText('TRX-202611-001')).not.toBeInTheDocument();
 
@@ -224,7 +224,7 @@ describe('Informasi Peminjaman', () => {
         });
 
       render(<InformasiPeminjaman currentUser={currentUser} />);
-      const payBtn = await screen.findByRole('button', { name: /Upload Ulang Bukti/i });
+      const payBtn = await screen.findByRole('button', { name: /Unggah ulang bukti/i });
       fireEvent.click(payBtn);
 
       expect(await screen.findByText(/Scan QRIS Perpustakaan UNAND/i)).toBeInTheDocument();
@@ -335,7 +335,7 @@ describe('Informasi Peminjaman', () => {
 
     render(<InformasiPeminjaman currentUser={currentUser} />);
     expect(
-      await screen.findByText(/Menunggu Verifikasi Pustakawan/i)
+      await screen.findByText(/^Menunggu verifikasi$/i)
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Ganti Bukti Bayar/i }));

@@ -1,6 +1,7 @@
 export default function Navbar({
   currentUser,
   onToggleSidebar,
+  sidebarOpen,
   onLogout,
 }) {
   return (
@@ -9,7 +10,9 @@ export default function Navbar({
         <button
           className="menu-toggle-btn"
           onClick={onToggleSidebar}
-          aria-label="Toggle Sidebar"
+          aria-label={sidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+          aria-expanded={sidebarOpen}
+          aria-controls="portal-sidebar"
           type="button"
         >
           <svg
@@ -48,13 +51,13 @@ export default function Navbar({
           <>
             {/* Indikator Peran Tetap (Fixed Role Badge) */}
             <div className="current-role-badge">
-              <span className="role-badge-label">Peran:</span>
+              <span className="role-badge-label">Peran</span>
               <span className={`role-pill role-${currentUser.role.toLowerCase()}`}>
                 {currentUser.role}
               </span>
             </div>
 
-            <div className="user-profile-badge">
+            <div className="user-profile-badge" title={currentUser.nama}>
               <div className="user-avatar">
                 {currentUser.nama.charAt(0).toUpperCase()}
               </div>

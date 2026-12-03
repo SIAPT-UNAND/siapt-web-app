@@ -1,3 +1,4 @@
+import { PageHeader, StatCard, SectionHeader, DataTable, StatGrid } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import { daftarAkun } from '../../services/akunService.js';
 import { SelPengguna } from './AdminUI.jsx';
@@ -48,7 +49,7 @@ function PesanDaftar({ ringkasan, kosong }) {
   let pesan = kosong;
   if (!ringkasan) pesan = 'Memuat...';
   else if (ringkasan.gagal) pesan = 'Data tidak dapat dimuat. Coba buka ulang halaman ini.';
-  return <div className="adm-state">{pesan}</div>;
+  return <div className="adm-state" data-empty={Boolean(ringkasan && !ringkasan.gagal)}>{pesan}</div>;
 }
 
 export default function HomeAdmin({ onSelectMenu }) {
@@ -58,39 +59,39 @@ export default function HomeAdmin({ onSelectMenu }) {
 
   return (
     <section className="adm-page">
-      <div className="adm-header">
+      <PageHeader className="adm-header">
         <div>
-          <h2 className="page-title">Beranda Administrator</h2>
+          <h2 className="page-title">Beranda admin</h2>
           <p className="page-subtitle">Ringkasan akun pengguna SIAPT</p>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="adm-stats">
+      <StatGrid className="adm-stats">
         {STATISTIK.map((s) => {
           let nilai = '…';
           if (ringkasan) nilai = ringkasan[s.kunci] ?? '-';
           return (
-            <div key={s.kunci} className="adm-stat">
+            <StatCard key={s.kunci} className="adm-stat">
               <span className="adm-stat-label">{s.label}</span>
               <strong className="adm-stat-value" aria-label={`${s.label}: ${nilai}`}>{nilai}</strong>
-            </div>
+            </StatCard>
           );
         })}
-      </div>
+      </StatGrid>
 
       <div className="adm-home-grid">
         <section aria-labelledby="judul-akun-terbaru">
           <div className="adm-section-head">
-            <h3 id="judul-akun-terbaru" className="adm-section-title">Akun terbaru</h3>
+            <SectionHeader id="judul-akun-terbaru" className="adm-section-title">Akun terbaru</SectionHeader>
             <button type="button" className="adm-text-btn" onClick={() => onSelectMenu?.('kelola-akun')}>
-              Kelola akun
+              Lihat semua akun
             </button>
           </div>
           <div className="table-responsive-wrapper adm-table-wrap">
             {terbaru.length === 0 ? (
               <PesanDaftar ringkasan={ringkasan} kosong="Belum ada akun." />
             ) : (
-              <table className="custom-table adm-table">
+              <DataTable stack className="custom-table adm-table">
                 <thead>
                   <tr>
                     <th>Pengguna</th>
@@ -111,20 +112,20 @@ export default function HomeAdmin({ onSelectMenu }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </div>
         </section>
 
         <section aria-labelledby="judul-akun-nonaktif">
           <div className="adm-section-head">
-            <h3 id="judul-akun-nonaktif" className="adm-section-title">Akun nonaktif</h3>
+            <SectionHeader id="judul-akun-nonaktif" className="adm-section-title">Akun nonaktif</SectionHeader>
           </div>
           <div className="table-responsive-wrapper adm-table-wrap">
             {daftarNonaktif.length === 0 ? (
               <PesanDaftar ringkasan={ringkasan} kosong="Tidak ada akun nonaktif." />
             ) : (
-              <table className="custom-table adm-table">
+              <DataTable stack className="custom-table adm-table">
                 <thead>
                   <tr>
                     <th>Pengguna</th>
@@ -141,7 +142,7 @@ export default function HomeAdmin({ onSelectMenu }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </div>
         </section>
