@@ -1,35 +1,15 @@
-import { Button, PageHeader, EmptyState, SectionHeader, StatCard } from '../../components/ui/Display.jsx';
+import { Button, PageHeader, EmptyState, SectionHeader, StatCard, DataTable, StatGrid } from '../../components/ui/Display.jsx';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import ReceiptImage from '../../components/ReceiptImage.jsx';
 import './informasi-peminjaman.css';
+import { displayDate, displayStatus } from '../../components/ui/formatTampilan.js';
 
 const MAX_WEBP_BYTES = 100 * 1024; // 100 KB
-
-function formatDateDdMmYyyy(value) {
-  if (!value || value === '-') return '-';
-  const str = String(value).trim();
-  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
-  }
-  const d = new Date(str);
-  if (Number.isNaN(d.getTime())) return str;
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}-${month}-${year}`;
-}
-
-function formatKoreksiDate(value) {
-  if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return formatDateDdMmYyyy(value);
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}-${month}-${year}`;
-}
+const KELAS_BADGE_BUKTI = new Map([
+  ['TERVERIFIKASI', 'ui-badge--success'],
+  ['DITOLAK', 'status-danger'],
+]);
 
 async function parseApiResponse(response) {
   const text = await response.text();
@@ -133,7 +113,7 @@ export default function InformasiPeminjaman({ currentUser }) {
   const [fetchError, setFetchError] = useState('');
   const [loanFilter, setLoanFilter] = useState('SEMUA');
 
-  // State Modal Pembayaran Denda via QRIS
+  // State Modal Pembayaran denda via QRIS
   const [selectedLoan, setSelectedLoan] = useState(null);
   const [qrisUrl, setQrisUrl] = useState('');
   const [qrisError, setQrisError] = useState('');
@@ -356,7 +336,7 @@ export default function InformasiPeminjaman({ currentUser }) {
       <PageHeader className="page-header-row">
         <div>
           <h2 className="page-title">Pinjaman saya</h2>
-          <p className="page-subtitle">Periksa jatuh tempo, pengembalian, dan tagihan denda.</p>
+          <p className="page-subtitle">Cek jatuh tempo, pengembalian, dan denda.</p>
         </div>
       </PageHeader>
 
@@ -382,7 +362,7 @@ export default function InformasiPeminjaman({ currentUser }) {
         </div>
       )}
 
-      <dl className="member-loan-totals">
+      <StatGrid as="dl" className="member-loan-totals">
         <StatCard>
           <dt>Buku sedang dipinjam</dt>
           <dd>{activeBorrowedCount}</dd>
@@ -391,35 +371,35 @@ export default function InformasiPeminjaman({ currentUser }) {
           <dt>Buku terlambat</dt>
           <dd>{overdueCount}</dd>
         </StatCard>
-        <StatCard>
+        <StatCard className={totalUnpaidDenda > 0 ? 'ui-stat--warning' : undefined}>
           <dt>Total denda belum lunas</dt>
           <dd>Rp {totalUnpaidDenda.toLocaleString('id-ID')}</dd>
         </StatCard>
-      </dl>
+      </StatGrid>
 
       <div className="member-loan-list-header">
         <SectionHeader>Riwayat peminjaman</SectionHeader>
-        <div className="member-loan-filters">
+        <div className="member-loan-filters ui-segments" role="group" aria-label="Filter riwayat peminjaman">
           <button
             type="button"
             aria-pressed={loanFilter === 'SEMUA'}
             onClick={() => setLoanFilter('SEMUA')}
           >
-            Semua Riwayat ({loanRecords.length})
+            Semua riwayat ({loanRecords.length})
           </button>
           <button
             type="button"
             aria-pressed={loanFilter === 'SEDANG_DIPINJAM'}
             onClick={() => setLoanFilter('SEDANG_DIPINJAM')}
           >
-            Sedang Dipinjam ({activeBorrowedCount})
+            Dipinjam ({activeBorrowedCount})
           </button>
           <button
             type="button"
             aria-pressed={loanFilter === 'SELESAI'}
             onClick={() => setLoanFilter('SELESAI')}
           >
-            Sudah Dikembalikan ({loanRecords.filter((l) => l.status === 'SELESAI').length})
+            Dikembalikan ({loanRecords.filter((l) => l.status === 'SELESAI').length})
           </button>
         </div>
       </div>
@@ -434,7 +414,7 @@ export default function InformasiPeminjaman({ currentUser }) {
           </div>
         ) : isLoading ? (
           <div className="empty-state-card">
-            <p>Memuat data peminjaman dan denda dari database...</p>
+            <p>Memuat peminjaman dan denda…</p>
           </div>
         ) : filteredLoans.length === 0 ? (
           <EmptyState className="empty-state-card">
@@ -442,7 +422,7 @@ export default function InformasiPeminjaman({ currentUser }) {
           </EmptyState>
         ) : (
           <div className="member-loan-table-wrap">
-            <table className="member-loan-table" aria-label="Riwayat peminjaman" role="table">
+            <DataTable stack className="member-loan-table" aria-label="Riwayat peminjaman" role="table">
               <thead role="rowgroup">
                 <tr role="row">
                   <th scope="col" role="columnheader">Buku dan transaksi</th>
@@ -481,55 +461,51 @@ export default function InformasiPeminjaman({ currentUser }) {
                         <th className="member-loan-book" scope="row" role="rowheader">
                           <div className="member-loan-identity">
                             <h3>{item.judul}</h3>
+                            <span className={'status-pill ' + (isReturned ? 'status-returned' : isOverdue ? 'status-warning' : 'status-active')}>
+                              {isReturned ? 'Dikembalikan' : isOverdue ? 'Terlambat' : 'Dipinjam'}
+                            </span>
                           </div>
                           <dl className="member-loan-meta">
-                            <div><dt>Transaksi</dt><dd>{item.nomor_transaksi}</dd></div>
-                            <div><dt>Kode Eksemplar</dt><dd>{item.kode_eksemplar}</dd></div>
-                            <div className="member-loan-status">
-                              <dt className="adm-sr-only">Status</dt>
-                              <dd>
-                                <span className={'status-pill ' + (isReturned ? 'status-returned' : isOverdue ? 'status-warning' : 'status-active')}>
-                                {isReturned ? 'Dikembalikan' : isOverdue ? 'Terlambat' : 'Aktif'}
-                                </span>
-                              </dd>
-                            </div>
+                            <div><dt>Transaksi</dt><dd className="ui-identifier">{item.nomor_transaksi}</dd></div>
+                            <div><dt>Kode eksemplar</dt><dd className="ui-identifier">{item.kode_eksemplar}</dd></div>
                           </dl>
 
                         </th>
-                        <td role="cell">
+                        <td role="cell" data-label="Jadwal">
                           <dl className="member-loan-dates">
-                            <div><dt>Tanggal Pinjam</dt><dd>{formatDateDdMmYyyy(item.tanggal_pinjam)}</dd></div>
+                            <div><dt>Pinjam</dt><dd>{displayDate(item.tanggal_pinjam)}</dd></div>
                             <div className={isOverdue ? 'is-overdue' : undefined}>
-                              <dt>Jatuh Tempo</dt><dd>{formatDateDdMmYyyy(item.tanggal_jatuh_tempo)}</dd>
+                              <dt>Jatuh tempo</dt><dd>{displayDate(item.tanggal_jatuh_tempo)}</dd>
                             </div>
                             {item.tanggal_kembali && (
-                              <div><dt>Tanggal Kembali</dt><dd>{formatDateDdMmYyyy(item.tanggal_kembali)}</dd></div>
+                              <div><dt>Kembali</dt><dd>{displayDate(item.tanggal_kembali)}</dd></div>
                             )}
                           </dl>
                         </td>
-                        <td className="member-loan-fine" role="cell">
+                        <td className="member-loan-fine" role="cell" data-label="Denda">
                           <div className="member-loan-fine-content">
-                            <span className="loan-muted">
-                              Denda Keterlambatan
-                              {item.hari_terlambat > 0 ? ` (${item.hari_terlambat} hari)` : ''}
-                            </span>
-                            <strong className={`loan-amount ${item.denda > 0 && item.status_denda === 'BELUM_LUNAS' ? 'text-red' : ''}`}>
-                              Rp {item.denda.toLocaleString('id-ID')}
-                            </strong>
-                            <span className={`denda-status ${dendaBadgeClass}`}>
-                              {item.status_denda === 'BELUM_LUNAS'
-                                ? isPendingVerification
-                                  ? 'Menunggu Verifikasi Pustakawan'
-                                  : isPaymentRejected
-                                  ? 'Bukti Ditolak - BELUM LUNAS'
-                                  : 'BELUM LUNAS'
-                                : item.status_denda === 'LUNAS'
-                                ? 'LUNAS'
-                                : 'Tidak Ada Denda'}
-                            </span>
+                            <div className="member-loan-fine-amount">
+                              {item.denda > 0 ? (
+                                <strong className={`loan-amount ${item.status_denda === 'BELUM_LUNAS' ? 'text-red' : ''}`}>
+                                  Rp {item.denda.toLocaleString('id-ID')}
+                                </strong>
+                              ) : (
+                                <span><span aria-hidden="true">—</span><span className="adm-sr-only">Tidak ada denda</span></span>
+                              )}
+                              {item.hari_terlambat > 0 && (
+                                <span className="loan-muted" title={`${item.hari_terlambat} hari terlambat`}>
+                                  {item.hari_terlambat} hari<span className="adm-sr-only"> terlambat</span>
+                                </span>
+                              )}
+                            </div>
+                            {(item.denda > 0 || item.status_denda === 'LUNAS') && (
+                              <span className={`denda-status ${dendaBadgeClass}`}>
+                                {isPendingVerification ? 'Menunggu verifikasi' : displayStatus(item.status_denda)}
+                              </span>
+                            )}
                           </div>
                         </td>
-                        <td className="member-loan-action" role="cell">
+                        <td className="member-loan-action" role="cell" data-label="Aksi">
                           {item.status_denda === 'BELUM_LUNAS' && item.denda > 0 && (
                             isReturned ? (
                               <Button
@@ -538,10 +514,10 @@ export default function InformasiPeminjaman({ currentUser }) {
                                 onClick={() => handleOpenPaymentModal(item)}
                               >
                                 {isPendingVerification
-                                  ? 'Ganti Bukti Bayar'
+                                  ? 'Ganti bukti bayar'
                                   : isPaymentRejected
-                                  ? 'Upload Ulang Bukti'
-                                  : 'Bayar Denda (QRIS)'}
+                                  ? 'Unggah ulang bukti'
+                                  : 'Bayar denda (QRIS)'}
                               </Button>
                             ) : (
                               <span className="loan-action-hint">
@@ -556,12 +532,12 @@ export default function InformasiPeminjaman({ currentUser }) {
                               className="btn-outline-sm"
                               onClick={() => setPreviewBuktiItem(item)}
                             >
-                              Lihat Bukti
+                              Lihat bukti
                             </button>
                           )}
                         </td>
                       </tr>
-                      {(item.riwayat_koreksi?.length > 0 || (isPaymentRejected && latestPayment.alasan_penolakan)) && (
+                      {(item.riwayat_koreksi?.length > 0 || isPaymentRejected) && (
                         <tr className="member-loan-notes-row" role="row">
                           <td role="cell" colSpan="4">
                             {item.riwayat_koreksi?.length > 0 && (
@@ -569,7 +545,7 @@ export default function InformasiPeminjaman({ currentUser }) {
                                 <strong>
                                   Koreksi Pustakawan
                                   {item.riwayat_koreksi[0].waktu
-                                    ? ` (${formatKoreksiDate(item.riwayat_koreksi[0].waktu)})`
+                                    ? ` (${displayDate(item.riwayat_koreksi[0].waktu)})`
                                     : ''}
                                   :
                                 </strong>{' '}
@@ -578,9 +554,10 @@ export default function InformasiPeminjaman({ currentUser }) {
                                 {item.riwayat_koreksi[0].alasan})
                               </div>
                             )}
-                            {isPaymentRejected && latestPayment.alasan_penolakan && (
+                            {isPaymentRejected && (
                               <div className="member-loan-reason">
-                                <strong>Bukti pembayaran ditolak:</strong> {latestPayment.alasan_penolakan}
+                                <strong>Bukti pembayaran ditolak</strong>
+                                {latestPayment.alasan_penolakan && <> · {latestPayment.alasan_penolakan}</>}
                               </div>
                             )}
                           </td>
@@ -590,7 +567,7 @@ export default function InformasiPeminjaman({ currentUser }) {
                   );
                 })}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
       </div>
@@ -601,8 +578,8 @@ export default function InformasiPeminjaman({ currentUser }) {
         size="lg"
         title={
           selectedLoan?.pembayaran_terakhir?.path_bukti
-            ? 'Ganti Bukti Pembayaran Denda via QRIS'
-            : 'Pembayaran Denda via QRIS'
+            ? 'Ganti bukti pembayaran denda via QRIS'
+            : 'Pembayaran denda via QRIS'
         }
         onClose={handleClosePaymentModal}
       >
@@ -617,12 +594,12 @@ export default function InformasiPeminjaman({ currentUser }) {
               </div>
               <div className="payment-summary-grid">
                 <div className="payment-summary-item">
-                  <span className="lbl">Kode Eksemplar</span>
+                  <span className="lbl">Kode eksemplar</span>
                   <span className="val">{selectedLoan.kode_eksemplar}</span>
                 </div>
                 <div className="payment-summary-item">
-                  <span className="lbl">Jatuh Tempo</span>
-                  <span className="val">{formatDateDdMmYyyy(selectedLoan.tanggal_jatuh_tempo)}</span>
+                  <span className="lbl">Jatuh tempo</span>
+                  <span className="val">{displayDate(selectedLoan.tanggal_jatuh_tempo)}</span>
                 </div>
                 <div className="payment-summary-item">
                   <span className="lbl">Keterlambatan</span>
@@ -676,17 +653,15 @@ export default function InformasiPeminjaman({ currentUser }) {
               {selectedLoan.pembayaran_terakhir?.path_bukti && (
                 <div className="payment-media-box previous-proof-box">
                   <div className="payment-media-header">
-                    <span className="payment-media-title" style={{ color: '#92400e' }}>
+                    <span className="payment-media-title">
                       Bukti Pembayaran Sebelumnya
                     </span>
                     <span
                       className={`status-pill ${
-                        selectedLoan.pembayaran_terakhir.status === 'DITOLAK'
-                          ? 'status-danger'
-                          : 'status-warning'
+                        KELAS_BADGE_BUKTI.get(selectedLoan.pembayaran_terakhir.status) ?? 'status-warning'
                       }`}
                     >
-                      {String(selectedLoan.pembayaran_terakhir.status || '').replace(/_/g, ' ')}
+                      {displayStatus(selectedLoan.pembayaran_terakhir.status)}
                     </span>
                   </div>
                   <div className="payment-media-frame">
@@ -699,7 +674,7 @@ export default function InformasiPeminjaman({ currentUser }) {
                       className="payment-media-img"
                     />
                   </div>
-                  <div className="payment-media-caption" style={{ color: '#78350f' }}>
+                  <div className="payment-media-caption text-amber">
                     {selectedLoan.pembayaran_terakhir.alasan_penolakan ? (
                       <div className="text-red" style={{ fontWeight: 700 }}>
                         Ditolak: {selectedLoan.pembayaran_terakhir.alasan_penolakan}
@@ -715,10 +690,10 @@ export default function InformasiPeminjaman({ currentUser }) {
               {compressedWebp && (
                 <div className="payment-media-box new-proof-box">
                   <div className="payment-media-header">
-                    <span className="payment-media-title" style={{ color: '#065f46' }}>
+                    <span className="payment-media-title text-green">
                       Pratinjau Bukti Baru
                     </span>
-                    <span className="status-pill status-active">Siap Diunggah</span>
+                    <span className="status-pill ui-badge--success">Siap diunggah</span>
                   </div>
                   <div className="payment-media-frame">
                     <img
@@ -782,7 +757,7 @@ export default function InformasiPeminjaman({ currentUser }) {
       <Modal
         isOpen={Boolean(previewBuktiItem)}
         size="lg"
-        title="Bukti Pembayaran Denda Terverifikasi"
+        title="Bukti pembayaran denda terverifikasi"
         onClose={() => setPreviewBuktiItem(null)}
       >
         {previewBuktiItem?.pembayaran_terakhir && (
@@ -794,7 +769,7 @@ export default function InformasiPeminjaman({ currentUser }) {
               </div>
               <div className="payment-summary-grid">
                 <div className="payment-summary-item">
-                  <span className="lbl">Kode Eksemplar</span>
+                  <span className="lbl">Kode eksemplar</span>
                   <span className="val">{previewBuktiItem.kode_eksemplar}</span>
                 </div>
                 <div className="payment-summary-item">

@@ -1,4 +1,4 @@
-import { Button, PageHeader, SearchGroup } from '../../components/ui/Display.jsx';
+import { Button, PageHeader, SearchGroup, DataTable } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import Paginasi from './Paginasi.jsx';
@@ -99,7 +99,7 @@ function FormPeran({ akun, pilihanPeran, onSimpan, onBatal }) {
                   {peran === akun.role && <span className="adm-you">Saat ini</span>}
                 </span>
                 <span className="adm-role-option-desc">
-                  {tersedia ? DESKRIPSI_PERAN[peran] ?? '' : 'Belum tersedia di database. Hubungi pengelola sistem.'}
+                  {tersedia ? DESKRIPSI_PERAN[peran] ?? '' : 'Peran belum tersedia. Hubungi pengelola sistem.'}
                 </span>
               </span>
             </label>
@@ -180,9 +180,7 @@ export default function KelolaHakAkses({ currentUser }) {
       <PageHeader className="adm-header">
         <div>
           <h2 className="page-title">Hak akses</h2>
-          <p className="page-subtitle">
-            Tetapkan peran setiap akun. Kewenangan tiap peran mengikuti matriks hak akses dan tidak dapat diubah di aplikasi.
-          </p>
+          <p className="page-subtitle">Tetapkan peran akun dengan hak akses baku.</p>
         </div>
       </PageHeader>
 
@@ -199,10 +197,9 @@ export default function KelolaHakAkses({ currentUser }) {
             onChange={(e) => setInputCari(e.target.value)}
           />
         </SearchGroup>
-        <button type="submit" className="btn-primary">Cari</button>
+        <Button type="submit">Cari</Button>
+        {adaData && <p className="adm-meta adm-search-result">{data.total} akun</p>}
       </form>
-
-      {adaData && <p className="adm-meta">{data.total} akun</p>}
 
       <div className="table-responsive-wrapper adm-table-wrap">
         {!adaData && (
@@ -216,7 +213,7 @@ export default function KelolaHakAkses({ currentUser }) {
         )}
 
         {adaData && (
-          <table className="custom-table adm-table">
+          <DataTable stack className="custom-table adm-table">
             <thead>
               <tr>
                 <th>Pengguna</th>
@@ -260,7 +257,7 @@ export default function KelolaHakAkses({ currentUser }) {
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 

@@ -2,7 +2,7 @@
 .permintaan-badge {
   display: inline-block;
   padding: 3px 10px;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-badge);
   font-weight: 700;
   background-color: var(--color-border);
@@ -23,7 +23,7 @@
   padding: 12px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-card);
 }
 
 .permintaan-card-top {
@@ -58,7 +58,7 @@
   padding: 10px 12px;
   background-color: var(--green-bg-soft);
   border: 1px solid var(--green-border-soft);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-field);
 }
 
 .permintaan-reply-meta {
@@ -112,7 +112,7 @@
   padding: 12px;
   background-color: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-panel);
   font-size: var(--font-size-note);
   line-height: 1.5;
 }
@@ -158,7 +158,7 @@
   padding: 12px;
   background-color: var(--green-bg-soft);
   border: 1px solid var(--green-border-soft);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-panel);
 }
 
 .permintaan-check {
@@ -178,7 +178,7 @@
   margin: 0;
   padding: 10px 12px;
   background-color: var(--color-border-subtle);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-panel);
   font-size: var(--font-size-note);
   font-weight: 700;
   color: var(--text-muted);

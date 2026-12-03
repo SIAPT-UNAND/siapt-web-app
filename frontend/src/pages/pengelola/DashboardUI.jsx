@@ -3,7 +3,9 @@
  * Grafik mengikuti skill dataviz: satu seri satu warna (--green-accent, lolos validator),
  * label angka langsung, grid samar, tooltip saat hover/fokus, dan tabel sebagai alternatif.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { Children, cloneElement, useEffect, useId, useRef, useState } from 'react';
+import { DataTable, StatGrid } from '../../components/ui/Display.jsx';
+import { displayDate, displayDateRange } from '../../components/ui/formatTampilan.js';
 import {
   PILIHAN_PERIODE,
   batasAtas,
@@ -25,7 +27,7 @@ export function IkonMuatUlang() {
 
 export function PemilihPeriode({ nilai, onGanti, disabled = false }) {
   return (
-    <div className="dsb-periode" role="group" aria-label="Periode">
+    <div className="dsb-periode ui-segments" role="group" aria-label="Periode">
       {PILIHAN_PERIODE.map((p) => (
         <button
           key={p.kode}
@@ -46,7 +48,8 @@ export function PemilihPeriode({ nilai, onGanti, disabled = false }) {
 export function KepalaDashboard({ judul, keterangan, data, memuat, onMuatUlang, periode, onGantiPeriode }) {
   let subjudul = keterangan;
   if (data?.periode) {
-    subjudul = `${data.periode.label} (${data.periode.mulai} s.d. ${data.periode.akhir}), dihitung pukul ${formatJamWib(data.dihitung_pada)}`;
+    subjudul = displayDateRange(data.periode.mulai, data.periode.akhir);
+    if (data.dihitung_pada) subjudul += ` · Dihitung pukul ${formatJamWib(data.dihitung_pada)}`;
   } else if (data?.dihitung_pada) {
     subjudul = `Kondisi saat ini, dihitung pukul ${formatJamWib(data.dihitung_pada)}`;
   }
@@ -91,9 +94,9 @@ export function StatusMuat({ memuat, error, adaData, onCobaLagi }) {
 
 const PANAH = { naik: '▲', turun: '▼', sama: '■' };
 
-export function KartuKpi({ label, nilai, konteks, caraHitung, meter, perubahan }) {
+export function KartuKpi({ label, nilai, konteks, caraHitung, meter, perubahan, peringatan }) {
   return (
-    <div className="dsb-kpi">
+    <div className={`dsb-kpi${peringatan ? ' ui-stat--warning' : ''}`}>
       <span className="dsb-kpi-label">{label}</span>
       <strong className="dsb-kpi-value">{nilai}</strong>
       {meter !== undefined && (
@@ -112,10 +115,35 @@ export function KartuKpi({ label, nilai, konteks, caraHitung, meter, perubahan }
   );
 }
 
-export function Panel({ judul, keterangan, lebar = false, children }) {
+export function IndikatorDashboard({ children }) {
+  const cards = Children.toArray(children);
+  return (
+    <>
+      <StatGrid className="dsb-kpis">
+        {cards.map((card) => cloneElement(card, { caraHitung: undefined }))}
+      </StatGrid>
+      <details className="dsb-definitions">
+        <summary>Definisi indikator</summary>
+        <dl>
+          {cards.map(({ key, props }) => (
+            <div key={key}>
+              <dt>{props.label}</dt>
+              <dd>{props.caraHitung}{props.perubahan && <> Perbandingan periode {props.perubahan.teks}.</>}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+    </>
+  );
+}
+
+export function Panel({ judul, keterangan, lebar = false, aksen = false, children }) {
   const idJudul = useId();
   return (
-    <section className={`adm-card dsb-panel${lebar ? ' dsb-panel-lebar' : ''}`} aria-labelledby={idJudul}>
+    <section
+      className={`adm-card dsb-panel${lebar ? ' dsb-panel-lebar' : ''}${aksen ? ' dsb-panel--accent' : ''}`}
+      aria-labelledby={idJudul}
+    >
       <div className="dsb-panel-head">
         <h3 id={idJudul} className="adm-section-title">{judul}</h3>
         {keterangan && <p className="dsb-panel-note">{keterangan}</p>}
@@ -129,10 +157,10 @@ export function Panel({ judul, keterangan, lebar = false, children }) {
  * Bar horizontal satu warna dengan label langsung (satu seri, tanpa legenda),
  * disajikan sebagai tabel agar terbaca pembaca layar.
  */
-export function DaftarBar({ judul, keterangan, baris, total, kosong = 'Belum ada data.' }) {
+export function DaftarBar({ judul, keterangan, baris, total, kosong = 'Belum ada data.', aksen }) {
   const totalPakai = total ?? baris.reduce((n, b) => n + b.nilai, 0);
   return (
-    <Panel judul={judul} keterangan={keterangan}>
+    <Panel judul={judul} keterangan={keterangan} aksen={aksen}>
       {baris.length === 0 ? (
         <p className="dsb-kosong">{kosong}</p>
       ) : (
@@ -201,14 +229,17 @@ export function DaftarPeringkat({ judul, keterangan, baris, kosong }) {
  * Grafik kolom satu seri untuk pola waktu (hari dalam seminggu, jam). Angka langsung di atas kolom
  * hanya jika kolom sedikit; untuk banyak kolom hanya kolom tertinggi, sisanya lewat tooltip/tabel.
  */
-export function GrafikKolom({ judul, keterangan, baris, namaNilai, labelSetiap = 1, lebar = false }) {
+export function GrafikKolom({
+  judul, keterangan, baris, namaNilai, labelSetiap = 1, lebar = false,
+  ringkas = false, labelKolom = 'Label', adaRincian = false,
+}) {
   const maks = Math.max(0, ...baris.map((b) => b.jumlah));
   const tampilSemua = baris.length <= 12;
   const total = baris.reduce((n, b) => n + b.jumlah, 0);
   return (
     <Panel judul={judul} keterangan={keterangan} lebar={lebar}>
       <div
-        className="dsb-kolom"
+        className={`dsb-kolom${ringkas ? ' dsb-kolom--trend' : ''}`}
         role="img"
         aria-label={`${judul}: total ${formatAngka(total)} ${namaNilai}${maks > 0 ? `, tertinggi ${formatAngka(maks)} pada ${baris.find((b) => b.jumlah === maks).label}` : ''}.`}
       >
@@ -216,12 +247,12 @@ export function GrafikKolom({ judul, keterangan, baris, namaNilai, labelSetiap =
           const tinggi = maks > 0 ? Math.max(b.jumlah > 0 ? 3 : 0, (b.jumlah / maks) * 100) : 0;
           const tampilAngka = b.jumlah > 0 && (tampilSemua || b.jumlah === maks);
           return (
-            <div key={b.label} className="dsb-kolom-item" title={`${b.label}: ${formatAngka(b.jumlah)} ${namaNilai}`}>
+            <div key={b.label} className="dsb-kolom-item" title={`${b.label} · ${formatAngka(b.jumlah)} ${namaNilai}${b.rincian ? ` · ${b.rincian}` : ''}`}>
               <span className="dsb-kolom-plot">
                 {tampilAngka && <span className="dsb-kolom-angka">{formatAngka(b.jumlah)}</span>}
                 <span className="dsb-kolom-batang" style={{ height: `${tinggi}%` }}></span>
               </span>
-              <span className="dsb-kolom-label">{i % labelSetiap === 0 ? b.label : ''}</span>
+              <span className="dsb-kolom-label">{b.labelSumbu ?? (i % labelSetiap === 0 ? b.label : '')}</span>
             </div>
           );
         })}
@@ -230,12 +261,13 @@ export function GrafikKolom({ judul, keterangan, baris, namaNilai, labelSetiap =
       {/* Tabel yang bisa dibuka (seperti GrafikTren): angka tiap kolom terbaca tanpa harus hover. */}
       <details className="dsb-tabel-alt">
         <summary>Lihat sebagai tabel</summary>
-        <table className="custom-table">
+        <DataTable className="custom-table">
           <caption className="adm-sr-only">{judul}</caption>
           <thead>
             <tr>
-              <th scope="col">Label</th>
+              <th scope="col">{labelKolom}</th>
               <th scope="col" className="text-right">Jumlah</th>
+              {adaRincian && <th scope="col" className="text-right">Nominal</th>}
             </tr>
           </thead>
           <tbody>
@@ -243,12 +275,33 @@ export function GrafikKolom({ judul, keterangan, baris, namaNilai, labelSetiap =
               <tr key={b.label}>
                 <th scope="row">{b.label}</th>
                 <td className="text-right">{formatAngka(b.jumlah)}</td>
+                {adaRincian && <td className="text-right">{b.rincian}</td>}
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </details>
     </Panel>
+  );
+}
+
+export function GrafikTrenBatang({ titik, satuan, formatTambahan, ...props }) {
+  const labels = new Set([0, Math.floor((titik.length - 1) / 2), titik.length - 1]);
+  const baris = titik.map((point, index) => ({
+    label: displayDate(point.tanggal),
+    labelSumbu: labels.has(index) ? labelTanggal(point.tanggal) : '',
+    jumlah: point.jumlah,
+    rincian: formatTambahan?.(point),
+  }));
+  return (
+    <GrafikKolom
+      {...props}
+      baris={baris}
+      lebar
+      ringkas
+      labelKolom={satuan === 'minggu' ? 'Mulai minggu' : 'Tanggal'}
+      adaRincian={Boolean(formatTambahan)}
+    />
   );
 }
 
@@ -399,7 +452,7 @@ export function GrafikTren({ judul, keterangan, titik, satuan, namaNilai, format
       {semuaNol && <p className="dsb-kosong">Belum ada data pada periode ini.</p>}
       <details className="dsb-tabel-alt">
         <summary>Lihat sebagai tabel</summary>
-        <table className="custom-table">
+        <DataTable className="custom-table">
           <thead>
             <tr>
               <th scope="col">{satuan === 'minggu' ? 'Minggu mulai' : 'Tanggal'}</th>
@@ -416,7 +469,7 @@ export function GrafikTren({ judul, keterangan, titik, satuan, namaNilai, format
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </details>
     </Panel>
   );

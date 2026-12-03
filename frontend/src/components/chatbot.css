@@ -10,7 +10,7 @@
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--green-dark);
   color: var(--color-white);
   font-size: var(--font-size-note);
@@ -34,19 +34,18 @@
 
 .chatbot-panel {
   position: fixed;
-  right: var(--space-4);
+  inset-inline: var(--space-2);
   top: 72px;
   z-index: 70;
-  width: 380px;
-  max-width: calc(100vw - 24px);
+  width: auto;
   height: 600px;
   max-height: calc(100dvh - 88px);
   display: flex;
   flex-direction: column;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg, 16px);
-  box-shadow: 0 20px 50px rgba(7, 67, 71, 0.28);
+  border-radius: var(--radius-dialog);
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--green-dark) 28%, transparent);
   overflow: hidden;
   animation: chatbot-pop 0.2s ease;
 }
@@ -84,7 +83,7 @@
   color: var(--color-white);
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   font-size: var(--font-size-section);
   line-height: 1;
   cursor: pointer;
@@ -149,19 +148,19 @@
 .chatbot-bubble.user {
   background-color: var(--green-dark);
   color: var(--color-white);
-  border-radius: 16px 16px 4px 16px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
 }
 
 .chatbot-bubble.bot {
   background-color: var(--color-white);
   color: var(--text-main);
   border: 1px solid var(--color-border);
-  border-radius: 16px 16px 16px 4px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
 }
 
 .chatbot-bubble.error {
   background-color: var(--red-bg);
-  border-color: #fca5a5;
+  border-color: var(--red-border);
   color: var(--red-text);
 }
 
@@ -177,9 +176,9 @@
   justify-content: center;
   margin-top: 10px;
   padding: 9px 12px;
-  background-color: #128c4a;
+  background-color: var(--green-primary);
   color: var(--color-white);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-control);
   font-size: var(--font-size-note);
   font-weight: 700;
   text-align: center;
@@ -187,7 +186,7 @@
 }
 
 .chatbot-wa-btn:hover {
-  background-color: #0e7a40;
+  background-color: var(--green-dark);
 }
 
 .chatbot-typing {
@@ -199,7 +198,7 @@
 .chatbot-typing span {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   background-color: var(--green-accent);
   animation: chatbot-bounce 1.2s infinite ease-in-out;
 }
@@ -227,7 +226,7 @@
   margin: 0;
   padding: 8px 14px;
   background-color: var(--amber-bg);
-  border-top: 1px solid #fcd34d;
+  border-top: 1px solid var(--amber-border);
   color: var(--amber-text);
   font-size: var(--font-size-badge);
   font-weight: 600;
@@ -252,7 +251,7 @@
   padding: 6px 12px;
   background-color: var(--green-bg-soft);
   border: 1px solid var(--green-border-soft);
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   color: var(--green-dark);
   font: inherit;
   font-size: var(--font-size-badge);
@@ -286,7 +285,7 @@
   color: var(--text-main);
   background-color: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-control);
   outline: none;
 }
 
@@ -300,7 +299,7 @@
   background-color: var(--green-dark);
   color: var(--color-white);
   border: none;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-control);
   font: inherit;
   font-size: var(--font-size-data);
   font-weight: 700;
@@ -326,19 +325,19 @@
   background-color: var(--color-white);
 }
 
-@media (max-width: 480px) {
-  .chatbot-panel {
-    left: var(--space-2);
-    right: var(--space-2);
-    width: auto;
-    max-width: none;
-  }
-}
+
 
 @media (prefers-reduced-motion: reduce) {
   .chatbot-panel,
   .chatbot-typing span {
     animation: none;
     transition: none;
+  }
+}
+
+@media (min-width: 480px) {
+  .chatbot-panel {
+    inset-inline: auto var(--space-4);
+    width: 380px;
   }
 }

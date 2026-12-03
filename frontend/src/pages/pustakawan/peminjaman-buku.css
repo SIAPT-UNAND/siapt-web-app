@@ -15,13 +15,13 @@
   gap: 20px;
 }
 
-@media (min-width: 1000px) {
-  .pb .pb-card {
+@media (min-width: 992px) {
+  .pb .pb-card.has-summary {
     grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
     gap: 0;
   }
 
-  .pb-main {
+  .has-summary .pb-main {
     padding-right: 24px;
   }
 
@@ -88,7 +88,7 @@
   gap: 8px;
   padding: 9px 16px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: var(--color-surface);
   color: var(--green-dark);
   font-family: inherit;
@@ -151,7 +151,7 @@
 .pb-list,
 .pb-done {
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
 }
 
 .pb-list-head {
@@ -173,7 +173,7 @@
 .pb-list li,
 .pb-done li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 8px 8px 8px 14px;
@@ -377,19 +377,7 @@
   padding: 20px !important;
 }
 
-@media (max-width: 560px) {
-  .pb-actions .pm-btn {
-    width: 100%;
-  }
 
-  .pb-done li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .pb-done li > :first-child {
-    grid-column: 1 / -1;
-  }
-}
 
 /* ---------- Konfirmasi ganti anggota ---------- */
 .pb-confirm-text {
@@ -403,4 +391,26 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.pb-actions .pm-btn {
+  width: 100%;
+}
+
+.pb-done li > :first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .pb-actions .pm-btn {
+    width: auto;
+  }
+
+  .pb-done li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .pb-done li > :first-child {
+    grid-column: auto;
+  }
 }

@@ -13,6 +13,7 @@ html, body {
   padding: 0;
   background-color: var(--color-bg);
   color: var(--text-main);
+  accent-color: var(--green-dark);
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -34,8 +35,8 @@ button, input, select, textarea, optgroup, code, pre, kbd, samp {
 
 @media screen {
   thead th {
-    background-color: var(--sky-soft);
-    color: var(--text-muted);
+    background-color: var(--color-table-header);
+    color: var(--text-main);
   }
 }
 

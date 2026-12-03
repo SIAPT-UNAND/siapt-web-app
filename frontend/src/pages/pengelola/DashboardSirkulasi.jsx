@@ -7,7 +7,8 @@ import {
   DaftarBar,
   DaftarPeringkat,
   GrafikKolom,
-  GrafikTren,
+  GrafikTrenBatang,
+  IndikatorDashboard,
   KartuKpi,
   KepalaDashboard,
   StatusMuat,
@@ -19,10 +20,13 @@ function Isi({ data }) {
   const terlambat = k.hari_1_7 + k.hari_8_30 + k.lebih_30;
   const mandiri = data.per_jalur.find((j) => j.label === 'Mandiri')?.jumlah ?? 0;
   const rataRata = data.rata_lama_pinjam_hari;
+  const jalur = data.per_jalur.some((item) => item.label === 'Loket')
+    ? data.per_jalur
+    : [...data.per_jalur, { label: 'Loket', jumlah: 0 }];
 
   return (
     <>
-      <div className="dsb-kpis dsb-kpis-4">
+      <IndikatorDashboard>
         <KartuKpi
           label="Transaksi peminjaman"
           nilai={formatAngka(data.total_peminjaman)}
@@ -53,9 +57,9 @@ function Isi({ data }) {
           konteks={`${formatAngka(k.lebih_30)} lebih dari 30 hari`}
           caraHitung="Belum kembali, jatuh tempo sebelum hari ini (WIB)."
         />
-      </div>
+      </IndikatorDashboard>
 
-      <GrafikTren
+      <GrafikTrenBatang
         judul="Tren peminjaman"
         keterangan={`Jumlah transaksi per ${data.periode.satuan}`}
         titik={data.tren_peminjaman}
@@ -72,12 +76,14 @@ function Isi({ data }) {
         />
         <DaftarBar
           judul="Peminjaman per jalur"
+          aksen
           keterangan={`${formatAngka(data.total_peminjaman)} transaksi`}
           kosong="Belum ada peminjaman pada periode ini."
-          baris={data.per_jalur.map((j) => ({ label: j.label, nilai: j.jumlah }))}
+          baris={jalur.map((j) => ({ label: j.label, nilai: j.jumlah }))}
         />
         <DaftarBar
           judul="Lama keterlambatan"
+          aksen
           keterangan={`${formatAngka(terlambat)} peminjaman terlambat saat ini`}
           total={terlambat}
           baris={[

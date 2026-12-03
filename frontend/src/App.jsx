@@ -396,6 +396,7 @@ export default function App() {
       {/* Navbar Atas */}
       <Navbar
         currentUser={currentUser}
+        sidebarOpen={isSidebarOpen}
         onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
         onLogout={handleLogout}
       />
@@ -411,7 +412,7 @@ export default function App() {
         />
 
         {/* Konten Halaman Berdasarkan Peran */}
-        <main className="app-content-body">
+        <main className={`app-content-body${user.role === 'Anggota' ? ' member-content' : ''}`}>
           {logoutError && (
             <div className="alert-error" role="alert">
               {logoutError}{' '}
@@ -430,6 +431,7 @@ export default function App() {
               isLoadingCollections={isLoadingCollections}
               collectionError={collectionError}
               onRefreshCollections={fetchCollectionsFromDb}
+              onOpenCatalog={() => setActiveMenu('beranda')}
               loans={loans}
             />
           )}

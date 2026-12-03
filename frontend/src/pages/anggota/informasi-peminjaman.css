@@ -5,14 +5,7 @@
 }
 
 .member-loan-totals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
   margin: 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  overflow: hidden;
 }
 
 .member-loan-totals > div {
@@ -78,19 +71,10 @@
   color: var(--text-main);
 }
 
-.member-loan-filters {
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
 .member-loan-filters button {
   min-height: var(--control-compact);
   padding: var(--space-1) var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--font-size-note);
@@ -109,10 +93,10 @@
 }
 
 .member-loan-table-wrap {
-  container: riwayat-pinjaman / inline-size;
+  overflow-x: auto;
   min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-table);
   background: var(--color-surface);
 }
 
@@ -132,33 +116,11 @@
   font-weight: 600;
 }
 
-.member-loan-table thead th:first-child {
-  width: 37%;
-  border-start-start-radius: var(--radius-lg);
-}
-
-.member-loan-table thead th:nth-child(2) {
-  width: 23%;
-}
-
-.member-loan-table thead th:nth-child(3),
-.member-loan-table thead th:nth-child(4) {
-  width: 20%;
-}
-
-.member-loan-table thead th:last-child {
-  border-start-end-radius: var(--radius-lg);
-}
-
 .member-loan-row > * {
   padding: var(--space-4);
   vertical-align: top;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.member-loan-row + .member-loan-row > * {
-  border-top: 1px solid var(--color-border-subtle);
 }
 
 .member-loan-book {
@@ -168,14 +130,13 @@
 .member-loan-identity {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   margin-bottom: var(--space-2);
 }
 
 .member-loan-identity h3 {
-  flex: 1 1 9rem;
+  min-width: 0;
   margin: 0;
   font-size: var(--font-size-data);
   line-height: 1.45;
@@ -187,10 +148,20 @@
 
 .member-loan-meta,
 .member-loan-dates {
-  display: grid;
-  gap: var(--space-1);
   margin: 0;
   font-size: var(--font-size-badge);
+  line-height: 1.4;
+}
+
+.member-loan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.member-loan-dates {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .member-loan-meta > div,
@@ -232,7 +203,7 @@
 .member-loan-correction {
   margin-top: var(--space-2);
   padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-field);
   color: var(--sky-text);
   background: var(--sky-soft);
   font-size: var(--font-size-note);
@@ -242,7 +213,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   font-size: var(--font-size-note);
 }
 
@@ -255,7 +226,7 @@
 .member-loan-fine .denda-status {
   padding: var(--space-1) var(--space-2);
   max-width: 100%;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: var(--color-surface-subtle);
   color: var(--text-muted);
   font-size: var(--font-size-badge);
@@ -288,7 +259,7 @@
   max-width: 100%;
   min-height: var(--control-compact);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   white-space: normal;
   text-align: center;
 }
@@ -311,91 +282,4 @@
 
 .member-loans .payment-media-title {
   color: var(--text-main);
-}
-
-@container riwayat-pinjaman (max-width: 740px) {
-  .member-loan-table,
-  .member-loan-table tbody {
-    display: block;
-  }
-
-  .member-loan-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
-
-  .member-loan-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-    gap: var(--space-3) var(--space-4);
-    padding: var(--space-4);
-  }
-
-  .member-loan-row + .member-loan-row {
-    border-top: 1px solid var(--color-border-subtle);
-  }
-
-  .member-loan-row > *,
-  .member-loan-row + .member-loan-row > * {
-    padding: 0;
-    border: 0;
-  }
-
-  .member-loan-book,
-  .member-loan-action {
-    grid-column: 1 / -1;
-  }
-
-  .member-loan-identity {
-    margin-bottom: var(--space-1);
-  }
-
-  .member-loan-dates > div {
-    justify-content: flex-start;
-  }
-
-  .member-loan-fine-content {
-    align-items: flex-end;
-    text-align: right;
-  }
-
-  .member-loan-action:empty {
-    display: none;
-  }
-}
-
-@media (max-width: 540px) {
-  .member-loans {
-    gap: var(--space-4);
-  }
-
-  .member-loan-totals > div {
-    grid-template-rows: 1fr auto;
-    padding: var(--space-3) var(--space-2);
-  }
-
-  .member-loan-totals dt {
-    font-size: var(--font-size-badge);
-  }
-
-  .member-loan-filters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr);
-    width: 100%;
-  }
-
-  .member-loan-filters button {
-    min-width: 0;
-    min-height: var(--control-height);
-    padding-inline: var(--space-1);
-    font-size: var(--font-size-badge);
-    overflow-wrap: anywhere;
-  }
-
-  .member-loan-dates > div {
-    display: grid;
-  }
 }

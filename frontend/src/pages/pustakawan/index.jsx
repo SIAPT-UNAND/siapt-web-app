@@ -1,7 +1,6 @@
 import DaftarKoleksi from './DaftarKoleksi.jsx';
 import PeminjamanBuku from './PeminjamanBuku.jsx';
 import PengembalianBuku from './PengembalianBuku.jsx';
-import './operasi.css';
 
 export default function PustakawanPage({
   activeMenu,

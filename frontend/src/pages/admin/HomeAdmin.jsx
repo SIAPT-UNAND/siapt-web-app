@@ -1,4 +1,4 @@
-import { PageHeader, StatCard, SectionHeader } from '../../components/ui/Display.jsx';
+import { PageHeader, StatCard, SectionHeader, DataTable, StatGrid } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import { daftarAkun } from '../../services/akunService.js';
 import { SelPengguna } from './AdminUI.jsx';
@@ -66,7 +66,7 @@ export default function HomeAdmin({ onSelectMenu }) {
         </div>
       </PageHeader>
 
-      <div className="adm-stats">
+      <StatGrid className="adm-stats">
         {STATISTIK.map((s) => {
           let nilai = '…';
           if (ringkasan) nilai = ringkasan[s.kunci] ?? '-';
@@ -77,7 +77,7 @@ export default function HomeAdmin({ onSelectMenu }) {
             </StatCard>
           );
         })}
-      </div>
+      </StatGrid>
 
       <div className="adm-home-grid">
         <section aria-labelledby="judul-akun-terbaru">
@@ -91,7 +91,7 @@ export default function HomeAdmin({ onSelectMenu }) {
             {terbaru.length === 0 ? (
               <PesanDaftar ringkasan={ringkasan} kosong="Belum ada akun." />
             ) : (
-              <table className="custom-table adm-table">
+              <DataTable stack className="custom-table adm-table">
                 <thead>
                   <tr>
                     <th>Pengguna</th>
@@ -112,7 +112,7 @@ export default function HomeAdmin({ onSelectMenu }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </div>
         </section>
@@ -125,7 +125,7 @@ export default function HomeAdmin({ onSelectMenu }) {
             {daftarNonaktif.length === 0 ? (
               <PesanDaftar ringkasan={ringkasan} kosong="Tidak ada akun nonaktif." />
             ) : (
-              <table className="custom-table adm-table">
+              <DataTable stack className="custom-table adm-table">
                 <thead>
                   <tr>
                     <th>Pengguna</th>
@@ -142,7 +142,7 @@ export default function HomeAdmin({ onSelectMenu }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             )}
           </div>
         </section>

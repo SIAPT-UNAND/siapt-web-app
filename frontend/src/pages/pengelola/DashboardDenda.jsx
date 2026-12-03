@@ -3,7 +3,7 @@ import '../admin/admin.css';
 import './dashboard.css';
 import { ambilDenda } from '../../services/dashboardService.js';
 import { useDashboard } from './dashboardHooks.js';
-import { BarKomposisi, DaftarBar, GrafikTren, KartuKpi, KepalaDashboard, StatusMuat } from './DashboardUI.jsx';
+import { BarKomposisi, DaftarBar, GrafikTrenBatang, IndikatorDashboard, KartuKpi, KepalaDashboard, StatusMuat } from './DashboardUI.jsx';
 import { formatAngka, formatRupiah, hitungPerubahan } from './dashboardUtils.js';
 
 function Isi({ data }) {
@@ -14,6 +14,9 @@ function Isi({ data }) {
   const menunggu = data.pembayaran_per_status.find((p) => p.label === 'Menunggu verifikasi')?.jumlah ?? 0;
   const totalPembayaran = data.pembayaran_per_status.reduce((n, p) => n + p.jumlah, 0);
   const jam = data.rata_waktu_verifikasi_jam;
+  const waktuVerifikasi = jam == null
+    ? '—'
+    : jam < 1 ? `${formatAngka(Math.round(jam * 60))} menit` : `${formatAngka(jam)} jam`;
 
   const barisBelumLunas = [
     { label: 'Belum dibayar', nilai: bl.belum_dibayar.jumlah, tambahan: formatRupiah(bl.belum_dibayar.total_nominal) },
@@ -25,10 +28,11 @@ function Isi({ data }) {
 
   return (
     <>
-      <div className="dsb-kpis">
+      <IndikatorDashboard>
         <KartuKpi
           label="Denda belum lunas"
           nilai={formatAngka(jumlahBelumLunas)}
+          peringatan={jumlahBelumLunas > 0}
           konteks={`total ${formatRupiah(nominalBelumLunas)}`}
           caraHitung="Kondisi saat ini, semua status selain Lunas."
         />
@@ -51,7 +55,7 @@ function Isi({ data }) {
         />
         <KartuKpi
           label="Rata-rata waktu verifikasi"
-          nilai={jam === null ? '-' : `${jam.toLocaleString('id-ID')} jam`}
+          nilai={waktuVerifikasi}
           konteks={`dari ${formatAngka(data.jumlah_diverifikasi)} pembayaran`}
           caraHitung="Dari unggah bukti sampai diverifikasi."
         />
@@ -61,9 +65,9 @@ function Isi({ data }) {
           konteks={`selisih ${formatRupiah(data.koreksi.total_selisih)}`}
           caraHitung="Nominal lama dikurangi nominal baru."
         />
-      </div>
+      </IndikatorDashboard>
 
-      <GrafikTren
+      <GrafikTrenBatang
         judul="Denda terbentuk"
         keterangan={`Jumlah denda baru per ${data.periode.satuan}`}
         titik={data.tren_denda}

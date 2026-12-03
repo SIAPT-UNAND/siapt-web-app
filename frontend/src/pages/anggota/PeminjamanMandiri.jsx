@@ -1,4 +1,4 @@
-import { PageHeader } from '../../components/ui/Display.jsx';
+import { PageHeader, Button, EmptyState } from '../../components/ui/Display.jsx';
 import { useState } from 'react';
 import { Ikon } from './ikonPeminjaman.jsx';
 import SampulBuku from './SampulBuku.jsx';
@@ -105,6 +105,7 @@ export default function PeminjamanMandiri({
   onRemoveFromCart,
   onConfirmCheckout,
   onTutupHasil,
+  onOpenCatalog,
 }) {
   const [kodeInput, setKodeInput] = useState('');
   const [hariIni] = useState(() => Date.now());
@@ -125,9 +126,7 @@ export default function PeminjamanMandiri({
       <PageHeader className="page-header-row">
         <div>
           <h2 className="page-title">Peminjaman mandiri</h2>
-          <p className="page-subtitle">
-            Masukkan kode koleksi untuk memproses peminjaman secara mandiri
-          </p>
+          <p className="page-subtitle">Pinjam dari katalog atau masukkan kode buku.</p>
         </div>
       </PageHeader>
 
@@ -136,7 +135,7 @@ export default function PeminjamanMandiri({
       ) : (
         <div className="self-loan-grid pm-grid">
           <div className="scan-card pm-card">
-            <h3 className="card-heading">Input Kode Koleksi</h3>
+            <h3 className="card-heading">Kode koleksi</h3>
             <form onSubmit={handleTambah} className="pm-form" noValidate>
               <input
                 type="text"
@@ -179,7 +178,10 @@ export default function PeminjamanMandiri({
             </h3>
 
             {cart.length === 0 ? (
-              <p className="pm-muted pm-empty">Keranjang masih kosong.</p>
+              <EmptyState className="pm-empty">
+                <p>Keranjang masih kosong.</p>
+                {onOpenCatalog && <Button type="button" onClick={onOpenCatalog}>Cari di katalog</Button>}
+              </EmptyState>
             ) : (
               <>
                 <ul className="pm-list">

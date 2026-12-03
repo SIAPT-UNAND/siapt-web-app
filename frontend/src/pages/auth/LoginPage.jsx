@@ -86,18 +86,15 @@ export default function LoginPage({ onLogin }) {
     }
   }
 
-  // ===== Tampilan: Lupa Kata Sandi =====
+  // ===== Tampilan: Lupa kata sandi =====
   if (tampilan === 'lupa') {
     return (
       <div className="auth-wrapper">
         <div className="auth-card">
           <div className="auth-header">
             <LogoBadge />
-            <h1 className="auth-title">Lupa Kata Sandi</h1>
-            <p className="auth-subtitle">
-              Kata sandi diatur ulang oleh Admin. Hubungi Admin lewat WhatsApp
-              dan sebutkan NIM/NIP kamu.
-            </p>
+            <h1 className="auth-title">Lupa kata sandi</h1>
+            <p className="auth-subtitle">Kirim NIM/NIP ke Admin via WhatsApp.</p>
           </div>
 
           {bantuanError && <div className="alert-error">{bantuanError}</div>}
@@ -141,9 +138,7 @@ export default function LoginPage({ onLogin }) {
         <div className="auth-header">
           <LogoBadge />
           <h1 className="auth-title">SIAPT UNAND</h1>
-          <p className="auth-subtitle">
-            Sistem Informasi Perpustakaan Terpadu Universitas Andalas
-          </p>
+          <p className="auth-subtitle">Perpustakaan Terpadu Universitas Andalas</p>
         </div>
 
         {error && (
@@ -155,13 +150,13 @@ export default function LoginPage({ onLogin }) {
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label className="form-label" htmlFor="user-id">
-              Nomor Pengenal (NIM / NIP):
+              Nomor pengenal (NIM / NIP)
             </label>
             <input
               id="user-id"
               type="text"
               className="form-control"
-              placeholder="Contoh: 2211521001 atau 198805122014042001"
+              placeholder="Contoh: 2211521001"
               autoComplete="username"
               value={pengenal}
               onChange={(e) => setPengenal(e.target.value)}
@@ -173,13 +168,12 @@ export default function LoginPage({ onLogin }) {
 
           <div className="form-group">
             <label className="form-label" htmlFor="user-pwd">
-              Kata Sandi:
+              Kata sandi
             </label>
             <input
               id="user-pwd"
               type={lihatSandi ? 'text' : 'password'}
               className="form-control"
-              placeholder="••••••••"
               autoComplete="current-password"
               value={kataSandi}
               onChange={(e) => setKataSandi(e.target.value)}
@@ -204,14 +198,14 @@ export default function LoginPage({ onLogin }) {
             className="btn-primary btn-block"
             disabled={memproses}
           >
-            {memproses ? 'Memproses…' : 'Masuk ke Layanan'}
+            {memproses ? 'Memproses…' : 'Masuk'}
           </button>
         </form>
 
         <div className="auth-footer-note">
           <button
             type="button"
-            className="btn-outline-sm"
+            className="auth-text-link"
             onClick={() => setTampilan('lupa')}
           >
             Lupa kata sandi?

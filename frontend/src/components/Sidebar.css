@@ -16,29 +16,49 @@
 }
 
 .app-sidebar .nav-list {
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .app-sidebar .nav-button {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
+  width: 100%;
   min-height: var(--control-height);
   padding: var(--space-2) var(--space-3);
-  border: none;
+  border: 0;
+  border-radius: var(--radius-navigation);
+  background: transparent;
+  color: var(--text-muted);
   font-family: inherit;
   font-size: var(--font-size-data);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .app-sidebar .nav-button .nav-icon {
-  color: var(--text-subtle);
-  transition: color 0.15s ease;
+  display: grid;
+  flex: 0 0 var(--space-4);
+  place-items: center;
 }
 
 .app-sidebar .nav-button .nav-icon svg {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.app-sidebar .nav-button .nav-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .app-sidebar .nav-button:hover {
@@ -56,25 +76,10 @@
 }
 
 .app-sidebar .nav-button.active {
-  background-color: var(--lime-soft);
-  color: var(--lime-text);
+  background-color: var(--green-dark);
+  color: var(--color-white);
   font-weight: 600;
   box-shadow: none;
-}
-
-.app-sidebar .nav-button.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background-color: var(--green-primary);
-}
-
-.app-sidebar .nav-button.active .nav-icon {
-  color: var(--green-accent);
 }
 
 /* ---------- Laptop: sidebar menempel, tidak ikut ter-scroll ---------- */
@@ -90,8 +95,7 @@
 
 /* Pengguna yang mematikan animasi */
 @media (prefers-reduced-motion: reduce) {
-  .app-sidebar .nav-button,
-  .app-sidebar .nav-button .nav-icon {
+  .app-sidebar .nav-button {
     transition: none;
   }
 }

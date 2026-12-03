@@ -37,12 +37,6 @@
   margin: 0;
 }
 
-.adm-header .page-subtitle {
-  margin: 4px 0 0;
-  max-width: 760px;
-  text-wrap: pretty;
-}
-
 /* ---------- Toolbar cari & filter (langsung di latar) ---------- */
 .adm-toolbar {
   display: grid;
@@ -82,13 +76,8 @@
   color: var(--text-main);
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-}
-
-.adm-toolbar .btn-primary {
-  min-height: 44px;
 }
 
 .adm-meta {
@@ -129,7 +118,7 @@
   color: var(--green-primary);
   border: 1px solid var(--green-border-soft);
   padding: 0 6px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
 }
 
 .adm-reason {
@@ -206,7 +195,7 @@
   font-family: inherit;
   font-size: var(--font-size-note);
   font-weight: 600;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   border: 1px solid var(--color-border);
   background-color: var(--color-white);
   color: var(--text-main);
@@ -304,7 +293,7 @@
   background-color: var(--color-white);
   border: 1px solid var(--green-border-soft);
   border-left: 4px solid var(--green-accent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-md);
   animation: adm-muncul 0.18s ease-out;
 }
@@ -334,7 +323,7 @@
   padding: 10px 12px;
   background-color: var(--color-surface-subtle);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
 }
 
 .adm-field-error {
@@ -369,7 +358,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
   background-color: var(--color-white);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -431,18 +420,12 @@
 }
 
 /* ---------- Beranda Admin ---------- */
-.adm-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .adm-stat {
   min-width: 0;
   padding: 14px 16px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
 }
 
 .adm-stat-label {
@@ -524,6 +507,7 @@
 @media (min-width: 768px) {
   .adm-header {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
   }
@@ -542,7 +526,7 @@
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1280px) {
   .adm-home-grid {
     grid-template-columns: 3fr 2fr;
     align-items: start;
@@ -550,75 +534,6 @@
 }
 
 /* ---------- HP: setiap baris tabel menjadi kartu bertumpuk ---------- */
-@media (max-width: 767px) {
-  .adm-table-wrap.table-responsive-wrapper {
-    overflow-x: visible;
-  }
-
-  .adm-table thead {
-    display: none;
-  }
-
-  .adm-table,
-  .adm-table tbody,
-  .adm-table tr,
-  .adm-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .adm-table tr {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  .adm-table tr:last-child {
-    border-bottom: none;
-  }
-
-  .adm-table.custom-table td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
-    border: none;
-    text-align: left;
-  }
-
-  .adm-table tbody tr:hover td {
-    background-color: transparent;
-  }
-
-  .adm-table td[data-label]::before {
-    content: attr(data-label);
-    font-size: var(--font-size-badge);
-    color: var(--text-muted);
-  }
-
-  .adm-table td.adm-cell-user {
-    padding-bottom: 6px;
-  }
-
-  .adm-table td.adm-cell-actions {
-    padding-top: 8px;
-  }
-
-  .adm-table td.adm-cell-actions .adm-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .adm-table td.adm-cell-actions .adm-actions button {
-    min-height: 40px;
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-
-  .adm-pagination {
-    justify-content: space-between;
-  }
-}
 
 /* ---------- Pengguna yang mematikan animasi ---------- */
 @media (prefers-reduced-motion: reduce) {

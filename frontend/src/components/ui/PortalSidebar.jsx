@@ -197,7 +197,7 @@ export default function PortalSidebar({
       {/* Backdrop for mobile drawer */}
       {isOpen && <div className="sidebar-backdrop" onClick={onClose}></div>}
 
-      <aside className={`app-sidebar ${isOpen ? 'open' : ''}`} aria-label="Navigasi utama">
+      <aside id="portal-sidebar" className={`app-sidebar ${isOpen ? 'open' : ''}`} aria-label="Navigasi utama">
         <div className="sidebar-header">
           <span className="sidebar-role-tag">Portal {role}</span>
           <button className="sidebar-close-btn" onClick={onClose} aria-label="Tutup Menu">

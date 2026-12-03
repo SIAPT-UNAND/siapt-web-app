@@ -1,15 +1,15 @@
+import { displayDate } from '../../components/ui/formatTampilan.js';
 import { PageHeader } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import '../admin/admin.css';
 import './dashboard.css';
 import { ambilRingkasan } from '../../services/dashboardService.js';
-import { DaftarBar, IkonMuatUlang, KartuKpi } from './DashboardUI.jsx';
+import { DaftarBar, IkonMuatUlang, IndikatorDashboard, KartuKpi } from './DashboardUI.jsx';
 import {
   daftarPerhatian,
   formatAngka,
   formatJamWib,
   formatRupiah,
-  formatTanggalAcuan,
   permintaanTerbuka,
   persen,
   semuaNol,
@@ -58,11 +58,11 @@ function IsiDashboard({ data }) {
         <div className="dsb-note" role="note">Belum ada data operasional. Semua indikator masih 0.</div>
       )}
 
-      <section className="dsb-attention" aria-labelledby="judul-perhatian">
-        <h3 id="judul-perhatian" className="dsb-attention-title">Perlu perhatian</h3>
-        {perhatian.length === 0 ? (
-          <p className="dsb-attention-empty">Tidak ada yang perlu ditindaklanjuti saat ini.</p>
-        ) : (
+      {perhatian.length === 0 ? (
+        <p className="dsb-attention-empty">Tidak ada yang perlu ditindaklanjuti saat ini.</p>
+      ) : (
+        <section className="dsb-attention" aria-labelledby="judul-perhatian">
+          <h3 id="judul-perhatian" className="dsb-attention-title">Perlu perhatian</h3>
           <ul className="dsb-attention-list">
             {perhatian.map((teks) => (
               <li key={teks}>
@@ -71,14 +71,14 @@ function IsiDashboard({ data }) {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
-      <div className="dsb-kpis">
+      <IndikatorDashboard>
         <KartuKpi
           label="Koleksi aktif"
           nilai={formatAngka(data.koleksi_aktif)}
-          meter={persen(data.koleksi_aktif, data.koleksi_total)}
+          meter={data.koleksi_aktif < data.koleksi_total ? persen(data.koleksi_aktif, data.koleksi_total) : undefined}
           konteks={`dari ${formatAngka(data.koleksi_total)} koleksi (${persen(data.koleksi_aktif, data.koleksi_total)}%)`}
           caraHitung="Koleksi berstatus aktif."
         />
@@ -97,6 +97,7 @@ function IsiDashboard({ data }) {
         <KartuKpi
           label="Denda belum lunas"
           nilai={formatAngka(denda.jumlah)}
+          peringatan={denda.jumlah > 0}
           konteks={`total ${formatRupiah(denda.total_nominal)}`}
           caraHitung="Semua status selain Lunas."
         />
@@ -106,7 +107,7 @@ function IsiDashboard({ data }) {
           konteks={`dari ${formatAngka(semuaPermintaan)} permintaan`}
           caraHitung="Berstatus Baru atau Diproses."
         />
-      </div>
+      </IndikatorDashboard>
 
       <div className="dsb-panels">
         <DaftarBar
@@ -166,7 +167,7 @@ export default function DashboardAnalitik() {
           <h2 className="page-title">Ringkasan</h2>
           <p className="page-subtitle">
             {data
-              ? `Data per ${formatTanggalAcuan(data.tanggal_acuan)}, dihitung pukul ${formatJamWib(data.dihitung_pada)}`
+              ? `Data per ${displayDate(data.tanggal_acuan)}, dihitung pukul ${formatJamWib(data.dihitung_pada)}`
               : 'Ringkasan operasional perpustakaan'}
           </p>
         </div>

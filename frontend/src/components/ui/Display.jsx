@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+
 export function Button({ variant = 'outline', size = 'normal', className = '', ...props }) {
   return <button {...props} className={`ui-button ui-button--${variant} ui-button--${size} ${className}`.trim()} />;
 }
@@ -8,6 +10,134 @@ export function Badge({ tone = 'info', className = '', ...props }) {
 
 export function StatCard({ className = '', ...props }) {
   return <div {...props} className={`ui-stat ${className}`.trim()} />;
+}
+
+export function StatGrid({ as: Element = 'div', className = '', ...props }) {
+  return <Element {...props} className={`ui-stat-grid ${className}`.trim()} />;
+}
+
+export function DataTable({ stack = false, className = '', ...props }) {
+  return (
+    <table
+      {...props}
+      role="table"
+      className={`ui-data-table ${stack ? 'ui-data-table--stack ' : ''}${className}`.trim()}
+    />
+  );
+}
+
+export function Pagination({ page, pages, onChange, numbered = false, children }) {
+  if (pages <= 1) return null;
+
+  return (
+    <nav className="ui-pagination" aria-label="Paginasi">
+      <span className="ui-pagination-caption">{children || `Halaman ${page} dari ${pages}`}</span>
+      <div className="ui-pagination-controls">
+        <Button type="button" size="small" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+          Sebelumnya
+        </Button>
+        {numbered && Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
+          <Button
+            key={number}
+            type="button"
+            size="small"
+            aria-label={`Halaman ${number}`}
+            aria-current={page === number ? 'page' : undefined}
+            onClick={() => onChange(number)}
+          >
+            {number}
+          </Button>
+        ))}
+        <Button type="button" size="small" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+          Berikutnya
+        </Button>
+      </div>
+    </nav>
+  );
+}
+
+export function ActionMenu({ label, name, children }) {
+  const menuRef = useRef(null);
+  const listRef = useRef(null);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    const menu = menuRef.current;
+    const list = listRef.current;
+    const trigger = menu.querySelector('summary');
+    const gap = 8;
+
+    function positionList() {
+      const anchor = trigger.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      const below = clientHeight - anchor.bottom - 2 * gap;
+      const above = anchor.top - 2 * gap;
+
+      list.style.maxHeight = '';
+      const placeAbove = list.offsetHeight > below && above > below;
+      const availableHeight = placeAbove ? above : below;
+      list.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+
+      const left = Math.max(gap, Math.min(anchor.right - list.offsetWidth, clientWidth - list.offsetWidth - gap));
+      list.style.left = `${left}px`;
+      list.style.top = `${placeAbove ? anchor.top - list.offsetHeight - gap : anchor.bottom + gap}px`;
+      list.style.visibility = 'visible';
+    }
+
+    function closeWhenOutside(event) {
+      if (!menu.contains(event.target)) menu.open = false;
+    }
+
+    function closeOnScroll(event) {
+      if (event.target instanceof Node && list.contains(event.target)) return;
+      if (list.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+      menu.open = false;
+    }
+
+    positionList();
+    document.addEventListener('pointerdown', closeWhenOutside);
+    document.addEventListener('focusin', closeWhenOutside);
+    window.addEventListener('resize', positionList);
+    window.addEventListener('scroll', closeOnScroll, true);
+
+    return () => {
+      document.removeEventListener('pointerdown', closeWhenOutside);
+      document.removeEventListener('focusin', closeWhenOutside);
+      window.removeEventListener('resize', positionList);
+      window.removeEventListener('scroll', closeOnScroll, true);
+      list.removeAttribute('style');
+    };
+  }, [open]);
+
+  function closeMenu(menu) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus({ preventScroll: true });
+  }
+
+  return (
+    <details
+      ref={menuRef}
+      className="ui-action-menu"
+      name={name}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && event.currentTarget.open) {
+          event.stopPropagation();
+          closeMenu(event.currentTarget);
+        }
+      }}
+      onClick={(event) => {
+        if (event.target.closest('button:not(:disabled)')) closeMenu(event.currentTarget);
+      }}
+    >
+      <summary className="ui-button ui-button--outline ui-button--small" aria-label={label} title={label}>
+        <span aria-hidden="true">⋯</span>
+      </summary>
+      <div className="ui-action-menu-list" ref={listRef}>{children}</div>
+    </details>
+  );
 }
 
 export function PageHeader({ className = '', ...props }) {

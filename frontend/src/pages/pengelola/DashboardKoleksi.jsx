@@ -1,3 +1,4 @@
+import { StatGrid } from '../../components/ui/Display.jsx';
 import '../admin/admin.css';
 import './dashboard.css';
 import { ambilKoleksi } from '../../services/dashboardService.js';
@@ -11,38 +12,30 @@ function Isi({ data }) {
 
   return (
     <>
-      <div className="dsb-kpis dsb-kpis-4">
+      <StatGrid className="dsb-kpis">
         <KartuKpi
           label="Koleksi aktif"
           nilai={formatAngka(data.koleksi_aktif)}
           meter={persen(data.koleksi_aktif, totalKoleksi)}
           konteks={`dari ${formatAngka(totalKoleksi)} judul (${persen(data.koleksi_aktif, totalKoleksi)}%)`}
-          caraHitung="Judul berstatus aktif."
         />
         <KartuKpi
           label="Koleksi nonaktif"
           nilai={formatAngka(data.koleksi_nonaktif)}
-          konteks="tidak tampil di katalog"
-          caraHitung="Judul berstatus nonaktif atau belum diatur."
         />
         <KartuKpi
           label="Eksemplar tersedia"
           nilai={formatAngka(tersedia)}
           meter={persen(tersedia, data.total_eksemplar)}
           konteks={`dari ${formatAngka(data.total_eksemplar)} eksemplar (${persen(tersedia, data.total_eksemplar)}%)`}
-          caraHitung="Eksemplar berstatus Tersedia."
         />
         <div className="dsb-stock-card" data-attention={data.judul_tanpa_eksemplar_tersedia > 0}>
           <KartuKpi
-            label="Judul tanpa eksemplar tersedia"
+            label="Judul aktif tanpa eksemplar tersedia"
             nilai={formatAngka(data.judul_tanpa_eksemplar_tersedia)}
-            konteks={
-              data.judul_tanpa_eksemplar_tersedia > 0 ? 'Anggota belum bisa meminjam judul ini' : 'Semua judul aktif bisa dipinjam'
-            }
-            caraHitung="Judul aktif yang tidak punya satu pun eksemplar Tersedia."
           />
         </div>
-      </div>
+      </StatGrid>
 
       <div className="dsb-panels dsb-panels-2">
         <DaftarBar

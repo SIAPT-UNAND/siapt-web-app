@@ -1,4 +1,4 @@
-import { PageHeader, SectionHeader } from '../../components/ui/Display.jsx';
+import { PageHeader, SectionHeader, DataTable } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import { ErrorKolom, KeadaanData, Notifikasi } from './AdminUI.jsx';
@@ -70,7 +70,6 @@ function FormNilai({ parameter, onSimpan, onBatal }) {
       <div className="adm-modal-summary">
         <span className="adm-user">
           <span className="adm-user-name">{parameter.label}</span>
-          <span className="adm-user-id">{parameter.kunci_parameter}</span>
         </span>
         <span className="adm-muted">Saat ini: {formatNilai(parameter, parameter.nilai)}</span>
       </div>
@@ -145,9 +144,7 @@ export default function KelolaKonfigurasi() {
       <PageHeader className="adm-header">
         <div>
           <h2 className="page-title">Konfigurasi sistem</h2>
-          <p className="page-subtitle">
-            Atur batas pinjam, durasi peminjaman, dan tarif denda. Setiap perubahan dicatat di riwayat.
-          </p>
+          <p className="page-subtitle">Atur pinjaman dan denda. Perubahan dicatat.</p>
         </div>
       </PageHeader>
 
@@ -162,7 +159,7 @@ export default function KelolaKonfigurasi() {
           />
         )}
         {adaParameter && (
-          <table className="custom-table adm-table">
+          <DataTable stack className="custom-table adm-table">
             <thead>
               <tr>
                 <th>Parameter</th>
@@ -178,7 +175,6 @@ export default function KelolaKonfigurasi() {
                   <td className="adm-cell-user">
                     <span className="adm-user">
                       <span className="adm-user-name">{p.label}</span>
-                      <span className="adm-user-id">{p.kunci_parameter}</span>
                     </span>
                   </td>
                   <td data-label="Nilai saat ini">
@@ -187,7 +183,7 @@ export default function KelolaKonfigurasi() {
                   <td data-label="Rentang valid" className="adm-muted">
                     {formatRentang(p).replace(/\b\d{4,}\b/g, (angka) => Number(angka).toLocaleString('id-ID'))}
                   </td>
-                  <td data-label="Keterangan" className="adm-desc">{p.deskripsi?.replace(/\s*\(UC-\d+\)/gi, '') || '-'}</td>
+                  <td data-label="Keterangan" className="adm-desc">{p.deskripsi?.replace(/\s*\(UC-\d+(?:\s*,\s*UC-\d+)*\)/gi, '') || '-'}</td>
                   <td className="adm-cell-actions">
                     <div className="adm-actions">
                       <button
@@ -203,7 +199,7 @@ export default function KelolaKonfigurasi() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         )}
       </div>
 
@@ -237,7 +233,7 @@ export default function KelolaKonfigurasi() {
             />
           )}
           {adaRiwayat && (
-            <table className="custom-table adm-table">
+            <DataTable stack className="custom-table adm-table">
               <thead>
                 <tr>
                   <th>Waktu</th>
@@ -271,7 +267,7 @@ export default function KelolaKonfigurasi() {
                   );
                 })}
               </tbody>
-            </table>
+            </DataTable>
           )}
         </div>
       </section>

@@ -1,41 +1,51 @@
 :root {
   --color-white: #ffffff;
-  --color-bg: #fafcfb;
+  --color-bg: #f2f2f2;
   --color-surface: var(--color-white);
-  --color-surface-subtle: var(--color-bg);
+  --color-surface-subtle: #f5f5f5;
   --color-sidebar: var(--color-surface);
-  --color-border: #dbe7e4;
-  --color-border-subtle: var(--color-border);
-  --color-control-border: #68867f;
+  --color-border: #dce1de;
+  --color-border-subtle: #e5e8e6;
+  --color-control-border: #687f79;
+  --color-table-header: #edf1ef;
 
-  --green-dark: #07545a;
+  --green-dark: #03403b;
   --green-dark-hover: color-mix(in srgb, var(--green-dark), var(--text-main) 18%);
-  --green-primary: #14665e;
+  --green-primary: #245d51;
   --green-accent: var(--green-dark);
   --green-light: var(--green-primary);
-  --green-bg-soft: #e2f5eb;
+  --green-bg-soft: #e5f0ea;
   --green-border-soft: var(--color-border);
   --mint: var(--green-bg-soft);
   --lime: var(--lime-soft);
-  --lime-soft: #f1f8cf;
+  --lime-soft: #e2ece6;
   --lime-border: var(--color-control-border);
-  --lime-text: var(--text-main);
-  --sky: #dcedf8;
+  --lime-text: #174238;
+  --sky: #e7eef3;
   --sky-soft: color-mix(in srgb, var(--sky) 48%, var(--color-white));
   --sky-border: var(--color-border);
-  --sky-text: #24516a;
+  --sky-text: #2c4a5c;
   --text-on-teal-muted: var(--green-bg-soft);
-  --text-main: #142e30;
-  --text-muted: #5d7271;
+  --text-main: #222927;
+  --text-muted: #53625d;
   --text-subtle: var(--text-muted);
-  --red-text: #912623;
+  --red-text: #8e2b28;
   --red-accent: var(--red-text);
-  --red-bg: #fee2e2;
+  --red-bg: #f8e7e5;
+  --red-bg-hover: color-mix(in srgb, var(--red-bg), var(--red-text) 14%);
   --red-border: var(--red-text);
-  --amber-text: #8a5a00;
+  --amber-text: #775217;
   --amber-accent: var(--amber-text);
-  --amber-bg: #fef3c7;
+  --amber-bg: #fbf2df;
   --amber-border: var(--amber-text);
+
+  --panel-accent-start: #134e4c;
+  --panel-accent-end: #033f3d;
+  --panel-accent-text: #f4faf7;
+  --panel-accent-muted: #c2d9d0;
+  --panel-accent-track: #235653;
+  --panel-accent-border: #48736d;
+  --panel-accent-fill: #a9d0bd;
 
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-size-badge: 0.75rem;
@@ -45,11 +55,11 @@
   --font-size-card: 1rem;
   --font-size-section: 1.25rem;
   --font-size-page: 1.75rem;
-  --shadow-sm: 0 1px 3px rgb(20 46 48 / 5%);
-  --shadow-md: 0 4px 12px rgb(20 46 48 / 8%);
-  --shadow-lg: 0 14px 32px rgb(20 46 48 / 12%);
+  --shadow-sm: 0 1px 3px color-mix(in srgb, var(--text-main) 5%, transparent);
+  --shadow-md: 0 4px 12px color-mix(in srgb, var(--text-main) 8%, transparent);
+  --shadow-lg: 0 14px 32px color-mix(in srgb, var(--text-main) 12%, transparent);
   --shadow-drawer: var(--shadow-lg);
-  --shadow-focus: 0 0 0 3px rgb(7 84 90 / 16%);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--green-dark) 16%, transparent);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -68,7 +78,19 @@
   --content-max-width: 1440px;
   --navbar-height: 64px;
   --radius-sm: 8px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
   --radius-full: 9999px;
+
+  --radius-control: var(--radius-full);
+  --radius-field: var(--radius-lg);
+  --radius-navigation: var(--radius-xl);
+  --radius-panel: var(--radius-xl);
+  --radius-popover: var(--radius-xl);
+  --radius-card: var(--radius-2xl);
+  --radius-dialog: var(--radius-2xl);
+  --radius-table: var(--radius-2xl);
 }

@@ -8,7 +8,7 @@
 .adm-card {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 }
 
@@ -18,7 +18,7 @@
   color: var(--text-muted);
   background-color: var(--color-white);
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
 }
 
 /* ---------- Perlu perhatian ---------- */
@@ -26,7 +26,7 @@
   padding: 12px 16px;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-panel);
 }
 
 .dsb-attention:has(.dsb-attention-list li) {
@@ -68,12 +68,6 @@
 }
 
 /* ---------- Kartu KPI ---------- */
-.dsb-kpis {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
 .dsb-kpi {
   display: flex;
   flex-direction: column;
@@ -82,7 +76,7 @@
   padding: var(--space-4);
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
 }
 
@@ -139,6 +133,18 @@
 
 .dsb-panel {
   padding: 14px 16px;
+  border-radius: var(--radius-3xl);
+}
+
+.dsb-panel.dsb-panel--accent {
+  --text-main: var(--panel-accent-text);
+  --text-muted: var(--panel-accent-muted);
+  --color-surface-subtle: var(--panel-accent-track);
+  --color-border: var(--panel-accent-border);
+  --chart-bar-fill: var(--panel-accent-fill);
+  background: linear-gradient(172deg, var(--panel-accent-start) 0%, var(--panel-accent-end) 68%);
+  border-color: var(--panel-accent-end);
+  color: var(--text-main);
 }
 
 .dsb-panel-head {
@@ -183,7 +189,7 @@
 .dsb-bar-track {
   display: block;
   height: 10px;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background-color: var(--color-surface-subtle);
 }
 
@@ -191,8 +197,8 @@
   display: block;
   height: 100%;
   min-width: 0;
-  border-radius: 0 4px 4px 0;
-  background-color: var(--green-accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: var(--chart-bar-fill, var(--green-accent));
 }
 
 .dsb-bar-value {
@@ -221,14 +227,6 @@
   gap: 8px;
 }
 
-.dsb-periode {
-  display: inline-flex;
-  padding: 3px;
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
 .dsb-periode-btn {
   min-height: var(--control-compact);
   padding: 0 10px;
@@ -238,7 +236,6 @@
   color: var(--text-muted);
   background: none;
   border: none;
-  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
@@ -379,7 +376,7 @@
   pointer-events: none;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-popover);
   box-shadow: var(--shadow-md);
 }
 
@@ -441,7 +438,7 @@
 .dsb-kolom-batang {
   width: 100%;
   max-width: 36px;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background-color: var(--green-accent);
   transition: opacity 0.15s ease;
 }
@@ -466,33 +463,12 @@
   white-space: nowrap;
 }
 
-/* HP (2 kolom): kartu terakhir yang sendirian dibuat selebar baris */
-@media (max-width: 767px) {
-  .dsb-kpi:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
 /* ---------- Layar lebih lebar ---------- */
-@media (min-width: 768px) {
-  .dsb-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 
-@media (min-width: 1100px) {
-  .dsb-kpis {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .dsb-kpis.dsb-kpis-4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
+@media (min-width: 1280px) {
   .dsb-panels.dsb-panels-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
   /* Panel yang sebaris sama tinggi (mengikuti yang paling tinggi), isi tetap rata atas. */
   .dsb-panels {
     grid-template-columns: repeat(3, minmax(0, 1fr));

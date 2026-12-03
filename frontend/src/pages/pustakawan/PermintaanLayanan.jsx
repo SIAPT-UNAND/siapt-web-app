@@ -1,4 +1,4 @@
-import { PageHeader, EmptyState } from '../../components/ui/Display.jsx';
+import { PageHeader, EmptyState, DataTable } from '../../components/ui/Display.jsx';
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import StatusPermintaan from '../../components/StatusPermintaan.jsx';
@@ -161,10 +161,7 @@ export default function PermintaanLayanan() {
       <PageHeader className="page-header-row">
         <div>
           <h2 className="page-title">Permintaan layanan</h2>
-          <p className="page-subtitle">
-            Antrian pertanyaan Anggota yang tidak terjawab chatbot. Yang paling lama menunggu ada di
-            paling atas. Tanggapanmu langsung terlihat oleh Anggota.
-          </p>
+          <p className="page-subtitle">Tanggapi pertanyaan yang belum dijawab chatbot.</p>
         </div>
         <button type="button" className="btn-outline-sm" onClick={muatUlang} disabled={loading}>
           Muat ulang
@@ -174,12 +171,13 @@ export default function PermintaanLayanan() {
       {success && <div className="alert-success">{success}</div>}
       {error && <div className="alert-error">{error}</div>}
 
-      <div className="tab-filters">
+      <div className="permintaan-filters ui-segments" role="group" aria-label="Filter permintaan">
         {TAB_STATUS.map((s) => (
           <button
             key={s}
             type="button"
             className={`tab-btn ${filter === s ? 'active' : ''}`}
+            aria-pressed={filter === s}
             onClick={() => ubahFilter(s)}
           >
             {s} ({s === 'Semua' ? totalSemua : data.ringkasan[s]})
@@ -195,7 +193,7 @@ export default function PermintaanLayanan() {
         </EmptyState>
       ) : (
         <div className="table-responsive-wrapper">
-          <table role="table" className="custom-table operation-table">
+          <DataTable stack role="table" className="custom-table operation-table">
             <thead role="rowgroup">
               <tr role="row">
                 <th scope="col" role="columnheader">Masuk</th>
@@ -241,7 +239,7 @@ export default function PermintaanLayanan() {
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
 

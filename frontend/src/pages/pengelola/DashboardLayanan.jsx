@@ -8,7 +8,8 @@ import {
   DaftarBar,
   DaftarPeringkat,
   GrafikKolom,
-  GrafikTren,
+  GrafikTrenBatang,
+  IndikatorDashboard,
   KartuKpi,
   KepalaDashboard,
   StatusMuat,
@@ -30,7 +31,7 @@ function Isi({ data }) {
 
   return (
     <>
-      <div className="dsb-kpis">
+      <IndikatorDashboard>
         <KartuKpi
           label="Permintaan masuk"
           nilai={formatAngka(totalStatus)}
@@ -59,7 +60,7 @@ function Isi({ data }) {
           label="Chatbot gagal menjawab"
           nilai={`${chatbot.persen_gagal.toLocaleString('id-ID')}%`}
           meter={chatbot.persen_gagal}
-          konteks={`${formatAngka(chatbot.gagal_dijawab)} pertanyaan`}
+          konteks={`${formatAngka(chatbot.gagal_dijawab)} dari ${formatAngka(chatbot.total_pertanyaan)} pertanyaan`}
           caraHitung="Tidak cocok dengan FAQ (fallback)."
         />
         <KartuKpi
@@ -68,9 +69,9 @@ function Isi({ data }) {
           konteks="semua status pengadaan"
           caraHitung="Usulan dari permintaan layanan."
         />
-      </div>
+      </IndikatorDashboard>
 
-      <GrafikTren
+      <GrafikTrenBatang
         judul="Tren permintaan layanan"
         keterangan={`Jumlah permintaan per ${data.periode.satuan}`}
         titik={data.tren_permintaan}
@@ -124,7 +125,7 @@ function Isi({ data }) {
       </div>
 
       <DaftarPeringkat
-        judul="5 FAQ yang paling sering dipakai chatbot"
+        judul="FAQ yang paling sering dipakai"
         keterangan={data.periode.label}
         kosong="Belum ada pertanyaan yang cocok dengan FAQ pada periode ini."
         baris={data.top_faq.map((f) => ({ kunci: f.id_faq, label: f.pertanyaan, nilai: f.jumlah }))}

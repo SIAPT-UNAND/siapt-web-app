@@ -1,4 +1,4 @@
-import { Badge, Button, PageHeader, EmptyState, SearchGroup } from '../../components/ui/Display.jsx';
+import { Badge, Button, PageHeader, EmptyState, SearchGroup, DataTable, Pagination } from '../../components/ui/Display.jsx';
 import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
@@ -94,9 +94,7 @@ export default function BerandaKoleksi({
       <PageHeader className="page-header-row">
         <div>
           <h2 className="page-title">Katalog</h2>
-          <p className="page-subtitle">
-            Temukan buku teks, literatur ilmiah, novel, dan referensi akademik perpustakaan UNAND
-          </p>
+          <p className="page-subtitle">Cari buku dan referensi Perpustakaan UNAND.</p>
         </div>
         <div className="header-actions-group">
           {onRefreshCollections && (
@@ -105,9 +103,9 @@ export default function BerandaKoleksi({
               className="btn-outline-sm"
               onClick={onRefreshCollections}
               disabled={isLoadingCollections}
-              title="Muat ulang data dari database"
+              title="Muat ulang katalog"
             >
-              {isLoadingCollections ? 'Memuat...' : 'Segarkan Katalog'}
+              {isLoadingCollections ? 'Memuat...' : 'Muat ulang'}
             </button>
           )}
           {/* <div className="active-loans-badge">
@@ -133,9 +131,9 @@ export default function BerandaKoleksi({
               setCurrentPage(1);
             }}
           >
-            <option value="all">Semua Kriteria</option>
-            <option value="judul">Judul Buku</option>
-            <option value="penulis">Penulis / Pengarang</option>
+            <option value="all">Semua kriteria</option>
+            <option value="judul">Judul buku</option>
+            <option value="penulis">Penulis / pengarang</option>
             <option value="isbn">ISBN</option>
             <option value="penerbit">Penerbit</option>
             <option value="kategori">Kategori</option>
@@ -163,7 +161,7 @@ export default function BerandaKoleksi({
                 ? 'Ketik nama penerbit...'
                 : searchBy === 'kategori'
                 ? 'Ketik kategori koleksi...'
-                : 'Cari judul, penulis, ISBN, penerbit, atau kategori...'
+                : 'Judul, penulis, atau ISBN'
             }
             value={searchQuery}
             onChange={(e) => {
@@ -245,7 +243,7 @@ export default function BerandaKoleksi({
 
       {/* Pesan Error Koneksi Database jika ada */}
       {collectionError && (
-        <div className="search-status-bar" style={{ borderColor: '#fecaca', backgroundColor: '#fef2f2', color: '#991b1b' }}>
+        <div className="search-status-bar search-status-bar--error">
           <span>⚠️ {collectionError}</span>
           {onRefreshCollections && (
             <button type="button" className="btn-reset-filters" onClick={onRefreshCollections}>
@@ -259,7 +257,7 @@ export default function BerandaKoleksi({
       <div className="collection-grid">
         {isLoadingCollections ? (
           <div className="empty-state-card">
-            <p>Sedang memuat katalog koleksi dari database...</p>
+            <p>Sedang memuat katalog koleksi…</p>
           </div>
         ) : filteredCollections.length === 0 ? (
           <EmptyState className="empty-state-card">
@@ -279,7 +277,7 @@ export default function BerandaKoleksi({
                 setCurrentPage(1);
               }}
             >
-              Reset Pencarian
+              Reset pencarian
             </button>
           </EmptyState>
         ) : (
@@ -299,6 +297,7 @@ export default function BerandaKoleksi({
                     author={book.pengarang}
                     category={book.kategori}
                     size="md"
+                    className="catalog-cover"
                   />
                 </div>
 
@@ -306,32 +305,33 @@ export default function BerandaKoleksi({
                 <div className="book-card-content">
                   <div className="book-card-top">
                     <span className="book-category-tag">{book.kategori}</span>
-                    <Badge className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`} tone={isReady ? 'success' : 'info'}>
-                      {isReady ? `Tersedia (${book.stok_tersedia})` : 'Dipinjam penuh'}
+                    <Badge className={`stock-status-pill ${isReady ? 'available' : 'borrowed'}`} tone={isReady ? 'success' : 'warning'}>
+                      {isReady ? `Tersedia (${book.stok_tersedia})` : 'Habis'}
                     </Badge>
                   </div>
 
                   <h3
                     className="book-title hover-link"
+                    title={book.judul}
                     onClick={() => setSelectedBookForDetail(book)}
                   >
                     {book.judul}
                   </h3>
-                  <p className="book-author">Oleh: <strong>{book.pengarang}</strong></p>
+                  <p className="book-author"><strong>{book.pengarang}</strong></p>
 
                   <div className="book-meta-list">
                     <div className="meta-item">
-                      <span className="meta-label">Penerbit:</span>
+                      <span className="meta-label">Penerbit</span>
                       <span className="meta-val">
                         {book.penerbit || '-'} {book.tahun_terbit ? `(${book.tahun_terbit})` : ''}
                       </span>
                     </div>
                     <div className="meta-item">
-                      <span className="meta-label">ISBN:</span>
+                      <span className="meta-label">ISBN</span>
                       <span className="meta-val">{book.isbn || '-'}</span>
                     </div>
                     <div className="meta-item">
-                      <span className="meta-label">Lokasi Rak:</span>
+                      <span className="meta-label">Lokasi rak</span>
                       <span className="meta-val text-green-bold">{book.lokasi_rak || '-'}</span>
                     </div>
                   </div>
@@ -345,18 +345,19 @@ export default function BerandaKoleksi({
                   >
                     Detail
                   </button>
-                  <Button
-                    type="button"
-                    className="btn-action-primary"
-                    onClick={() => onAddToCart(book)}
-                    disabled={!isReady}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                      <line x1="12" y1="5" x2="12" y2="19"></line>
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    <span>{isReady ? 'Tambah ke keranjang' : 'Habis dipinjam'}</span>
-                  </Button>
+                  {isReady && (
+                    <Button
+                      type="button"
+                      className="btn-action-primary"
+                      onClick={() => onAddToCart(book)}
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                      <span>Tambah ke keranjang</span>
+                    </Button>
+                  )}
                 </div>
               </article>
             );
@@ -364,46 +365,10 @@ export default function BerandaKoleksi({
         )}
       </div>
 
-      {/* Bar Navigasi Halaman (Pagination - Maksimal 15 Buku per Halaman) */}
       {!isLoadingCollections && filteredCollections.length > 0 && (
-        <div className="pagination-bar">
-          <span className="pagination-info">
-            Menampilkan <strong>{startIndex + 1}</strong>–
-            <strong>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)}</strong> dari{' '}
-            <strong>{filteredCollections.length}</strong> buku (Halaman {safeCurrentPage} dari {totalPages})
-          </span>
-
-          <div className="pagination-controls">
-            <button
-              type="button"
-              className="pagination-btn"
-              disabled={safeCurrentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            >
-              &laquo; Sebelumnya
-            </button>
-
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-              <button
-                key={pageNum}
-                type="button"
-                className={`pagination-btn ${safeCurrentPage === pageNum ? 'active' : ''}`}
-                onClick={() => setCurrentPage(pageNum)}
-              >
-                {pageNum}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              className="pagination-btn"
-              disabled={safeCurrentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Selanjutnya &raquo;
-            </button>
-          </div>
-        </div>
+        <Pagination page={safeCurrentPage} pages={totalPages} onChange={setCurrentPage} numbered>
+          Menampilkan {startIndex + 1}–{Math.min(startIndex + ITEMS_PER_PAGE, filteredCollections.length)} dari {filteredCollections.length} buku
+        </Pagination>
       )}
 
       {/* Modal Detail Buku untuk Anggota */}
@@ -437,7 +402,7 @@ export default function BerandaKoleksi({
                   >
                     {selectedBookForDetail.stok_tersedia > 0
                       ? `${selectedBookForDetail.stok_tersedia} dari ${selectedBookForDetail.total_stok} Eksemplar Tersedia`
-                      : 'Sedang Habis Dipinjam'}
+                      : 'Habis'}
                   </span>
                 </div>
 
@@ -491,7 +456,7 @@ export default function BerandaKoleksi({
                     Daftar Kode Eksemplar ({selectedBookForDetail.eksemplar.length} Eksemplar)
                   </h4>
                   <div className="eksemplar-table-wrapper">
-                    <table className="eksemplar-input-table">
+                    <DataTable className="eksemplar-input-table">
                       <thead>
                         <tr>
                           <th style={{ width: '50px' }}>No</th>
@@ -522,7 +487,7 @@ export default function BerandaKoleksi({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </DataTable>
                   </div>
                 </div>
               )}
