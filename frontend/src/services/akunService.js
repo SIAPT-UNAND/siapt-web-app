@@ -52,3 +52,8 @@ export function daftarPeran() {
 export function ubahPeran(id, role) {
   return apiRequest(`/admin/akun/${id}/peran`, { method: 'PATCH', body: { role } });
 }
+
+/** Impor akun Anggota dari Excel. `akun`: [{ baris, pengenal, nama }]. Kata sandi awal = NIM. */
+export function imporAkun(akun) {
+  return apiRequest('/admin/akun/impor', { method: 'POST', body: { akun } });
+}

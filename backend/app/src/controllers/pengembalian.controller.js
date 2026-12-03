@@ -136,8 +136,10 @@ async function getTarifDendaSchedule(dbClient = prisma) {
   const logs = rawLogs
     .filter((l) => l && l.waktu)
     .map((l) => {
-      // Gunakan dbDateToUtcMidnightMs karena Prisma membaca kolom DATETIME MySQL sebagai UTC
-      const logDateMs = dbDateToUtcMidnightMs(l.waktu);
+      // `waktu` disimpan Prisma dalam UTC; tanggal perubahan harus dihitung dalam WIB.
+      // Dengan tanggal UTC, perubahan pukul 00.00–06.59 WIB terbaca sebagai tanggal kemarin
+      // dan tarif baru langsung berlaku hari itu juga (seharusnya baru besok).
+      const logDateMs = l.waktu ? tanggalWib(new Date(l.waktu)).getTime() : null;
       const nilaiLama = Number(l.nilai_lama);
       const nilaiBaru = Number(l.nilai_baru);
       return {

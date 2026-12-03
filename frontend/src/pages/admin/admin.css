@@ -527,3 +527,62 @@
     transition: none;
   }
 }
+
+/* Konfigurasi: keterangan perubahan yang baru berlaku besok (durasi & tarif denda) */
+.adm-catatan-berlaku {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--amber-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--amber-bg);
+  color: var(--amber-text);
+  font-size: var(--font-size-note);
+  line-height: 1.5;
+}
+
+.adm-catatan-berlaku strong {
+  font-weight: 700;
+}
+
+.adm-nilai-tertunda {
+  display: block;
+  margin-top: 4px;
+  color: var(--amber-text);
+  font-size: var(--font-size-badge);
+  white-space: normal;
+}
+
+/* Kelola akun: tombol Impor Excel + Tambah pengguna */
+.adm-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Impor akun: alasan baris dilewati */
+.adm-impor-masalah {
+  color: var(--red-text);
+  font-size: var(--font-size-note);
+}
+
+/* ---------- Notifikasi tidak bertabrakan dengan tombol chatbot "Tanya SIAPT" ----------
+   Tombol chatbot (Anggota) melayang di pojok kanan bawah. Jika tombol itu ada di halaman,
+   notifikasi dinaikkan tepat di atasnya: posisi tombol + tinggi tombol + jarak. */
+body:has(.chatbot-fab) .adm-toast,
+body:has(.chatbot-fab) .toast-floating-wrapper {
+  bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + var(--control-height) + var(--space-3));
+}
+
+/* Kotak centang dengan label (mis. kata sandi awal = pengenal) */
+.adm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.adm-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green-primary);
+}

@@ -284,3 +284,80 @@ export async function ubahPeran(id, namaRole, idPengubah) {
     return keAkunPublik(baru);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Impor akun Anggota dari Excel (tambahan UC-13).
+// Kata sandi awal = NIM. Baris yang valid tetap dibuat walau ada baris lain yang bermasalah;
+// baris bermasalah dilewati dan dilaporkan dengan nomor barisnya.
+// ---------------------------------------------------------------------------
+export const PERAN_IMPOR = 'Anggota';
+const PESAN_NIM_TERDAFTAR = 'NIM sudah terdaftar.';
+// bcryptjs async (~80 ms/hash) tidak memblokir server, tapi tetap dibatasi agar tidak terlalu banyak sekaligus.
+const HASH_SEKALIGUS = 8;
+
+async function hashBertahap(daftarTeks) {
+  const hasil = [];
+  for (let i = 0; i < daftarTeks.length; i += HASH_SEKALIGUS) {
+    const potong = daftarTeks.slice(i, i + HASH_SEKALIGUS);
+    hasil.push(...(await Promise.all(potong.map((teks) => bcrypt.hash(teks, BCRYPT_COST)))));
+  }
+  return hasil;
+}
+
+/**
+ * @param {Array<{baris:number, pengenal:string, nama:string}>} daftar baris yang SUDAH lolos validasi format
+ * @param {Array<{baris:number, pengenal:string, nama:string, alasan:string}>} dilewatiAwal baris yang gagal validasi format
+ * @returns {{ dibuat: number, akun: object[], dilewati: object[] }}
+ */
+export async function imporAkun(daftar, dilewatiAwal = []) {
+  const peran = await cariPeran(prisma, PERAN_IMPOR);
+  const dilewati = [...dilewatiAwal];
+
+  const sudahAda = new Set(
+    daftar.length === 0
+      ? []
+      : (
+          await prisma.pengguna.findMany({
+            where: { pengenal: { in: daftar.map((b) => b.pengenal) } },
+            select: { pengenal: true },
+          })
+        ).map((p) => p.pengenal.toLowerCase()),
+  );
+
+  const siap = [];
+  for (const b of daftar) {
+    if (sudahAda.has(b.pengenal.toLowerCase())) dilewati.push({ ...b, alasan: PESAN_NIM_TERDAFTAR });
+    else siap.push(b);
+  }
+
+  let dibuat = [];
+  if (siap.length > 0) {
+    const hash = await hashBertahap(siap.map((b) => b.pengenal));
+    const waktu = new Date();
+    // skipDuplicates: jika ada NIM yang baru saja dibuat Admin lain, baris itu dilewati, bukan menggagalkan semua.
+    await prisma.pengguna.createMany({
+      data: siap.map((b, i) => ({
+        id_role: peran.id_role,
+        pengenal: b.pengenal,
+        nama: b.nama,
+        kata_sandi_hash: hash[i],
+        status_aktif: true,
+        alasan_nonaktif: null,
+        dibuat_pada: waktu,
+      })),
+      skipDuplicates: true,
+    });
+    dibuat = await prisma.pengguna.findMany({
+      where: { pengenal: { in: siap.map((b) => b.pengenal) }, dibuat_pada: waktu, id_role: peran.id_role },
+      include: { role: true },
+      orderBy: { id_pengguna: 'asc' },
+    });
+    const masuk = new Set(dibuat.map((a) => a.pengenal.toLowerCase()));
+    for (const b of siap) {
+      if (!masuk.has(b.pengenal.toLowerCase())) dilewati.push({ ...b, alasan: PESAN_NIM_TERDAFTAR });
+    }
+  }
+
+  dilewati.sort((a, b) => a.baris - b.baris);
+  return { dibuat: dibuat.length, akun: dibuat.map(keAkunPublik), dilewati };
+}

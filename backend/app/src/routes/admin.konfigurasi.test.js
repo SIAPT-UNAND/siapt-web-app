@@ -125,10 +125,19 @@ describe('GET /api/admin/konfigurasi', () => {
       nilai_min: '1',
       nilai_maks: '30',
       wajib: true,
+      kelipatan: null,
+      berlaku_besok: true,
+      nilai_berlaku: '7',
+      berlaku_mulai: null,
     });
-    expect(res.body.data[1]).toMatchObject({ kunci_parameter: 'maks_perpanjangan', label: 'maks_perpanjangan', deskripsi: '' });
+    expect(res.body.data[1]).toMatchObject({
+      kunci_parameter: 'maks_perpanjangan',
+      label: 'maks_perpanjangan',
+      deskripsi: '',
+      berlaku_besok: false,
+    });
     expect(res.body.data[0]).not.toHaveProperty('id_konfigurasi');
-    expect(db.konfigurasiSistem.findMany).toHaveBeenCalledWith({ orderBy: { kunci_parameter: 'asc' } });
+    expect(res.body.data[0]).not.toHaveProperty('nilai_terbaru');
   });
 
   it('error database diteruskan (500)', async () => {
@@ -176,14 +185,15 @@ describe('PATCH /api/admin/konfigurasi/:kunci', () => {
     expect(res.body.message).toBe('Nilai Durasi peminjaman harus bilangan bulat antara 1 dan 30 hari.');
   });
 
-  it('KF-04 desimal: "1500.50" diterima', async () => {
+  it('KF-04 tarif kelipatan Rp500: "1500" diterima', async () => {
     pakaiParameter(TARIF);
-    const res = await request(app).patch('/api/admin/konfigurasi/tarif_denda_per_hari').send({ nilai: '1500.50' });
+    const res = await request(app).patch('/api/admin/konfigurasi/tarif_denda_per_hari').send({ nilai: '1500' });
     expect(res.status).toBe(200);
-    expect(res.body.data.parameter.nilai).toBe('1500.50');
+    expect(res.body.data.parameter.nilai).toBe('1500');
+    expect(res.body.data.parameter.kelipatan).toBe(500);
   });
 
-  it.each(['1e3', '12,5', '1500.555'])('KF-04 desimal "%s" ditolak', async (nilai) => {
+  it.each(['1001', '1500.50', '1e3', '12,5', '1500.555'])('KF-04 tarif "%s" ditolak', async (nilai) => {
     pakaiParameter(TARIF);
     harapGagal(await request(app).patch('/api/admin/konfigurasi/tarif_denda_per_hari').send({ nilai }), 400);
     harapTidakAdaTulis();
@@ -255,8 +265,12 @@ describe('PATCH /api/admin/konfigurasi/:kunci', () => {
     db.konfigurasiSistem.findUnique.mockResolvedValueOnce(DURASI).mockResolvedValueOnce({ ...DURASI, nilai: '10' });
     sesi.parameter = { ...DURASI, nilai: '10' };
     const txBatal = {
-      konfigurasiSistem: { findUnique: db.konfigurasiSistem.findUnique, update: vi.fn(async ({ data }) => ({ ...DURASI, ...data })) },
-      logKonfigurasi: { create: vi.fn() },
+      konfigurasiSistem: {
+        findUnique: db.konfigurasiSistem.findUnique,
+        findMany: vi.fn(async () => []),
+        update: vi.fn(async ({ data }) => ({ ...DURASI, ...data })),
+      },
+      logKonfigurasi: { create: vi.fn(), findMany: vi.fn(async () => []) },
     };
     db.$transaction
       .mockImplementationOnce(async (fn) => {
@@ -325,6 +339,8 @@ describe('GET /api/admin/konfigurasi/riwayat', () => {
         nilai_lama: '7',
         nilai_baru: '14',
         waktu: '2026-11-23T03:00:00.000Z',
+        // diubah 23 Nov pukul 10.00 WIB -> berlaku 24 Nov pukul 00.00 WIB (= 23 Nov 17.00 UTC)
+        berlaku_mulai: '2026-11-23T17:00:00.000Z',
         pengubah: { id_pengguna: 1, nama: 'Admin Demo', pengenal: 'admin01' },
       },
     ]);

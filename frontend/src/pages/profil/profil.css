@@ -1,0 +1,76 @@
+/* Halaman Profil saya (semua peran). Memakai kartu .chart-card dan form global. */
+.profil-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profil-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .profil-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.profil-identitas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.profil-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--green-bg-soft);
+  color: var(--green-primary);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.profil-nama {
+  margin: 0;
+  font-size: var(--font-size-card);
+  font-weight: 700;
+  color: var(--green-dark);
+  overflow-wrap: anywhere;
+}
+
+.profil-data {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 16px;
+  margin: 0 0 16px;
+  font-size: var(--font-size-note);
+}
+
+.profil-data dt {
+  color: var(--text-muted);
+}
+
+.profil-data dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.profil-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profil-form .modal-actions-row {
+  justify-content: flex-end;
+}

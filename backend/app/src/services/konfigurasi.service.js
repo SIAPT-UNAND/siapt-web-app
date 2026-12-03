@@ -4,11 +4,13 @@
  * - Baca nilai lama, validasi, tulis nilai, dan LogKonfigurasi dalam SATU transaksi Serializable,
  *   sehingga nilai_lama di log selalu nilai yang benar-benar digantikan (aman untuk dua Admin bersamaan).
  * - Tidak ada tambah/hapus parameter; kunci_parameter tidak pernah diubah (dipakai modul lain).
- * - BR-10: modul lain membaca nilai terbaru saat membuat transaksi; tidak ada hitung ulang di sini.
+ * - BR-10: modul lain membaca nilai saat membuat transaksi; tidak ada hitung ulang di sini.
+ * - Durasi pinjam dan tarif denda baru BERLAKU keesokan hari pukul 00.00 WIB (konfigurasiBerlaku.js).
  */
 import prisma from '../lib/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { transaksiSerializable } from './akun.service.js';
+import { ambilKonfigurasiBerlaku, berlakuBesok, mulaiBerlaku } from './konfigurasiBerlaku.js';
 
 const PESAN_BENTROK = 'Parameter sedang diubah oleh Admin lain. Silakan coba lagi.';
 
@@ -25,6 +27,8 @@ export const META = {
   tarif_denda_per_hari: {
     label: 'Tarif denda per hari',
     deskripsi: 'Nominal denda per hari keterlambatan (UC-05, UC-06, UC-10).',
+    // Aturan perpustakaan: tarif harus kelipatan Rp500 (rentang tetap dari database).
+    kelipatan: 500,
   },
   chatbot_aktif: {
     label: 'Chatbot aktif',
@@ -41,10 +45,19 @@ const TIPE_BULAT = ['number', 'integer'];
 const POLA_BULAT = /^-?\d+$/;
 const POLA_DESIMAL = /^-?\d+(\.\d{1,2})?$/;
 
+/** Kelipatan wajib nilai parameter (null jika bebas). */
+export function kelipatanParameter(kunci) {
+  return META[kunci]?.kelipatan ?? null;
+}
+
 export function labelParameter(kunci) {
   return META[kunci]?.label ?? kunci;
 }
 
+/**
+ * @param {object} p baris konfigurasi_sistem; boleh membawa `nilai_berlaku`/`berlaku_mulai` hasil
+ *   ambilKonfigurasiBerlaku. Tanpa itu, nilai berlaku dianggap sama dengan nilai terbaru.
+ */
 export function keParameterPublik(p) {
   return {
     kunci_parameter: p.kunci_parameter,
@@ -56,7 +69,16 @@ export function keParameterPublik(p) {
     nilai_min: p.nilai_min ?? null,
     nilai_maks: p.nilai_maks ?? null,
     wajib: p.wajib === true,
+    kelipatan: kelipatanParameter(p.kunci_parameter),
+    berlaku_besok: berlakuBesok(p.kunci_parameter),
+    nilai_berlaku: p.nilai_berlaku !== undefined ? p.nilai_berlaku : (p.nilai ?? null),
+    berlaku_mulai: p.berlaku_mulai ?? null,
   };
+}
+
+/** Baris hasil ambilKonfigurasiBerlaku -> bentuk publik (nilai = terbaru, nilai_berlaku = yang dipakai hari ini). */
+function dariBerlaku(b) {
+  return keParameterPublik({ ...b, nilai: b.nilai_terbaru, nilai_berlaku: b.nilai, berlaku_mulai: b.berlaku_mulai });
 }
 
 function jenisTipe(tipeData) {
@@ -136,6 +158,15 @@ export function validasiNilai(parameter, nilaiMentah) {
   if (!Number.isFinite(angka) || (jenis === 'bulat' && !Number.isSafeInteger(angka))) {
     throw new AppError(400, `Nilai ${label} terlalu besar.${rentang ? ` Gunakan nilai${rentang}.` : ''}`);
   }
+  const kelipatan = kelipatanParameter(parameter.kunci_parameter);
+  if (kelipatan) {
+    // Mis. tarif denda: hanya 500, 1000, 1500, ... di dalam rentang. Disimpan sebagai bilangan bulat.
+    if ((min !== null && angka < min) || (maks !== null && angka > maks) || !Number.isInteger(angka) || angka % kelipatan !== 0) {
+      throw new AppError(400, `Nilai ${label} harus kelipatan ${kelipatan}${rentang}.`);
+    }
+    return String(angka);
+  }
+
   if ((min !== null && angka < min) || (maks !== null && angka > maks)) {
     throw new AppError(400, pesan);
   }
@@ -161,9 +192,11 @@ async function cariParameter(kunci, db = prisma) {
   return parameter;
 }
 
-export async function daftarKonfigurasi() {
-  const daftar = await prisma.konfigurasiSistem.findMany({ orderBy: { kunci_parameter: 'asc' } });
-  return daftar.map(keParameterPublik);
+export async function daftarKonfigurasi(sekarang = new Date()) {
+  const daftar = await ambilKonfigurasiBerlaku(prisma, [], sekarang);
+  return [...daftar]
+    .sort((a, b) => a.kunci_parameter.localeCompare(b.kunci_parameter))
+    .map(dariBerlaku);
 }
 
 export async function ubahKonfigurasi(kunci, nilaiMentah, idPengubah) {
@@ -173,7 +206,7 @@ export async function ubahKonfigurasi(kunci, nilaiMentah, idPengubah) {
     const nilaiBaru = validasiNilai(parameter, nilaiMentah);
 
     if (nilaiSama(parameter, parameter.nilai, nilaiBaru)) {
-      return { parameter: keParameterPublik(parameter), berubah: false };
+      return { parameter: await keParameterBerlaku(tx, parameter), berubah: false };
     }
 
     const diperbarui = await tx.konfigurasiSistem.update({
@@ -190,8 +223,15 @@ export async function ubahKonfigurasi(kunci, nilaiMentah, idPengubah) {
       },
     });
 
-    return { parameter: keParameterPublik(diperbarui), berubah: true };
+    return { parameter: await keParameterBerlaku(tx, diperbarui), berubah: true };
   }, PESAN_BENTROK);
+}
+
+/** Bentuk publik satu parameter lengkap dengan nilai yang berlaku hari ini (dibaca di transaksi yang sama). */
+async function keParameterBerlaku(db, parameter) {
+  if (!berlakuBesok(parameter.kunci_parameter)) return keParameterPublik(parameter);
+  const [berlaku] = await ambilKonfigurasiBerlaku(db, [parameter.kunci_parameter]);
+  return berlaku ? dariBerlaku(berlaku) : keParameterPublik(parameter);
 }
 
 export async function riwayatKonfigurasi({ kunci, batas = 20 } = {}) {
@@ -218,6 +258,9 @@ export async function riwayatKonfigurasi({ kunci, batas = 20 } = {}) {
     nilai_lama: baris.nilai_lama ?? null,
     nilai_baru: baris.nilai_baru ?? null,
     waktu: baris.waktu ?? null,
+    // Durasi/tarif: berlaku mulai pukul 00.00 WIB keesokan hari dari waktu perubahan.
+    berlaku_mulai:
+      baris.waktu && berlakuBesok(baris.konfigurasi.kunci_parameter) ? mulaiBerlaku(baris.waktu) : null,
     pengubah: baris.pengubah,
   }));
 }

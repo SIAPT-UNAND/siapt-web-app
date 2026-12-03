@@ -121,7 +121,7 @@ async function extractZipEntries(arrayBuffer) {
   return entries;
 }
 
-async function parseXlsxBuffer(arrayBuffer) {
+export async function parseXlsxBuffer(arrayBuffer) {
   const entries = await extractZipEntries(arrayBuffer);
   const parser = new DOMParser();
 
@@ -202,7 +202,7 @@ async function parseXlsxBuffer(arrayBuffer) {
   return rows2D;
 }
 
-function parseCsvText(text) {
+export function parseCsvText(text) {
   const cleanText = text.replace(/^\uFEFF/, '');
   const lines = cleanText.split(/\r?\n/).filter((l) => l.trim() !== '');
   if (lines.length === 0) return [];

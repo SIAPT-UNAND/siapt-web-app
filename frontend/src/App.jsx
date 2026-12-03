@@ -10,6 +10,7 @@ import AnggotaPage from './pages/anggota/index.jsx';
 import PustakawanPage from './pages/pustakawan/index.jsx';
 import PengelolaPage from './pages/pengelola/index.jsx';
 import AdminPage from './pages/admin/index.jsx';
+import ProfilSaya from './pages/profil/ProfilSaya.jsx';
 import PermintaanLayanan from './pages/pustakawan/PermintaanLayanan.jsx';
 import useSession from './hooks/useSession.js';
 import { aturPengenalSementara } from './services/apiClient.js';
@@ -17,6 +18,9 @@ import { aturPengenalSementara } from './services/apiClient.js';
 import {
   initialLoans,
 } from './mockData.js';
+
+// Menu Profil saya tersedia untuk semua peran (lihat PortalSidebar)
+const MENU_PROFIL = 'profil';
 
 // Default menu per role
 const getDefaultMenuForRole = (role) => {
@@ -390,7 +394,10 @@ export default function App() {
             </div>
           )}
 
-          {user.role === 'Anggota' && (
+          {/* Profil saya: satu halaman untuk semua peran */}
+          {activeMenu === MENU_PROFIL && <ProfilSaya onSimpanAkunSendiri={jalankanSimpanAkunSendiri} />}
+
+          {user.role === 'Anggota' && activeMenu !== MENU_PROFIL && (
             <AnggotaPage
               activeMenu={activeMenu}
               currentUser={currentUser}
@@ -403,7 +410,7 @@ export default function App() {
             />
           )}
 
-          {user.role === 'Pustakawan' && activeMenu !== 'permintaan-layanan' && (
+          {user.role === 'Pustakawan' && activeMenu !== 'permintaan-layanan' && activeMenu !== MENU_PROFIL && (
             <PustakawanPage
               activeMenu={activeMenu}
               currentUser={currentUser}
@@ -426,9 +433,9 @@ export default function App() {
             <PermintaanLayanan />
           )}
 
-          {user.role === 'Pengelola' && <PengelolaPage activeMenu={activeMenu} />}
+          {user.role === 'Pengelola' && activeMenu !== MENU_PROFIL && <PengelolaPage activeMenu={activeMenu} />}
 
-          {user.role === 'Admin' && (
+          {user.role === 'Admin' && activeMenu !== MENU_PROFIL && (
             <AdminPage
               activeMenu={activeMenu}
               currentUser={currentUser}

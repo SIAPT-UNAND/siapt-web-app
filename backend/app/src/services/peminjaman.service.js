@@ -14,6 +14,7 @@ import {
   hitungHariOperasional,
   tanggalWib,
 } from './kalenderPeminjaman.js';
+import { ambilKonfigurasiBerlaku } from './konfigurasiBerlaku.js';
 
 /** Error dengan kode HTTP, dibaca oleh errorHandler. */
 export class PeminjamanError extends Error {
@@ -27,15 +28,17 @@ export const tanggalHariIni = tanggalWib;
 
 export const formatTanggal = (tanggal) => (tanggal ? tanggal.toISOString().slice(0, 10) : null);
 
-/** BR-10: aturan diambil dari konfigurasi sistem, tidak ditulis tetap di program. */
+/**
+ * BR-10: aturan diambil dari konfigurasi sistem, tidak ditulis tetap di program.
+ * Durasi pinjam dan tarif denda memakai nilai yang BERLAKU hari ini (perubahan Admin baru
+ * berlaku keesokan hari pukul 00.00 WIB); batas maksimum pinjam langsung memakai nilai terbaru.
+ */
 export const ambilKetentuan = async (db = prisma) => {
-  const daftar = await db.konfigurasiSistem.findMany({
-    where: {
-      kunci_parameter: {
-        in: [KONFIGURASI.MAKS_PINJAM, KONFIGURASI.DURASI_PINJAM, KONFIGURASI.TARIF_DENDA],
-      },
-    },
-  });
+  const daftar = await ambilKonfigurasiBerlaku(db, [
+    KONFIGURASI.MAKS_PINJAM,
+    KONFIGURASI.DURASI_PINJAM,
+    KONFIGURASI.TARIF_DENDA,
+  ]);
   // Tarif hanya untuk informasi; tidak wajib untuk proses peminjaman.
   const tarif = Number(daftar.find((k) => k.kunci_parameter === KONFIGURASI.TARIF_DENDA)?.nilai);
   const nilai = (kunci) => {
@@ -52,11 +55,9 @@ export const ambilKetentuan = async (db = prisma) => {
   };
 };
 
-/** Tarif denda dibaca sendiri agar pengembalian tidak terikat konfigurasi peminjaman. */
+/** Tarif denda (yang berlaku hari ini) dibaca sendiri agar pengembalian tidak terikat konfigurasi peminjaman. */
 export const ambilTarifDenda = async (db = prisma) => {
-  const daftar = await db.konfigurasiSistem.findMany({
-    where: { kunci_parameter: { in: [KONFIGURASI.TARIF_DENDA] } },
-  });
+  const daftar = await ambilKonfigurasiBerlaku(db, [KONFIGURASI.TARIF_DENDA]);
   const aturan = daftar.find((item) => item.kunci_parameter === KONFIGURASI.TARIF_DENDA);
   const nilai = typeof aturan?.nilai === 'string' ? aturan.nilai.trim() : aturan?.nilai;
   const tarif = nilai === null || nilai === undefined || nilai === '' ? NaN : Number(nilai);

@@ -11,6 +11,7 @@ router.use(requireAuth, requireRole('Admin'));
 // UC-13 Mengelola Akun Pengguna (tidak ada DELETE: akun historis tidak dihapus permanen)
 router.get('/akun', akun.daftar);
 router.post('/akun', akun.tambah);
+router.post('/akun/impor', akun.impor); // impor Anggota dari Excel; kata sandi awal = NIM
 router.get('/akun/:id', akun.ambil);
 router.patch('/akun/:id', akun.ubah);
 router.patch('/akun/:id/status', akun.ubahStatus);
