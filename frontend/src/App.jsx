@@ -324,6 +324,30 @@ export default function App() {
     return updatedBook;
   };
 
+  const handleToggleCollectionStatus = async (bookOrId, nextStatus) => {
+    const id_koleksi =
+      typeof bookOrId === 'object' && bookOrId !== null ? bookOrId.id_koleksi : bookOrId;
+
+    const res = await fetch(`/api/koleksi/${id_koleksi}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-pengenal': currentUser?.pengenal ?? '',
+      },
+      body: JSON.stringify({ status_aktif: Boolean(nextStatus) }),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(
+        json?.error?.message || json?.message || 'Gagal mengubah status aktif koleksi'
+      );
+    }
+
+    bumpCatalog();
+    return json.data;
+  };
+
   const handleDeleteCollection = async (id_koleksi) => {
     const res = await fetch(`/api/koleksi/${id_koleksi}`, {
       method: 'DELETE',
@@ -457,6 +481,7 @@ export default function App() {
               onAddCollection={handleAddCollection}
               onImportCollections={handleImportCollections}
               onUpdateCollection={handleUpdateCollection}
+              onToggleCollectionStatus={handleToggleCollectionStatus}
               onDeleteCollection={handleDeleteCollection}
               loans={loans}
             />

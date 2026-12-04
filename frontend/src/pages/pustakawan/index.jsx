@@ -19,6 +19,7 @@ export default function PustakawanPage({
   onAddCollection,
   onImportCollections,
   onUpdateCollection,
+  onToggleCollectionStatus,
   onDeleteCollection,
   loans,
 }) {
@@ -40,6 +41,7 @@ export default function PustakawanPage({
           onAddCollection={onAddCollection}
           onImportCollections={onImportCollections}
           onUpdateCollection={onUpdateCollection}
+          onToggleCollectionStatus={onToggleCollectionStatus}
           onDeleteCollection={onDeleteCollection}
         />
       )}

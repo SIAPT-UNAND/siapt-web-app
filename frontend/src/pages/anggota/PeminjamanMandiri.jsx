@@ -124,7 +124,7 @@ export default function PeminjamanMandiri({
       <PageHeader className="page-header-row">
         <div>
           <h2 className="page-title">Peminjaman mandiri</h2>
-          <p className="page-subtitle">Pinjam dari katalog atau masukkan kode buku.</p>
+          <p className="page-subtitle">Pinjam dari katalog atau masukkan kode eksemplar.</p>
         </div>
       </PageHeader>
 
@@ -133,13 +133,13 @@ export default function PeminjamanMandiri({
       ) : (
         <div className="self-loan-grid pm-grid">
           <div className="scan-card pm-card">
-            <h3 className="card-heading">Kode koleksi</h3>
+            <h3 className="card-heading">Kode eksemplar</h3>
             <form onSubmit={handleTambah} className="pm-form" noValidate>
               <input
                 type="text"
                 className="form-control"
-                aria-label="Kode koleksi"
-                placeholder="Contoh: KOL-CS-001"
+                aria-label="Kode eksemplar"
+                placeholder="Contoh: 012026000001"
                 autoComplete="off"
                 value={kodeInput}
                 onChange={(e) => setKodeInput(e.target.value)}
@@ -184,19 +184,19 @@ export default function PeminjamanMandiri({
               <>
                 <ul className="pm-list">
                   {cart.map((item) => (
-                    <li key={item.id_koleksi} className="pm-list-item">
+                    <li key={item.kode_eksemplar || item.id_koleksi} className="pm-list-item">
                       <SampulBuku judul={item.judul} src={item.sampul} />
                       <span className="pm-list-info">
                         <span className="pm-list-title">{item.judul}</span>
                         <span className="pm-list-meta">
-                          {item.kode_koleksi}
+                          {item.kode_eksemplar || item.kode_koleksi}
                           {item.lokasi_rak && ` · Rak ${item.lokasi_rak}`}
                         </span>
                       </span>
                       <button
                         type="button"
                         className="pm-remove"
-                        onClick={() => onRemoveFromCart(item.id_koleksi)}
+                        onClick={() => onRemoveFromCart(item.kode_eksemplar || item.id_koleksi)}
                         aria-label={`Hapus ${item.judul} dari keranjang`}
                         disabled={sedangMemproses}
                       >

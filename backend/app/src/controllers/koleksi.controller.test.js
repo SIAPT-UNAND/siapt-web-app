@@ -242,6 +242,7 @@ describe('Koleksi route authorization', () => {
     const unauthRoutes = [
       await request(app).post('/api/koleksi').send(baseBookPayload),
       await request(app).post('/api/koleksi/import').send({ items: [baseBookPayload] }),
+      await request(app).patch('/api/koleksi/1/status').send({ status_aktif: false }),
       await request(app).put('/api/koleksi/1').send(baseBookPayload),
       await request(app).delete('/api/koleksi/1'),
     ];
@@ -258,6 +259,10 @@ describe('Koleksi route authorization', () => {
         .post('/api/koleksi/import')
         .set('x-pengenal', memberUser.pengenal)
         .send({ items: [baseBookPayload] }),
+      await request(app)
+        .patch('/api/koleksi/1/status')
+        .set('x-pengenal', memberUser.pengenal)
+        .send({ status_aktif: false }),
       await request(app)
         .put('/api/koleksi/1')
         .set('x-pengenal', memberUser.pengenal)
@@ -397,13 +402,18 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
       },
     });
 
-    // Verifikasi filter sampul=belum dan sampul=sudah
+    // Verifikasi filter sampul=belum, sampul=sudah, serta filter aktif vs includeInactive
     db.koleksi.findMany.mockResolvedValueOnce([]);
     db.koleksi.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
     await request(app).get('/api/koleksi?sampul=belum');
     expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { AND: [{ OR: [{ sampul: null }, { sampul: '' }] }] },
+        where: {
+          AND: [
+            { OR: [{ status_aktif: true }, { status_aktif: null }] },
+            { OR: [{ sampul: null }, { sampul: '' }] },
+          ],
+        },
       })
     );
 
@@ -412,7 +422,49 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
     await request(app).get('/api/koleksi?sampul=sudah');
     expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { AND: [{ AND: [{ sampul: { not: null } }, { sampul: { not: '' } }] }] },
+        where: {
+          AND: [
+            { OR: [{ status_aktif: true }, { status_aktif: null }] },
+            { AND: [{ sampul: { not: null } }, { sampul: { not: '' } }] },
+          ],
+        },
+      })
+    );
+
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    db.koleksi.count.mockResolvedValueOnce(0);
+    await request(app).get('/api/koleksi?includeInactive=true');
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {},
+      })
+    );
+
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    db.koleksi.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    await request(app).get('/api/koleksi?includeInactive=true&statusAktif=nonaktif&statusEksemplar=BACA_DITEMPAT');
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { status_aktif: false },
+            { eksemplar: { some: { status: 'BACA_DITEMPAT' } } },
+          ],
+        },
+      })
+    );
+
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    db.koleksi.count.mockResolvedValueOnce(0).mockResolvedValueOnce(0);
+    await request(app).get('/api/koleksi?includeInactive=true&statusAktif=aktif&statusEksemplar=TERSEDIA');
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { OR: [{ status_aktif: true }, { status_aktif: null }] },
+            { eksemplar: { some: { OR: [{ status: 'TERSEDIA' }, { status: null }] } } },
+          ],
+        },
       })
     );
   });
@@ -706,6 +758,36 @@ describe('Koleksi write validation and CRUD flows', () => {
     expect(okUpdate.status).toBe(200);
     expect(db.eksemplar.update).toHaveBeenCalled();
     expect(db.eksemplar.create).toHaveBeenCalled();
+  });
+
+  it('PATCH /api/koleksi/:id/status validates boolean status, handles 404, and toggles status_aktif', async () => {
+    const invalidRes = await request(app)
+      .patch('/api/koleksi/1/status')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ status_aktif: 'tidak' });
+    expect(invalidRes.status).toBe(400);
+
+    db.koleksi.findUnique.mockResolvedValueOnce(null);
+    const notFoundRes = await request(app)
+      .patch('/api/koleksi/999/status')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ status_aktif: false });
+    expect(notFoundRes.status).toBe(404);
+
+    db.koleksi.findUnique.mockResolvedValueOnce({ id_koleksi: 1 });
+    db.koleksi.update.mockResolvedValueOnce({ ...existingBookWithCopies, status_aktif: false });
+    const deactivateRes = await request(app)
+      .patch('/api/koleksi/1/status')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ status_aktif: false });
+    expect(deactivateRes.status).toBe(200);
+    expect(deactivateRes.body.data.status_aktif).toBe(false);
+    expect(db.koleksi.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { id_koleksi: 1 },
+        data: { status_aktif: false },
+      })
+    );
   });
 
   it('DELETE /api/koleksi/:id returns 404 when collection does not exist', async () => {

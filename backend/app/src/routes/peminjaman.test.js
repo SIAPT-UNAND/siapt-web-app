@@ -218,6 +218,21 @@ describe('POST /api/peminjaman/mandiri', () => {
     expect(db.eksemplar.findFirst.mock.calls[0][0].where.id_koleksi).toBe(1);
   });
 
+  it('bisa meminjam langsung dengan kode_eksemplar spesifik dan menolak kode koleksi yang dimasukkan sebagai kode eksemplar', async () => {
+    db.eksemplar.findUnique.mockResolvedValueOnce({ ...eksemplar, koleksi });
+    const res = await pinjam({ kode_eksemplar: 'EKS-001-A', kunci_idempotensi: 'eks-key-1' });
+    expect(res.status).toBe(201);
+    expect(db.eksemplar.findUnique).toHaveBeenCalledWith({
+      where: { kode_eksemplar: 'EKS-001-A' },
+      include: { koleksi: true },
+    });
+
+    db.eksemplar.findUnique.mockResolvedValueOnce(null);
+    const notEks = await pinjam({ kode_eksemplar: 'KOL-CS-001', kunci_idempotensi: 'eks-key-2' });
+    expect(notEks.status).toBe(404);
+    expect(notEks.body.message).toBe('Kode eksemplar tidak ditemukan.');
+  });
+
   it('menolak jika koleksi tidak dipilih', async () => {
     const res = await pinjam({});
     expect(res.status).toBe(400);
@@ -251,6 +266,7 @@ describe('GET /api/peminjaman/cek', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       koleksi: { id_koleksi: 1, kode_koleksi: 'KOL-CS-001', judul: 'Clean Code', sampul: null },
+      eksemplar: { kode_eksemplar: 'EKS-001-A', lokasi_rak: 'RAK-CS-01' },
       lokasi_rak: 'RAK-CS-01',
       eksemplar_tersedia: 2,
       maks_pinjam: 3,
@@ -258,6 +274,27 @@ describe('GET /api/peminjaman/cek', () => {
     });
     expect(db.peminjaman.create).not.toHaveBeenCalled();
     expect(db.eksemplar.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('cek kelayakan dengan kode_eksemplar menemukan eksemplar spesifik dan menolak kode koleksi', async () => {
+    db.eksemplar.count.mockResolvedValue(2);
+    db.detailPeminjaman.count.mockResolvedValue(1);
+    db.eksemplar.findUnique.mockResolvedValueOnce({ ...eksemplar, koleksi });
+
+    const okRes = await request(app)
+      .get('/api/peminjaman/cek')
+      .query({ kode_eksemplar: 'EKS-001-A' })
+      .set('x-pengenal', '2211521001');
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.data.eksemplar.kode_eksemplar).toBe('EKS-001-A');
+
+    db.eksemplar.findUnique.mockResolvedValueOnce(null);
+    const badRes = await request(app)
+      .get('/api/peminjaman/cek')
+      .query({ kode_eksemplar: 'KOL-CS-001' })
+      .set('x-pengenal', '2211521001');
+    expect(badRes.status).toBe(404);
+    expect(badRes.body.message).toBe('Kode eksemplar tidak ditemukan.');
   });
 
   it('menolak dengan alasan yang sama seperti saat konfirmasi', async () => {
@@ -814,6 +851,17 @@ describe('UC-09 pratinjau buku', () => {
       eksemplar: { kode_eksemplar: 'EKS-001-B', status: 'DIPINJAM' },
       bisa_dipinjam: false,
       alasan: 'Eksemplar EKS-001-B tercatat sedang dipinjam.',
+    });
+  });
+
+  it('kode eksemplar berstatus Baca di Tempat menolak peminjaman dengan alasan jelas', async () => {
+    db.eksemplar.findUnique.mockResolvedValue({ ...eksemplar, kode_eksemplar: 'EKS-001-BDT', status: 'BACA_DITEMPAT', koleksi });
+    const res = await lihatBuku('EKS-001-BDT');
+    expect(res.body.data).toMatchObject({
+      jenis: 'eksemplar',
+      eksemplar: { kode_eksemplar: 'EKS-001-BDT', status: 'BACA_DITEMPAT' },
+      bisa_dipinjam: false,
+      alasan: 'Eksemplar EKS-001-BDT berstatus Baca di Tempat dan hanya dapat dibaca di perpustakaan.',
     });
   });
 

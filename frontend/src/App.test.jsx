@@ -121,6 +121,21 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
       };
     }
 
+    if (urlStr.match(/\/api\/koleksi\/\d+\/status$/) && method === 'PATCH') {
+      const parts = urlStr.split('/');
+      const id = Number(parts[parts.length - 2]);
+      const body = JSON.parse(options.body || '{}');
+      dbBooks = dbBooks.map((b) =>
+        b.id_koleksi === id ? { ...b, status_aktif: Boolean(body.status_aktif), id_koleksi: id } : b
+      );
+      const updated = dbBooks.find((b) => b.id_koleksi === id);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true, data: updated }),
+      };
+    }
+
     if (urlStr.match(/\/api\/koleksi\/\d+$/) && method === 'PUT') {
       const id = Number(urlStr.split('/').pop());
       const body = JSON.parse(options.body || '{}');
@@ -169,11 +184,25 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
       const kategori = parsedUrl.searchParams.get('kategori') || '';
       const onlyAvailable = parsedUrl.searchParams.get('onlyAvailable') === 'true';
       const sampul = (parsedUrl.searchParams.get('sampul') || '').toLowerCase();
+      const statusAktif = (parsedUrl.searchParams.get('statusAktif') || '').toLowerCase();
+      const statusEksemplar = (parsedUrl.searchParams.get('statusEksemplar') || '').toUpperCase();
+      const includeInactive = parsedUrl.searchParams.get('includeInactive') === 'true';
 
-      const sortedAll = [...dbBooks].sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
+      const baseBooks = includeInactive
+        ? dbBooks
+        : dbBooks.filter((item) => item.status_aktif !== false);
+      const sortedAll = [...baseBooks].sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
       const filtered = sortedAll.filter((item) => {
         if (kategori && kategori !== 'Semua' && item.kategori !== kategori) return false;
         if (onlyAvailable && !(item.stok_tersedia > 0)) return false;
+        if (statusAktif === 'aktif' && item.status_aktif === false) return false;
+        if (statusAktif === 'nonaktif' && item.status_aktif !== false) return false;
+        if (statusEksemplar && statusEksemplar !== 'SEMUA') {
+          const eksList = Array.isArray(item.eksemplar) ? item.eksemplar : [];
+          if (!eksList.some((e) => (e.status || 'TERSEDIA').toUpperCase() === statusEksemplar)) {
+            return false;
+          }
+        }
         const hasCover = Boolean(String(item.sampul || '').trim());
         if (sampul === 'belum' && hasCover) return false;
         if (sampul === 'sudah' && !hasCover) return false;
@@ -196,8 +225,8 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
 
       const start = (page - 1) * limit;
       const sliced = filtered.slice(start, start + limit);
-      const totalEks = dbBooks.reduce((s, b) => s + (b.total_stok || 0), 0);
-      const stokTersedia = dbBooks.reduce((s, b) => s + (b.stok_tersedia || 0), 0);
+      const totalEks = baseBooks.reduce((s, b) => s + (b.total_stok || 0), 0);
+      const stokTersedia = baseBooks.reduce((s, b) => s + (b.stok_tersedia || 0), 0);
       const filteredEks = filtered.reduce((s, b) => s + (b.total_stok || 0), 0);
 
       return {
@@ -211,7 +240,7 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
             limit,
             totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
             stats: {
-              total_judul: dbBooks.length,
+              total_judul: baseBooks.length,
               total_eksemplar: totalEks,
               stok_tersedia: stokTersedia,
               filtered_eksemplar: filteredEks,
@@ -680,6 +709,97 @@ describe('App', () => {
     await waitFor(() =>
       expect(screen.queryByRole('row', { name: /Koleksi Diperbarui/i })).not.toBeInTheDocument(),
     );
+  }, 60000);
+
+  it('menonaktifkan dan mengaktifkan koleksi dari Pustakawan serta menyembunyikan koleksi nonaktif di katalog Umum & Anggota', async () => {
+    const sampleBooks = [
+      {
+        id_koleksi: 1,
+        kode_koleksi: 'KOL-0001',
+        judul: 'Clean Code',
+        pengarang: 'Robert C. Martin',
+        penerbit: 'Prentice Hall',
+        tahun_terbit: 2008,
+        isbn: '9780132350884',
+        nomor_panggil: '005.1 MAR c',
+        kategori: 'Ilmu Komputer',
+        lokasi_rak: 'RAK-CS-01',
+        status_aktif: true,
+        stok_tersedia: 1,
+        total_stok: 1,
+        eksemplar: [],
+      },
+      {
+        id_koleksi: 2,
+        kode_koleksi: 'KOL-0002',
+        judul: 'Bumi Manusia',
+        pengarang: 'Pramoedya Ananta Toer',
+        penerbit: 'Lentera Dipantara',
+        tahun_terbit: 2005,
+        isbn: '9799731232',
+        nomor_panggil: '899.221 PRA b',
+        kategori: 'Sastra & Humaniora',
+        lokasi_rak: 'RAK-SAS-02',
+        status_aktif: true,
+        stok_tersedia: 1,
+        total_stok: 1,
+        eksemplar: [],
+      },
+    ];
+
+    createKoleksiFetchMock(sampleBooks);
+    loginSebagai('Pustakawan', 'Pustakawan Uji', '198801012015042001');
+    const { unmount } = render(<App />);
+
+    // Tombol detail "i" sudah hilang dan menekan judul membuka modal info koleksi
+    const rowCleanCode = within(await screen.findByRole('row', { name: /Clean Code/i }));
+    expect(screen.queryByRole('button', { name: /^Lihat detail / })).not.toBeInTheDocument();
+    fireEvent.click(rowCleanCode.getByText('Clean Code'));
+    expect(await screen.findByRole('dialog', { name: 'Detail Koleksi Pustaka' })).toBeVisible();
+    clickButton('Tutup', within(screen.getByRole('dialog', { name: 'Detail Koleksi Pustaka' })));
+
+    // Pustakawan menonaktifkan "Clean Code": tetap terlihat di Pustakawan dengan status Nonaktif
+    fireEvent.click(within(screen.getByRole('row', { name: /Clean Code/i })).getByRole('button', { name: 'Nonaktifkan Clean Code' }));
+    expect(await screen.findByRole('button', { name: 'Aktifkan Clean Code' })).toBeVisible();
+    const inactiveRow = screen.getByRole('row', { name: /Clean Code/i });
+    expect(within(inactiveRow).getByText('Nonaktif')).toBeInTheDocument();
+    unmount();
+
+    // Katalog Umum tidak menampilkan koleksi yang dinonaktifkan
+    cleanup();
+    resetPengenalSementara();
+    sesi.user = null;
+    const { unmount: unmountPublik } = render(<App />);
+    clickButton(/Buka Katalog Buku/i);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Bumi Manusia' })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Clean Code' })).not.toBeInTheDocument();
+    unmountPublik();
+
+    // Katalog Anggota juga tidak menampilkan koleksi yang dinonaktifkan
+    cleanup();
+    loginSebagai('Anggota', 'Anggota Uji', '9900000001');
+    const { unmount: unmountAnggota } = render(<App />);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Bumi Manusia' })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Clean Code' })).not.toBeInTheDocument();
+    unmountAnggota();
+
+    // Pustakawan mengaktifkan kembali "Clean Code", lalu muncul lagi di Katalog Umum
+    cleanup();
+    loginSebagai('Pustakawan', 'Pustakawan Uji', '198801012015042001');
+    const { unmount: unmountReenable } = render(<App />);
+    const rowForActivate = await screen.findByRole('row', { name: /Clean Code/i });
+    fireEvent.click(within(rowForActivate).getByRole('button', { name: 'Aktifkan Clean Code' }));
+    await waitFor(() =>
+      expect(within(screen.getByRole('row', { name: /Clean Code/i })).getByRole('button', { name: 'Nonaktifkan Clean Code' })).toBeVisible()
+    );
+    unmountReenable();
+
+    cleanup();
+    resetPengenalSementara();
+    sesi.user = null;
+    render(<App />);
+    clickButton(/Buka Katalog Buku/i);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Clean Code' })).toBeVisible();
   }, 60000);
 
   it('memuat katalog per halaman (server-side pagination) untuk >200 buku di halaman Umum, Anggota, dan Pustakawan', async () => {

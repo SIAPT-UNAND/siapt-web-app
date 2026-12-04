@@ -173,8 +173,9 @@ describe('DaftarKoleksi', () => {
       />
     );
 
-    // Open Detail modal -> click Edit Buku Ini
-    fireEvent.click(screen.getAllByRole('button', { name: /^Lihat detail / })[0]);
+    // Tombol huruf i tidak ada di aksi; tekan judul buku paling atas (Buku Pustaka 2) untuk membuka Detail -> click Ubah buku
+    expect(screen.queryByRole('button', { name: /^Lihat detail / })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Buku Pustaka 2'));
     const detailDialog = screen.getByRole('dialog', { name: 'Detail Koleksi Pustaka' });
     fireEvent.click(within(detailDialog).getByRole('button', { name: 'Ubah buku' }));
 
@@ -365,5 +366,110 @@ describe('DaftarKoleksi', () => {
       expect(onUpdateCollection).toHaveBeenCalledTimes(1);
     });
     expect(onUpdateCollection.mock.calls[0][0].eksemplar[0].lokasi_rak).toBe('RAK-LANTAI-3');
+  }, 60000);
+
+  it('renders Nonaktif badge and toggles active/inactive status from action column without info icon button', async () => {
+    const books = makeBooks(2).map((b, idx) =>
+      idx === 0 ? { ...b, status_aktif: false } : { ...b, status_aktif: true }
+    );
+    const onToggleCollectionStatus = vi.fn().mockResolvedValue({});
+
+    render(
+      <DaftarKoleksi
+        collections={books}
+        dbCategories={['Ilmu Komputer']}
+        dbAuthors={['Pengarang 1']}
+        dbPublishers={['Penerbit 1']}
+        onToggleCollectionStatus={onToggleCollectionStatus}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /^Lihat detail / })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('row', { name: /Buku Pustaka 1/i })).getByText('Nonaktif')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nonaktifkan Buku Pustaka 2' }));
+    await waitFor(() => {
+      expect(onToggleCollectionStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ id_koleksi: 2, judul: 'Buku Pustaka 2' }),
+        false
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aktifkan Buku Pustaka 1' }));
+    await waitFor(() => {
+      expect(onToggleCollectionStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ id_koleksi: 1, judul: 'Buku Pustaka 1' }),
+        true
+      );
+    });
+  }, 60000);
+
+  it('supports Baca di tempat status on eksemplar as well as Status and Eksemplar filters beside Sampul filter', async () => {
+    const books = [
+      {
+        ...makeBooks(1)[0],
+        id_koleksi: 1,
+        judul: 'Buku Aktif Tersedia',
+        status_aktif: true,
+        stok_tersedia: 1,
+        total_stok: 1,
+        eksemplar: [{ id_eksemplar: 11, kode_eksemplar: 'EKS-11', lokasi_rak: 'RAK-1', status: 'TERSEDIA' }],
+      },
+      {
+        ...makeBooks(1)[0],
+        id_koleksi: 2,
+        kode_koleksi: 'KOL-002',
+        judul: 'Referensi Baca Saja',
+        status_aktif: false,
+        stok_tersedia: 0,
+        total_stok: 1,
+        eksemplar: [{ id_eksemplar: 12, kode_eksemplar: 'EKS-12', lokasi_rak: 'RAK-REF', status: 'BACA_DITEMPAT' }],
+      },
+    ];
+    const onAddCollection = vi.fn().mockResolvedValue({});
+
+    render(
+      <DaftarKoleksi
+        collections={books}
+        dbCategories={['Ilmu Komputer']}
+        dbAuthors={['Pengarang 1']}
+        dbPublishers={['Penerbit 1']}
+        onAddCollection={onAddCollection}
+      />
+    );
+
+    // Badge Baca di tempat · 1 tampil di tabel
+    expect(within(screen.getByRole('row', { name: /Referensi Baca Saja/i })).getByText('Baca di tempat · 1')).toBeInTheDocument();
+
+    // Filter Status (Aktif / Nonaktif) dan Eksemplar (Baca di tempat) berada di sebelah filter Sampul
+    const statusSelect = screen.getByLabelText('Status');
+    const eksStatusSelect = screen.getByLabelText('Eksemplar');
+    expect(screen.getByLabelText('Sampul')).toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'nonaktif' } });
+    expect(screen.getByText('Referensi Baca Saja')).toBeInTheDocument();
+    expect(screen.queryByText('Buku Aktif Tersedia')).not.toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'aktif' } });
+    expect(screen.getByText('Buku Aktif Tersedia')).toBeInTheDocument();
+    expect(screen.queryByText('Referensi Baca Saja')).not.toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'semua' } });
+    fireEvent.change(eksStatusSelect, { target: { value: 'BACA_DITEMPAT' } });
+    expect(screen.getByText('Referensi Baca Saja')).toBeInTheDocument();
+    expect(screen.queryByText('Buku Aktif Tersedia')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Semua Filter' }));
+    expect(screen.getByText('Buku Aktif Tersedia')).toBeInTheDocument();
+
+    // Modal Tambah koleksi menyediakan opsi status "Baca di tempat"
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
+    const addDialog = screen.getByRole('dialog', { name: 'Tambah koleksi' });
+    const statusInput = within(addDialog).getByLabelText('Status eksemplar 1');
+    fireEvent.change(statusInput, { target: { value: 'BACA_DITEMPAT' } });
+    expect(statusInput.value).toBe('BACA_DITEMPAT');
+    expect(within(statusInput).getByRole('option', { name: 'Baca di tempat' })).toBeInTheDocument();
   }, 60000);
 });

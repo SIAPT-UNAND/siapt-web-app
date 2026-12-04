@@ -17,6 +17,9 @@ export const STATUS_DETAIL_PEMINJAMAN = {
 export const STATUS_EKSEMPLAR = {
   TERSEDIA: 'TERSEDIA', // dari seed
   DIPINJAM: 'DIPINJAM',
+  BACA_DITEMPAT: 'BACA_DITEMPAT',
+  RUSAK: 'RUSAK',
+  HILANG: 'HILANG',
 };
 
 export const STATUS_DENDA = {

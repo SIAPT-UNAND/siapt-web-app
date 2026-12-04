@@ -3,6 +3,10 @@ import { useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
 import useCatalogPagination from '../../hooks/useCatalogPagination.js';
+import {
+  formatEksemplarStatusLabel,
+  getEksemplarStatusPillClass,
+} from '../../utils/eksemplarStatus.js';
 
 const ITEMS_PER_PAGE = 15; // Maksimal 15 buku per halaman untuk Beranda Anggota
 
@@ -11,6 +15,7 @@ export default function BerandaKoleksi({
   refreshKey = 0,
   collections = [],
   dbCategories = [],
+  cart = [],
   isLoadingCollections = false,
   collectionError = null,
   onRefreshCollections,
@@ -27,8 +32,24 @@ export default function BerandaKoleksi({
   // State Pagination (Maksimal 15 buku per halaman)
   const [currentPage, setCurrentPage] = useState(1);
 
-  // State Detail Modal Buku
+  // State Detail Modal Buku & Modal Pilih Eksemplar
   const [selectedBookForDetail, setSelectedBookForDetail] = useState(null);
+  const [selectedBookForEksemplar, setSelectedBookForEksemplar] = useState(null);
+
+  const handleRequestAddToCart = (book) => {
+    if (!book || !onAddToCart) return;
+    if (Array.isArray(book.eksemplar) && book.eksemplar.length > 0) {
+      setSelectedBookForEksemplar(book);
+      return;
+    }
+    onAddToCart(book);
+  };
+
+  const handleSelectEksemplarToCart = (book, eks) => {
+    if (!book || !eks || !onAddToCart) return;
+    onAddToCart(book, eks);
+    setSelectedBookForEksemplar(null);
+  };
 
   const {
     items: paginatedCollections,
@@ -329,7 +350,7 @@ export default function BerandaKoleksi({
                     <Button
                       type="button"
                       className="btn-action-primary"
-                      onClick={() => onAddToCart(book)}
+                      onClick={() => handleRequestAddToCart(book)}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -456,12 +477,8 @@ export default function BerandaKoleksi({
                               <span className="rak-badge">{eks.lokasi_rak || '-'}</span>
                             </td>
                             <td>
-                              <span
-                                className={`stock-pill ${
-                                  eks.status === 'TERSEDIA' ? 'in-stock' : 'out-stock'
-                                }`}
-                              >
-                                {eks.status || 'TERSEDIA'}
+                              <span className={getEksemplarStatusPillClass(eks.status)}>
+                                {formatEksemplarStatusLabel(eks.status)}
                               </span>
                             </td>
                           </tr>
@@ -485,8 +502,9 @@ export default function BerandaKoleksi({
                 className="btn-primary"
                 disabled={selectedBookForDetail.stok_tersedia <= 0}
                 onClick={() => {
-                  onAddToCart(selectedBookForDetail);
+                  const targetBook = selectedBookForDetail;
                   setSelectedBookForDetail(null);
+                  handleRequestAddToCart(targetBook);
                 }}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -568,6 +586,103 @@ export default function BerandaKoleksi({
             </button>
           </div>
         </div>
+      </Modal>
+
+      {/* Modal Pilih Eksemplar Sebelum Masuk Keranjang */}
+      <Modal
+        isOpen={Boolean(selectedBookForEksemplar)}
+        title="Pilih Eksemplar untuk Keranjang"
+        size="lg"
+        onClose={() => setSelectedBookForEksemplar(null)}
+      >
+        {selectedBookForEksemplar && (
+          <div className="book-detail-container">
+            <div className="book-detail-desc-box">
+              <div className="book-detail-badge-row">
+                <span className="code-pill">{selectedBookForEksemplar.kode_koleksi}</span>
+                <span className="category-badge">{selectedBookForEksemplar.kategori}</span>
+              </div>
+              <h3 className="book-detail-title">{selectedBookForEksemplar.judul}</h3>
+              <p className="book-detail-author">
+                Penulis: <strong>{selectedBookForEksemplar.pengarang}</strong>
+              </p>
+              <p className="form-help-text">
+                Pilih kode eksemplar fisik yang tersedia untuk ditambahkan ke keranjang peminjaman mandiri:
+              </p>
+            </div>
+
+            <div className="eksemplar-table-wrapper">
+              <DataTable className="eksemplar-input-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '50px' }}>No</th>
+                    <th>Kode Eksemplar</th>
+                    <th>Lokasi Rak</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'right' }}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedBookForEksemplar.eksemplar.map((eks, idx) => {
+                    const normalizedStatus = String(eks?.status || 'TERSEDIA')
+                      .trim()
+                      .toUpperCase();
+                    const isAvailable = normalizedStatus === 'TERSEDIA';
+                    const isAlreadyInCart = cart.some(
+                      (item) =>
+                        item.kode_eksemplar &&
+                        eks.kode_eksemplar &&
+                        item.kode_eksemplar.toLowerCase() === eks.kode_eksemplar.toLowerCase()
+                    );
+                    return (
+                      <tr key={eks.id_eksemplar || eks.kode_eksemplar || idx}>
+                        <td>{idx + 1}</td>
+                        <td>
+                          <strong className="code-pill">{eks.kode_eksemplar}</strong>
+                        </td>
+                        <td>
+                          <span className="rak-badge">{eks.lokasi_rak || '-'}</span>
+                        </td>
+                        <td>
+                          <span className={getEksemplarStatusPillClass(eks.status)}>
+                            {formatEksemplarStatusLabel(eks.status)}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={!isAvailable || isAlreadyInCart}
+                            aria-label={`Pilih eksemplar ${eks.kode_eksemplar}`}
+                            onClick={() =>
+                              handleSelectEksemplarToCart(selectedBookForEksemplar, eks)
+                            }
+                          >
+                            {isAlreadyInCart
+                              ? 'Di keranjang'
+                              : isAvailable
+                              ? 'Tambahkan'
+                              : 'Tidak tersedia'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+            </div>
+
+            <div className="modal-actions-row">
+              <button
+                type="button"
+                className="btn-outline-sm"
+                onClick={() => setSelectedBookForEksemplar(null)}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </section>
   );

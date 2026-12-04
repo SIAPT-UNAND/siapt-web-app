@@ -643,6 +643,45 @@ select:disabled {
   white-space: nowrap;
 }
 
+.collection-inactive-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--red-bg);
+  color: var(--red-text);
+  font-size: var(--font-size-badge);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ui-inventory-table tbody tr.is-inactive {
+  background-color: color-mix(in srgb, var(--color-surface-subtle) 65%, transparent);
+}
+
+.ui-inventory-table tbody tr.is-inactive td:not(:last-child) {
+  opacity: 0.72;
+}
+
+.ui-inventory-table tbody .btn-action-toggle-inactive:hover:not(:disabled) {
+  border-color: var(--amber-text);
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.ui-inventory-table tbody .btn-action-toggle-active {
+  border-color: var(--green-primary);
+  color: var(--green-primary);
+  background: var(--green-bg-soft);
+}
+
+.ui-inventory-table tbody .btn-action-toggle-active:hover:not(:disabled) {
+  border-color: var(--green-dark);
+  background: var(--green-bg-soft);
+  color: var(--green-dark);
+}
+
 .inventory-subbar {
   display: flex;
   flex-wrap: wrap;
@@ -656,11 +695,19 @@ select:disabled {
   margin: 0;
 }
 
+.inventory-subbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
 .inventory-cover-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
 }
 
 .inventory-cover-label {
@@ -670,8 +717,24 @@ select:disabled {
   white-space: nowrap;
 }
 
+.inventory-filter-select {
+  min-width: 8.5rem;
+}
+
 .inventory-cover-select {
-  min-width: 13.5rem;
+  min-width: 11.5rem;
+}
+
+.stock-pill-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.stock-pill.read-only-stock {
+  background: var(--amber-bg);
+  color: var(--amber-text);
 }
 
 .ui-inventory-table tbody .btn-action-delete {

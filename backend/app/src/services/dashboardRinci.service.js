@@ -24,7 +24,13 @@ import {
   susunTren,
 } from './dashboardPeriode.js';
 
-const LABEL_STATUS_EKSEMPLAR = { TERSEDIA: 'Tersedia', DIPINJAM: 'Dipinjam' };
+const LABEL_STATUS_EKSEMPLAR = {
+  TERSEDIA: 'Tersedia',
+  BACA_DITEMPAT: 'Baca di Tempat',
+  DIPINJAM: 'Dipinjam',
+  RUSAK: 'Rusak',
+  HILANG: 'Hilang',
+};
 
 /** Status pembayaran denda dari modul Fahri (ejaan belum seragam). */
 export function kelompokPembayaran(status) {

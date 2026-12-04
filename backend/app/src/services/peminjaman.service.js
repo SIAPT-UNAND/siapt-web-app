@@ -87,12 +87,30 @@ const ambilRingkasanDendaBelumLunas = async (db, idAnggota) => {
   return { jumlah: _count, total: Number(saldo.toFixed(2)) };
 };
 
+/** Pesan penolakan saat status eksemplar bukan TERSEDIA. */
+function pesanStatusEksemplarTidakTersedia(eksemplar) {
+  const kode = eksemplar.kode_eksemplar;
+  if (eksemplar.status === STATUS_EKSEMPLAR.BACA_DITEMPAT) {
+    return `Eksemplar ${kode} berstatus Baca di Tempat dan hanya dapat dibaca di perpustakaan.`;
+  }
+  if (eksemplar.status === STATUS_EKSEMPLAR.RUSAK) {
+    return `Eksemplar ${kode} tercatat rusak sehingga tidak dapat dipinjam.`;
+  }
+  if (eksemplar.status === STATUS_EKSEMPLAR.HILANG) {
+    return `Eksemplar ${kode} tercatat hilang sehingga tidak dapat dipinjam.`;
+  }
+  return `Eksemplar ${kode} tercatat sedang dipinjam.`;
+}
+
 /**
  * BR-01 & BR-12: syarat peminjaman, dipakai peminjaman mandiri (UC-03)
  * dan peminjaman melalui pustakawan (UC-09).
  * Urutan pemeriksaan mengikuti activity diagram A3.
  */
-export const periksaSyaratPeminjaman = async (db, { idAnggota, idKoleksi, kodeKoleksi, kodeBuku }) => {
+export const periksaSyaratPeminjaman = async (
+  db,
+  { idAnggota, idKoleksi, kodeKoleksi, kodeEksemplar, kodeBuku },
+) => {
   const anggota = await db.pengguna.findUnique({
     where: { id_pengguna: idAnggota },
     include: { role: true },
@@ -109,10 +127,15 @@ export const periksaSyaratPeminjaman = async (db, { idAnggota, idKoleksi, kodeKo
     throw new PeminjamanError(422, 'Masih ada denda yang belum lunas. Selesaikan denda terlebih dahulu.');
   }
 
-  // kodeBuku (UC-09) boleh berupa kode eksemplar (buku fisik tertentu) atau kode koleksi
-  const eksemplarDipilih = kodeBuku
-    ? await db.eksemplar.findUnique({ where: { kode_eksemplar: kodeBuku }, include: { koleksi: true } })
+  // Pencarian ketat berdasarkan kode_eksemplar (untuk Peminjaman Mandiri) atau fleksibel via kodeBuku (loket Pustakawan).
+  const lookupEksCode = kodeEksemplar || kodeBuku || '';
+  const eksemplarDipilih = lookupEksCode
+    ? await db.eksemplar.findUnique({ where: { kode_eksemplar: lookupEksCode }, include: { koleksi: true } })
     : null;
+
+  if (kodeEksemplar && !eksemplarDipilih) {
+    throw new PeminjamanError(404, 'Kode eksemplar tidak ditemukan.');
+  }
 
   const koleksi =
     eksemplarDipilih?.koleksi ??
@@ -129,7 +152,7 @@ export const periksaSyaratPeminjaman = async (db, { idAnggota, idKoleksi, kodeKo
   let eksemplar;
   if (eksemplarDipilih) {
     if (eksemplarDipilih.status !== STATUS_EKSEMPLAR.TERSEDIA) {
-      throw new PeminjamanError(422, `Eksemplar ${eksemplarDipilih.kode_eksemplar} tercatat sedang dipinjam.`);
+      throw new PeminjamanError(422, pesanStatusEksemplarTidakTersedia(eksemplarDipilih));
     }
     eksemplar = eksemplarDipilih;
   } else {
@@ -163,9 +186,10 @@ export const periksaSyaratPeminjaman = async (db, { idAnggota, idKoleksi, kodeKo
  * Cek kelayakan sebelum buku masuk keranjang: aturan sama dengan saat menyimpan,
  * tetapi tidak menyimpan apa pun. Pengecekan ulang tetap dilakukan saat konfirmasi.
  */
-export const cekKelayakanPinjam = async ({ idAnggota, kodeKoleksi }) => {
+export const cekKelayakanPinjam = async ({ idAnggota, kodeEksemplar, kodeKoleksi }) => {
   const { koleksi, eksemplar, ketentuan, pinjamanAktif } = await periksaSyaratPeminjaman(prisma, {
     idAnggota,
+    kodeEksemplar,
     kodeKoleksi,
   });
   const eksemplarTersedia = await prisma.eksemplar.count({
@@ -177,6 +201,10 @@ export const cekKelayakanPinjam = async ({ idAnggota, kodeKoleksi }) => {
       kode_koleksi: koleksi.kode_koleksi,
       judul: koleksi.judul,
       sampul: koleksi.sampul ?? null,
+    },
+    eksemplar: {
+      kode_eksemplar: eksemplar.kode_eksemplar,
+      lokasi_rak: eksemplar.lokasi_rak,
     },
     lokasi_rak: eksemplar.lokasi_rak,
     eksemplar_tersedia: eksemplarTersedia,
@@ -349,6 +377,7 @@ export const buatPeminjaman = async ({
   idAnggota,
   idKoleksi,
   kodeKoleksi,
+  kodeEksemplar,
   kodeBuku,
   jalur,
   idPustakawan = null,
@@ -373,6 +402,7 @@ export const buatPeminjaman = async ({
         idAnggota,
         idKoleksi,
         kodeKoleksi,
+        kodeEksemplar,
         kodeBuku,
       });
 
@@ -619,7 +649,7 @@ export const infoBuku = async (kode) => {
   let alasan = null;
   if (koleksi.status_aktif !== true) alasan = 'Koleksi ini sedang tidak aktif.';
   else if (eksemplarDipilih && eksemplarDipilih.status !== STATUS_EKSEMPLAR.TERSEDIA) {
-    alasan = `Eksemplar ${eksemplarDipilih.kode_eksemplar} tercatat sedang dipinjam.`;
+    alasan = pesanStatusEksemplarTidakTersedia(eksemplarDipilih);
   } else if (!eksemplar) alasan = 'Stok koleksi ini sedang habis.';
 
   return {

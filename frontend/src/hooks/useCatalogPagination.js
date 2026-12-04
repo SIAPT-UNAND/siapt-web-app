@@ -2,12 +2,40 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function filterLocalBooks(
   collections,
-  { searchQuery, searchBy, selectedCategory, onlyAvailable, coverFilter }
+  {
+    searchQuery,
+    searchBy,
+    selectedCategory,
+    onlyAvailable,
+    coverFilter,
+    statusFilter = 'semua',
+    eksemplarStatusFilter = 'semua',
+    includeInactive = false,
+  }
 ) {
   const query = (searchQuery || '').trim().toLowerCase();
 
   return collections
     .filter((item) => {
+      const isBookActive = item.status_aktif !== false;
+      const matchActiveStatus = includeInactive || isBookActive;
+      const matchStatusFilter =
+        !statusFilter ||
+        statusFilter === 'semua' ||
+        (statusFilter === 'aktif' && isBookActive) ||
+        (statusFilter === 'nonaktif' && !isBookActive);
+      const normalizedEksFilter = String(eksemplarStatusFilter || 'semua')
+        .trim()
+        .toUpperCase();
+      const eksemplarList = Array.isArray(item.eksemplar) ? item.eksemplar : [];
+      const matchEksemplarStatus =
+        normalizedEksFilter === 'SEMUA' ||
+        (eksemplarList.length > 0
+          ? eksemplarList.some(
+              (eks) =>
+                String(eks?.status || 'TERSEDIA').trim().toUpperCase() === normalizedEksFilter
+            )
+          : normalizedEksFilter === 'TERSEDIA' && item.stok_tersedia > 0);
       const matchCategory =
         !selectedCategory || selectedCategory === 'Semua' || item.kategori === selectedCategory;
       const matchAvailability = !onlyAvailable || item.stok_tersedia > 0;
@@ -19,7 +47,14 @@ function filterLocalBooks(
         (coverFilter === 'sudah' && hasCover);
 
       if (!query) {
-        return matchCategory && matchAvailability && matchCover;
+        return (
+          matchActiveStatus &&
+          matchStatusFilter &&
+          matchEksemplarStatus &&
+          matchCategory &&
+          matchAvailability &&
+          matchCover
+        );
       }
 
       let matchQuery = false;
@@ -45,7 +80,15 @@ function filterLocalBooks(
         );
       }
 
-      return matchQuery && matchCategory && matchAvailability && matchCover;
+      return (
+        matchActiveStatus &&
+        matchStatusFilter &&
+        matchEksemplarStatus &&
+        matchQuery &&
+        matchCategory &&
+        matchAvailability &&
+        matchCover
+      );
     })
     .sort((a, b) => (b.id_koleksi || 0) - (a.id_koleksi || 0));
 }
@@ -67,6 +110,9 @@ export default function useCatalogPagination({
   selectedCategory = 'Semua',
   onlyAvailable = false,
   coverFilter = 'semua',
+  statusFilter = 'semua',
+  eksemplarStatusFilter = 'semua',
+  includeInactive = false,
   isLoadingExternal = false,
   externalError = null,
   onRefreshExternal,
@@ -132,6 +178,15 @@ export default function useCatalogPagination({
     }
     if (coverFilter && coverFilter !== 'semua') {
       params.set('sampul', coverFilter);
+    }
+    if (statusFilter && statusFilter !== 'semua') {
+      params.set('statusAktif', statusFilter);
+    }
+    if (eksemplarStatusFilter && eksemplarStatusFilter !== 'semua') {
+      params.set('statusEksemplar', eksemplarStatusFilter);
+    }
+    if (includeInactive) {
+      params.set('includeInactive', 'true');
     }
 
     (async () => {
@@ -210,6 +265,9 @@ export default function useCatalogPagination({
     selectedCategory,
     onlyAvailable,
     coverFilter,
+    statusFilter,
+    eksemplarStatusFilter,
+    includeInactive,
     refreshKey,
     internalRefreshTick,
     onPageChange,
@@ -226,12 +284,18 @@ export default function useCatalogPagination({
 
   const localComputed = useMemo(() => {
     if (serverPagination) return null;
+    const baseCollections = includeInactive
+      ? collections
+      : collections.filter((item) => item.status_aktif !== false);
     const filtered = filterLocalBooks(collections, {
       searchQuery,
       searchBy,
       selectedCategory,
       onlyAvailable,
       coverFilter,
+      statusFilter,
+      eksemplarStatusFilter,
+      includeInactive,
     });
     const totalFiltered = filtered.length;
     const totalPages = Math.max(1, Math.ceil(totalFiltered / itemsPerPage));
@@ -239,8 +303,8 @@ export default function useCatalogPagination({
     const startIndex = (safeCurrentPage - 1) * itemsPerPage;
     const items = filtered.slice(startIndex, startIndex + itemsPerPage);
 
-    const totalEksemplar = collections.reduce((acc, c) => acc + (Number(c.total_stok) || 0), 0);
-    const totalTersedia = collections.reduce((acc, c) => acc + (Number(c.stok_tersedia) || 0), 0);
+    const totalEksemplar = baseCollections.reduce((acc, c) => acc + (Number(c.total_stok) || 0), 0);
+    const totalTersedia = baseCollections.reduce((acc, c) => acc + (Number(c.stok_tersedia) || 0), 0);
     const filteredEksemplar = filtered.reduce((acc, c) => acc + (Number(c.total_stok) || 0), 0);
 
     return {
@@ -250,7 +314,7 @@ export default function useCatalogPagination({
       safeCurrentPage,
       startIndex,
       stats: {
-        totalJudul: collections.length,
+        totalJudul: baseCollections.length,
         totalEksemplar,
         totalTersedia,
         filteredEksemplar,
@@ -264,6 +328,9 @@ export default function useCatalogPagination({
     selectedCategory,
     onlyAvailable,
     coverFilter,
+    statusFilter,
+    eksemplarStatusFilter,
+    includeInactive,
     itemsPerPage,
     currentPage,
   ]);
