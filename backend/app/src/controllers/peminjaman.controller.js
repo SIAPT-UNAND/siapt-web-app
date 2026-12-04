@@ -134,14 +134,19 @@ export const getRiwayatSaya = async (req, res, next) => {
   }
 };
 
-/** GET /api/peminjaman/cek?kode_koleksi=KOL-CS-001 */
+/** GET /api/peminjaman/cek?kode_eksemplar=... (atau kode_koleksi=...) */
 export const getCekKelayakan = async (req, res, next) => {
   try {
+    const kodeEksemplar = typeof req.query.kode_eksemplar === 'string' ? req.query.kode_eksemplar.trim() : '';
     const kodeKoleksi = typeof req.query.kode_koleksi === 'string' ? req.query.kode_koleksi.trim() : '';
-    if (!kodeKoleksi) {
-      return res.status(400).json({ success: false, message: 'Masukkan kode koleksi terlebih dahulu.' });
+    if (!kodeEksemplar && !kodeKoleksi) {
+      return res.status(400).json({ success: false, message: 'Masukkan kode eksemplar terlebih dahulu.' });
     }
-    const data = await cekKelayakanPinjam({ idAnggota: req.pengguna.id_pengguna, kodeKoleksi });
+    const data = await cekKelayakanPinjam({
+      idAnggota: req.pengguna.id_pengguna,
+      kodeEksemplar: kodeEksemplar || undefined,
+      kodeKoleksi: kodeKoleksi || undefined,
+    });
     res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
@@ -162,12 +167,13 @@ export const getKetentuan = async (req, res, next) => {
 /** POST /api/peminjaman/mandiri  (UC-03) */
 export const postPeminjamanMandiri = async (req, res, next) => {
   try {
-    // Koleksi bisa dipilih lewat kode_koleksi (mis. KOL-CS-001) atau id_koleksi.
+    // Dipinjam via kode_eksemplar (input Peminjaman Mandiri) atau kode_koleksi / id_koleksi (dari Katalog).
+    const kodeEksemplar = typeof req.body?.kode_eksemplar === 'string' ? req.body.kode_eksemplar.trim() : '';
     const kodeKoleksi = typeof req.body?.kode_koleksi === 'string' ? req.body.kode_koleksi.trim() : '';
     const idKoleksi = Number(req.body?.id_koleksi);
     const idValid = Number.isInteger(idKoleksi) && idKoleksi > 0;
-    if (!kodeKoleksi && !idValid) {
-      return res.status(400).json({ success: false, message: 'Pilih koleksi yang akan dipinjam.' });
+    if (!kodeEksemplar && !kodeKoleksi && !idValid) {
+      return res.status(400).json({ success: false, message: 'Masukkan kode eksemplar atau pilih koleksi yang akan dipinjam.' });
     }
 
     const kunci = req.body?.kunci_idempotensi;
@@ -179,6 +185,7 @@ export const postPeminjamanMandiri = async (req, res, next) => {
       idAnggota: req.pengguna.id_pengguna, // anggota hanya bisa meminjam atas namanya sendiri
       idKoleksi: idValid ? idKoleksi : undefined,
       kodeKoleksi: kodeKoleksi || undefined,
+      kodeEksemplar: kodeEksemplar || undefined,
       jalur: JALUR_PEMINJAMAN.MANDIRI,
       kunciIdempotensi: kunci?.trim() || null,
     });

@@ -413,9 +413,17 @@ export const getKoleksi = async (req, res, next) => {
       kategori,
       onlyAvailable,
       sampul,
+      statusAktif,
+      statusEksemplar,
+      includeInactive,
       limit = 15,
       page = 1,
     } = req.query;
+
+    const showInactive = includeInactive === 'true' || includeInactive === '1';
+    const baseConditions = showInactive
+      ? []
+      : [{ OR: [{ status_aktif: true }, { status_aktif: null }] }];
 
     const andConditions = [];
 
@@ -445,6 +453,36 @@ export const getKoleksi = async (req, res, next) => {
     } else if (sampulMode === 'sudah' || sampulMode === 'ada' || sampulMode === 'true') {
       andConditions.push({
         AND: [{ sampul: { not: null } }, { sampul: { not: '' } }],
+      });
+    }
+
+    const statusAktifMode = String(statusAktif || '').trim().toLowerCase();
+    if (statusAktifMode === 'aktif' || statusAktifMode === 'true') {
+      andConditions.push({
+        OR: [{ status_aktif: true }, { status_aktif: null }],
+      });
+    } else if (statusAktifMode === 'nonaktif' || statusAktifMode === 'false') {
+      andConditions.push({
+        status_aktif: false,
+      });
+    }
+
+    const eksStatusMode = String(statusEksemplar || '').trim().toUpperCase();
+    if (eksStatusMode === 'TERSEDIA') {
+      andConditions.push({
+        eksemplar: {
+          some: {
+            OR: [{ status: 'TERSEDIA' }, { status: null }],
+          },
+        },
+      });
+    } else if (['BACA_DITEMPAT', 'DIPINJAM', 'RUSAK', 'HILANG'].includes(eksStatusMode)) {
+      andConditions.push({
+        eksemplar: {
+          some: {
+            status: eksStatusMode,
+          },
+        },
       });
     }
 
@@ -500,13 +538,20 @@ export const getKoleksi = async (req, res, next) => {
       }
     }
 
-    const whereClause = andConditions.length > 0 ? { AND: andConditions } : {};
+    const combinedConditions = [...baseConditions, ...andConditions];
+    const whereClause = combinedConditions.length > 0 ? { AND: combinedConditions } : {};
+    const baseWhereClause = baseConditions.length > 0 ? { AND: baseConditions } : {};
     const hasFilter = andConditions.length > 0;
+    const hasBaseFilter = baseConditions.length > 0;
 
     const parsedPage = Math.max(1, parseInt(page, 10) || 1);
     const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
     const skip = (parsedPage - 1) * take;
     const canCountEksemplar = typeof prisma.eksemplar?.count === 'function';
+
+    const tersediaWhereClause = hasBaseFilter
+      ? { AND: [{ OR: [{ status: 'TERSEDIA' }, { status: null }] }, { koleksi: baseWhereClause }] }
+      : { OR: [{ status: 'TERSEDIA' }, { status: null }] };
 
     const [
       items,
@@ -541,12 +586,12 @@ export const getKoleksi = async (req, res, next) => {
         },
       }),
       prisma.koleksi.count({ where: whereClause }),
-      hasFilter ? prisma.koleksi.count() : Promise.resolve(null),
-      canCountEksemplar ? prisma.eksemplar.count() : Promise.resolve(null),
+      hasFilter ? prisma.koleksi.count({ where: baseWhereClause }) : Promise.resolve(null),
       canCountEksemplar
-        ? prisma.eksemplar.count({
-            where: { OR: [{ status: 'TERSEDIA' }, { status: null }] },
-          })
+        ? prisma.eksemplar.count(hasBaseFilter ? { where: { koleksi: baseWhereClause } } : undefined)
+        : Promise.resolve(null),
+      canCountEksemplar
+        ? prisma.eksemplar.count({ where: tersediaWhereClause })
         : Promise.resolve(null),
       canCountEksemplar && hasFilter
         ? prisma.eksemplar.count({ where: { koleksi: whereClause } })
@@ -1345,6 +1390,59 @@ export const updateKoleksi = async (req, res, next) => {
 
     const updatedBook = await prisma.koleksi.findUnique({
       where: { id_koleksi: id },
+      include: {
+        kategori: true,
+        koleksi_pengarang: {
+          include: { pengarang: true },
+          orderBy: { urutan: 'asc' },
+        },
+        eksemplar: {
+          orderBy: { id_eksemplar: 'asc' },
+        },
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: formatKoleksi(updatedBook),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PATCH /api/koleksi/:id/status
+export const updateKoleksiStatus = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { status_aktif } = req.body || {};
+
+    if (typeof status_aktif !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          message: 'Field status_aktif harus berupa boolean (true/false)',
+        },
+      });
+    }
+
+    const existingBook = await prisma.koleksi.findUnique({
+      where: { id_koleksi: id },
+      select: { id_koleksi: true },
+    });
+
+    if (!existingBook) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          message: 'Koleksi buku tidak ditemukan',
+        },
+      });
+    }
+
+    const updatedBook = await prisma.koleksi.update({
+      where: { id_koleksi: id },
+      data: { status_aktif },
       include: {
         kategori: true,
         koleksi_pengarang: {

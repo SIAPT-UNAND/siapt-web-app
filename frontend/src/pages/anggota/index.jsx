@@ -54,19 +54,42 @@ export default function AnggotaPage({
    * (akun, denda, stok, dan sisa kuota). Jika tidak bisa, tampilkan popup.
    * Mengembalikan judul buku jika berhasil, atau null jika gagal.
    */
-  const tambahKeKeranjang = async (kodeKoleksi, judulDiketahui) => {
-    const kode = kodeKoleksi?.trim();
+  const tambahKeKeranjang = async (input, judulArg) => {
+    const isOpsi = typeof input === 'object' && input !== null;
+    const kodeEksemplar = isOpsi ? input.kodeEksemplar?.trim() : String(input || '').trim();
+    const kodeKoleksi = isOpsi ? input.kodeKoleksi?.trim() : '';
+    const judulDiketahui = isOpsi ? input.judulDiketahui : judulArg;
+    const kode = kodeEksemplar || kodeKoleksi;
     if (!kode || sedangMengecek || sedangMemproses) return null;
     setBukuDitambahkan(null);
 
-    if (cart.some((item) => item.kode_koleksi.toLowerCase() === kode.toLowerCase())) {
+    const sudahDiKeranjang = cart.some((item) =>
+      kodeEksemplar
+        ? item.kode_eksemplar?.toLowerCase() === kodeEksemplar.toLowerCase()
+        : item.kode_koleksi?.toLowerCase() === kodeKoleksi.toLowerCase(),
+    );
+    if (sudahDiKeranjang) {
       setPeringatan({ judul: judulDiketahui, pesan: 'Buku ini sudah ada di keranjang.' });
       return null;
     }
 
     setSedangMengecek(true);
     try {
-      const data = await cekKelayakanPinjam(currentUser?.pengenal, kode);
+      const data = await cekKelayakanPinjam(
+        currentUser?.pengenal,
+        kodeEksemplar ? { kodeEksemplar } : { kodeKoleksi },
+      );
+
+      const resolvedKodeEks = data.eksemplar?.kode_eksemplar || kodeEksemplar || null;
+      const duplikatHasil = cart.some((item) =>
+        resolvedKodeEks && item.kode_eksemplar
+          ? item.kode_eksemplar.toLowerCase() === resolvedKodeEks.toLowerCase()
+          : item.id_koleksi === data.koleksi.id_koleksi,
+      );
+      if (duplikatHasil) {
+        setPeringatan({ judul: data.koleksi.judul, pesan: 'Buku ini sudah ada di keranjang.' });
+        return null;
+      }
 
       if (cart.length >= data.sisa_kuota) {
         const dipinjam = data.maks_pinjam - data.sisa_kuota;
@@ -85,6 +108,8 @@ export default function AnggotaPage({
         {
           id_koleksi: data.koleksi.id_koleksi,
           kode_koleksi: data.koleksi.kode_koleksi,
+          kode_eksemplar: resolvedKodeEks,
+          via_kode_eksemplar: Boolean(kodeEksemplar),
           judul: data.koleksi.judul,
           sampul: data.koleksi.sampul,
           lokasi_rak: data.lokasi_rak,
@@ -101,13 +126,25 @@ export default function AnggotaPage({
     }
   };
 
-  // Tombol "Pinjam Mandiri" di katalog memakai pengecekan yang sama
-  const handleAddToCartDariKatalog = (koleksi) => {
-    tambahKeKeranjang(koleksi.kode_koleksi, koleksi.judul);
+  // Tombol "Tambah ke keranjang" di katalog memakai kode eksemplar yang dipilih anggota (fallback kode koleksi jika data ringkas)
+  const handleAddToCartDariKatalog = (koleksi, eksemplarDipilih = null) => {
+    if (eksemplarDipilih?.kode_eksemplar) {
+      tambahKeKeranjang({
+        kodeEksemplar: eksemplarDipilih.kode_eksemplar,
+        judulDiketahui: koleksi.judul,
+      });
+      return;
+    }
+    tambahKeKeranjang({
+      kodeKoleksi: koleksi.kode_koleksi,
+      judulDiketahui: koleksi.judul,
+    });
   };
 
-  const handleRemoveFromCart = (id_koleksi) => {
-    setCart(cart.filter((c) => c.id_koleksi !== id_koleksi));
+  const handleRemoveFromCart = (key) => {
+    setCart(
+      cart.filter((c) => (c.kode_eksemplar ? c.kode_eksemplar !== key : c.id_koleksi !== key)),
+    );
   };
 
   // Setiap buku di keranjang dicatat sebagai satu transaksi (BR-02).
@@ -122,7 +159,8 @@ export default function AnggotaPage({
     for (const item of cart) {
       try {
         const data = await pinjamMandiri(currentUser?.pengenal, {
-          kodeKoleksi: item.kode_koleksi,
+          kodeEksemplar: item.via_kode_eksemplar ? item.kode_eksemplar : undefined,
+          kodeKoleksi: item.via_kode_eksemplar ? undefined : item.kode_koleksi,
           kunciIdempotensi: item.kunci_idempotensi,
         });
         hasil.push({ judul: item.judul, berhasil: true, data });
@@ -150,6 +188,7 @@ export default function AnggotaPage({
           refreshKey={refreshKey + checkoutTick}
           collections={collections}
           dbCategories={dbCategories}
+          cart={cart}
           isLoadingCollections={isLoadingCollections}
           collectionError={collectionError}
           onRefreshCollections={onRefreshCollections}

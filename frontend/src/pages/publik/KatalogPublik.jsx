@@ -3,6 +3,10 @@ import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
 import { Badge, Button, DataTable, EmptyState, PageHeader, SearchGroup, getPaginationItems } from '../../components/ui/Display.jsx';
 import useCatalogPagination from '../../hooks/useCatalogPagination.js';
+import {
+  formatEksemplarStatusLabel,
+  getEksemplarStatusPillClass,
+} from '../../utils/eksemplarStatus.js';
 import './publik.css';
 
 const ITEMS_PER_PAGE = 16; // Maksimal 16 buku per halaman (grid 4 kolom x 4 baris)
@@ -526,12 +530,8 @@ export default function KatalogPublik({
                                   <span className="rak-badge">{eks.lokasi_rak || '-'}</span>
                                 </td>
                                 <td>
-                                  <span
-                                    className={`stock-pill ${
-                                      eks.status === 'TERSEDIA' ? 'in-stock' : 'out-stock'
-                                    }`}
-                                  >
-                                    {eks.status || 'TERSEDIA'}
+                                  <span className={getEksemplarStatusPillClass(eks.status)}>
+                                    {formatEksemplarStatusLabel(eks.status)}
                                   </span>
                                 </td>
                               </tr>

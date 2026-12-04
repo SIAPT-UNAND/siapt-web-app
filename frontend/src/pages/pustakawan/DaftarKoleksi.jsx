@@ -6,6 +6,11 @@ import RakAutocompleteInput, { mergeUniqueRaks } from './RakAutocompleteInput.js
 import { compressImageToWebp } from '../../utils/imageCompressor.js';
 import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 import {
+  EKSEMPLAR_STATUS_OPTIONS,
+  formatEksemplarStatusLabel,
+  getEksemplarStatusPillClass,
+} from '../../utils/eksemplarStatus.js';
+import {
   EXCEL_TEMPLATE_COLUMNS,
   OPTIONAL_EXCEL_COLUMNS,
   parseExcelFile,
@@ -46,6 +51,7 @@ export default function DaftarKoleksi({
   onAddCollection,
   onImportCollections,
   onUpdateCollection,
+  onToggleCollectionStatus,
   onDeleteCollection,
 }) {
   // State Pencarian & Filter Katalog
@@ -53,6 +59,8 @@ export default function DaftarKoleksi({
   const [searchBy, setSearchBy] = useState('all'); // 'all' | 'judul' | 'penulis' | 'isbn' | 'penerbit' | 'kategori'
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [coverFilter, setCoverFilter] = useState('semua'); // 'semua' | 'belum' | 'sudah'
+  const [statusFilter, setStatusFilter] = useState('semua'); // 'semua' | 'aktif' | 'nonaktif'
+  const [eksemplarStatusFilter, setEksemplarStatusFilter] = useState('semua'); // 'semua' | 'TERSEDIA' | 'BACA_DITEMPAT' | 'DIPINJAM' | 'RUSAK' | 'HILANG'
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
   const resetAllFilters = () => {
@@ -60,6 +68,8 @@ export default function DaftarKoleksi({
     setSearchBy('all');
     setSelectedCategory('Semua');
     setCoverFilter('semua');
+    setStatusFilter('semua');
+    setEksemplarStatusFilter('semua');
     setCurrentPage(1);
   };
 
@@ -98,6 +108,7 @@ export default function DaftarKoleksi({
     title: '',
     message: '',
   });
+  const [togglingStatusId, setTogglingStatusId] = useState(null);
 
   // State Generator Kode Eksemplar Berdasarkan Jumlah Buku Baru
   const [generateBookCount, setGenerateBookCount] = useState(1);
@@ -129,6 +140,9 @@ export default function DaftarKoleksi({
     selectedCategory,
     onlyAvailable: false,
     coverFilter,
+    statusFilter,
+    eksemplarStatusFilter,
+    includeInactive: true,
     isLoadingExternal: isLoadingCollections,
     externalError: collectionError,
     onRefreshExternal: onRefreshCollections,
@@ -887,6 +901,35 @@ export default function DaftarKoleksi({
     setIsDetailModalOpen(true);
   };
 
+  // Handler Nonaktifkan / Aktifkan Koleksi
+  const handleToggleStatus = async (book) => {
+    if (!book || togglingStatusId === book.id_koleksi) return;
+    const nextStatus = book.status_aktif === false;
+    setTogglingStatusId(book.id_koleksi);
+    try {
+      if (onToggleCollectionStatus) {
+        await onToggleCollectionStatus(book, nextStatus);
+      } else if (onUpdateCollection) {
+        await onUpdateCollection({ ...book, status_aktif: nextStatus });
+      }
+      if (selectedBook && selectedBook.id_koleksi === book.id_koleksi) {
+        setSelectedBook((prev) => (prev ? { ...prev, status_aktif: nextStatus } : prev));
+      }
+      if (serverPagination) handleRefreshCatalog();
+    } catch (err) {
+      setFeedbackModal({
+        isOpen: true,
+        type: 'error',
+        title: nextStatus ? 'Gagal Mengaktifkan Koleksi' : 'Gagal Menonaktifkan Koleksi',
+        message:
+          err.message ||
+          `Gagal ${nextStatus ? 'mengaktifkan' : 'menonaktifkan'} koleksi "${book.judul}".`,
+      });
+    } finally {
+      setTogglingStatusId(null);
+    }
+  };
+
   // Handler Modal Hapus
   const handleOpenDeleteModal = (book) => {
     setSelectedBook(book);
@@ -1305,10 +1348,11 @@ export default function DaftarKoleksi({
                         handleUpdateEksemplarRow(idx, 'status', e.target.value)
                       }
                     >
-                      <option value="TERSEDIA">Tersedia</option>
-                      <option value="DIPINJAM">Dipinjam</option>
-                      <option value="RUSAK">Rusak</option>
-                      <option value="HILANG">Hilang</option>
+                      {EKSEMPLAR_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   <td role="cell" className="text-right">
@@ -1478,7 +1522,12 @@ export default function DaftarKoleksi({
       </div>
 
       {/* Info Status Filter Aktif */}
-      {(searchQuery || selectedCategory !== 'Semua' || coverFilter !== 'semua' || searchBy !== 'all') && (
+      {(searchQuery ||
+        selectedCategory !== 'Semua' ||
+        coverFilter !== 'semua' ||
+        statusFilter !== 'semua' ||
+        eksemplarStatusFilter !== 'semua' ||
+        searchBy !== 'all') && (
         <div className="search-status-bar">
           <span>
             Menampilkan <strong>{totalFiltered}</strong> dari {totalJudul} koleksi
@@ -1499,6 +1548,11 @@ export default function DaftarKoleksi({
             )}
             {selectedCategory !== 'Semua' && (
               <> pada kategori &quot;<strong>{selectedCategory}</strong>&quot;</>
+            )}
+            {statusFilter === 'aktif' && <> (status koleksi aktif)</>}
+            {statusFilter === 'nonaktif' && <> (status koleksi nonaktif)</>}
+            {eksemplarStatusFilter !== 'semua' && (
+              <> (eksemplar: {formatEksemplarStatusLabel(eksemplarStatusFilter).toLowerCase()})</>
             )}
             {coverFilter === 'belum' && <> (belum ada sampul)</>}
             {coverFilter === 'sudah' && <> (sudah memiliki sampul)</>}
@@ -1534,25 +1588,72 @@ export default function DaftarKoleksi({
           <span aria-hidden="true" />
         )}
 
-        <div className="inventory-cover-filter">
-          <label htmlFor="cover-filter-select" className="inventory-cover-label">
-            Sampul
-          </label>
-          <select
-            id="cover-filter-select"
-            className={`search-criteria-select inventory-cover-select ${
-              coverFilter !== 'semua' ? 'has-active-filter' : ''
-            }`}
-            value={coverFilter}
-            onChange={(e) => {
-              setCoverFilter(e.target.value);
-              setCurrentPage(1);
-            }}
-          >
-            <option value="semua">Semua</option>
-            <option value="belum">Belum ada sampul</option>
-            <option value="sudah">Sudah memiliki sampul</option>
-          </select>
+        <div className="inventory-subbar-filters">
+          <div className="inventory-cover-filter">
+            <label htmlFor="status-filter-select" className="inventory-cover-label">
+              Status
+            </label>
+            <select
+              id="status-filter-select"
+              className={`search-criteria-select inventory-filter-select ${
+                statusFilter !== 'semua' ? 'has-active-filter' : ''
+              }`}
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="semua">Semua</option>
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+          </div>
+
+          <div className="inventory-cover-filter">
+            <label htmlFor="eksemplar-status-filter-select" className="inventory-cover-label">
+              Eksemplar
+            </label>
+            <select
+              id="eksemplar-status-filter-select"
+              className={`search-criteria-select inventory-filter-select ${
+                eksemplarStatusFilter !== 'semua' ? 'has-active-filter' : ''
+              }`}
+              value={eksemplarStatusFilter}
+              onChange={(e) => {
+                setEksemplarStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="semua">Semua</option>
+              {EKSEMPLAR_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="inventory-cover-filter">
+            <label htmlFor="cover-filter-select" className="inventory-cover-label">
+              Sampul
+            </label>
+            <select
+              id="cover-filter-select"
+              className={`search-criteria-select inventory-cover-select ${
+                coverFilter !== 'semua' ? 'has-active-filter' : ''
+              }`}
+              value={coverFilter}
+              onChange={(e) => {
+                setCoverFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="semua">Semua</option>
+              <option value="belum">Belum ada sampul</option>
+              <option value="sudah">Sudah memiliki sampul</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1598,8 +1699,15 @@ export default function DaftarKoleksi({
                 </td>
               </tr>
             ) : (
-              paginatedCollections.map((item) => (
-                <tr role="row" key={item.id_koleksi}>
+              paginatedCollections.map((item) => {
+                const isCollectionActive = item.status_aktif !== false;
+                const bacaDiTempatCount = Array.isArray(item.eksemplar)
+                  ? item.eksemplar.filter(
+                      (eks) => String(eks?.status || '').trim().toUpperCase() === 'BACA_DITEMPAT'
+                    ).length
+                  : 0;
+                return (
+                <tr role="row" key={item.id_koleksi} className={isCollectionActive ? undefined : 'is-inactive'}>
                   {/* Kolom Kode & Judul Koleksi (ISBN di atas, No Panggil di bawah) */}
                   <td role="cell" data-label="Kode & judul koleksi">
                     <div className="table-title-cell">
@@ -1607,7 +1715,14 @@ export default function DaftarKoleksi({
                         <strong
                           className="table-main-text hover-link"
                           title={item.judul}
+                          tabIndex={0}
                           onClick={() => handleOpenDetailModal(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenDetailModal(item);
+                            }
+                          }}
                         >
                           {item.judul}
                         </strong>
@@ -1616,6 +1731,9 @@ export default function DaftarKoleksi({
                       <div className="table-sub-stack ui-inventory-meta">
                         <div className="table-sub-text">ISBN: {item.isbn || '-'}</div>
                         <div className="table-sub-text">No. panggil: {item.nomor_panggil || '-'}</div>
+                        {!isCollectionActive && (
+                          <span className="collection-inactive-pill">Nonaktif</span>
+                        )}
                         {!String(item.sampul || '').trim() && (
                           <span className="cover-missing-pill">Belum ada sampul</span>
                         )}
@@ -1643,13 +1761,20 @@ export default function DaftarKoleksi({
                   </td>
 
                   <td role="cell" data-label="Ketersediaan stok">
-                    <span
-                      className={`stock-pill ${
-                        item.stok_tersedia > 0 ? 'in-stock' : 'out-stock'
-                      }`}
-                    >
-                      {item.stok_tersedia > 0 ? 'Tersedia' : 'Habis'} · {item.stok_tersedia}/{item.total_stok}
-                    </span>
+                    <div className="stock-pill-stack">
+                      <span
+                        className={`stock-pill ${
+                          item.stok_tersedia > 0 ? 'in-stock' : 'out-stock'
+                        }`}
+                      >
+                        {item.stok_tersedia > 0 ? 'Tersedia' : 'Habis'} · {item.stok_tersedia}/{item.total_stok}
+                      </span>
+                      {bacaDiTempatCount > 0 && (
+                        <span className="stock-pill read-only-stock">
+                          Baca di tempat · {bacaDiTempatCount}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   <td role="cell" data-label="Aksi" className="text-right">
@@ -1657,15 +1782,19 @@ export default function DaftarKoleksi({
                       <Button
                         type="button"
                         size="small"
-                        className="ui-icon-button"
-                        onClick={() => handleOpenDetailModal(item)}
-                        title="Lihat detail buku"
-                        aria-label={`Lihat detail ${item.judul}`}
+                        className={`ui-icon-button ${
+                          isCollectionActive
+                            ? 'btn-action-toggle-inactive'
+                            : 'btn-action-toggle-active'
+                        }`}
+                        disabled={togglingStatusId === item.id_koleksi}
+                        onClick={() => handleToggleStatus(item)}
+                        title={isCollectionActive ? 'Nonaktifkan koleksi' : 'Aktifkan koleksi'}
+                        aria-label={`${isCollectionActive ? 'Nonaktifkan' : 'Aktifkan'} ${item.judul}`}
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <line x1="12" y1="16" x2="12" y2="12"></line>
-                          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                          <line x1="12" y1="2" x2="12" y2="12"></line>
                         </svg>
                       </Button>
 
@@ -1698,7 +1827,8 @@ export default function DaftarKoleksi({
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </DataTable>
@@ -1736,6 +1866,9 @@ export default function DaftarKoleksi({
                 <div className="book-detail-badge-row">
                   <span className="code-pill">{selectedBook.kode_koleksi}</span>
                   <span className="category-badge">{selectedBook.kategori}</span>
+                  {selectedBook.status_aktif === false && (
+                    <span className="collection-inactive-pill">Nonaktif</span>
+                  )}
                   <span
                     className={`stock-pill ${
                       selectedBook.stok_tersedia > 0 ? 'in-stock' : 'out-stock'
@@ -1817,12 +1950,8 @@ export default function DaftarKoleksi({
                             <span className="rak-badge">{eks.lokasi_rak || '-'}</span>
                           </td>
                           <td>
-                            <span
-                              className={`stock-pill ${
-                                eks.status === 'TERSEDIA' ? 'in-stock' : 'out-stock'
-                              }`}
-                            >
-                              {eks.status || 'TERSEDIA'}
+                            <span className={getEksemplarStatusPillClass(eks.status)}>
+                              {formatEksemplarStatusLabel(eks.status)}
                             </span>
                           </td>
                         </tr>

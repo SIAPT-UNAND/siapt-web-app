@@ -8,6 +8,7 @@ import {
   createKoleksi,
   importKoleksi,
   updateKoleksi,
+  updateKoleksiStatus,
   deleteKoleksi,
 } from '../controllers/koleksi.controller.js';
 import { penggunaSementara, hanyaPeran } from '../middleware/penggunaSementara.js';
@@ -22,6 +23,7 @@ router.post('/import', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), importKol
 router.get('/', getKoleksi);
 router.get('/:id', getKoleksiById);
 router.post('/', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), createKoleksi);
+router.patch('/:id/status', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), updateKoleksiStatus);
 router.put('/:id', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), updateKoleksi);
 router.delete('/:id', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), deleteKoleksi);
 

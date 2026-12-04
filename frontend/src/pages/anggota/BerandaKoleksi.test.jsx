@@ -129,6 +129,51 @@ describe('BerandaKoleksi', () => {
     expect(within(dialog).getByText('EKS-002')).toBeInTheDocument();
 
     fireEvent.click(within(dialog).getByRole('button', { name: /Pinjam Mandiri Sekarang/i }));
-    expect(onAddToCart).toHaveBeenCalledWith(expect.objectContaining({ id_koleksi: 18 }));
+    const pickDialog = screen.getByRole('dialog', { name: 'Pilih Eksemplar untuk Keranjang' });
+    expect(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-001' })).toBeEnabled();
+    expect(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-002' })).toBeDisabled();
+
+    fireEvent.click(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-001' }));
+    expect(onAddToCart).toHaveBeenCalledWith(
+      expect.objectContaining({ id_koleksi: 18 }),
+      expect.objectContaining({ kode_eksemplar: 'EKS-001' })
+    );
+  });
+
+  it('opens eksemplar picker modal when clicking Tambah ke keranjang on a catalog card and disables Baca di tempat copies', () => {
+    const books = [
+      {
+        ...makeBooks(1)[0],
+        id_koleksi: 99,
+        kode_koleksi: 'KOL-099',
+        judul: 'Algoritma Lanjut',
+        total_stok: 2,
+        stok_tersedia: 1,
+        eksemplar: [
+          { id_eksemplar: 10, kode_eksemplar: 'EKS-099-A', lokasi_rak: 'RAK-1', status: 'TERSEDIA' },
+          { id_eksemplar: 11, kode_eksemplar: 'EKS-099-B', lokasi_rak: 'RAK-REF', status: 'BACA_DITEMPAT' },
+        ],
+      },
+    ];
+    const onAddToCart = vi.fn();
+
+    render(
+      <BerandaKoleksi
+        collections={books}
+        cart={[{ kode_eksemplar: 'EKS-099-A' }]}
+        loans={[]}
+        onAddToCart={onAddToCart}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Tambah ke keranjang/i }));
+    const pickDialog = screen.getByRole('dialog', { name: 'Pilih Eksemplar untuk Keranjang' });
+    expect(within(pickDialog).getByText('EKS-099-A')).toBeInTheDocument();
+    expect(within(pickDialog).getByText('EKS-099-B')).toBeInTheDocument();
+    expect(within(pickDialog).getByText('Baca di tempat')).toBeInTheDocument();
+    expect(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-099-A' })).toBeDisabled();
+    const unavailableBtn = within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-099-B' });
+    expect(unavailableBtn).toBeDisabled();
+    expect(unavailableBtn).toHaveClass('btn-eks-unavailable');
   });
 });

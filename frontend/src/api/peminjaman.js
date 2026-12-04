@@ -41,13 +41,24 @@ export const ambilRiwayatSaya = (pengenal, { status = 'semua', kataKunci = '' } 
   return panggil(`/api/peminjaman/saya?${params}`, pengenal);
 };
 
-export const cekKelayakanPinjam = (pengenal, kodeKoleksi) =>
-  panggil(`/api/peminjaman/cek?kode_koleksi=${encodeURIComponent(kodeKoleksi)}`, pengenal);
+export const cekKelayakanPinjam = (pengenal, kodeAtauOpsi) => {
+  const params = new URLSearchParams();
+  if (typeof kodeAtauOpsi === 'object' && kodeAtauOpsi !== null) {
+    if (kodeAtauOpsi.kodeEksemplar) params.set('kode_eksemplar', kodeAtauOpsi.kodeEksemplar);
+    else if (kodeAtauOpsi.kodeKoleksi) params.set('kode_koleksi', kodeAtauOpsi.kodeKoleksi);
+  } else if (kodeAtauOpsi) {
+    params.set('kode_eksemplar', String(kodeAtauOpsi));
+  }
+  return panggil(`/api/peminjaman/cek?${params}`, pengenal);
+};
 
-export const pinjamMandiri = (pengenal, { kodeKoleksi, kunciIdempotensi }) =>
+export const pinjamMandiri = (pengenal, { kodeEksemplar, kodeKoleksi, kunciIdempotensi }) =>
   panggil('/api/peminjaman/mandiri', pengenal, {
     method: 'POST',
-    body: JSON.stringify({ kode_koleksi: kodeKoleksi, kunci_idempotensi: kunciIdempotensi }),
+    body: JSON.stringify({
+      ...(kodeEksemplar ? { kode_eksemplar: kodeEksemplar } : { kode_koleksi: kodeKoleksi }),
+      kunci_idempotensi: kunciIdempotensi,
+    }),
   });
 
 // ---------- Pustakawan (UC-09) ----------
