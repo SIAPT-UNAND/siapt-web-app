@@ -73,10 +73,11 @@ export default function App() {
   // Mobile Sidebar Toggle
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Opsi metadata katalog (kategori, penulis, penerbit) diambil ringan tanpa menarik semua koleksi sekaligus
+  // Opsi metadata katalog (kategori, penulis, penerbit, lokasi rak) diambil ringan tanpa menarik semua koleksi sekaligus
   const [dbCategories, setDbCategories] = useState([]);
   const [dbAuthors, setDbAuthors] = useState([]);
   const [dbPublishers, setDbPublishers] = useState([]);
+  const [dbRaks, setDbRaks] = useState([]);
   const [dbNextBookId, setDbNextBookId] = useState(1);
   const [catalogRefreshTick, setCatalogRefreshTick] = useState(0);
 
@@ -101,6 +102,9 @@ export default function App() {
           if (Array.isArray(opsiJson.data.penerbit)) {
             setDbPublishers(opsiJson.data.penerbit);
           }
+          if (Array.isArray(opsiJson.data.lokasi_rak)) {
+            setDbRaks(opsiJson.data.lokasi_rak);
+          }
           if (opsiJson.data.next_id_koleksi) {
             setDbNextBookId(Number(opsiJson.data.next_id_koleksi));
           }
@@ -121,11 +125,13 @@ export default function App() {
     fetchCatalogOptions();
   }, [needsCatalogOptions, fetchCatalogOptions]);
 
-  // Helper menyinkronkan opsi kategori, penulis, dan penerbit lokal setelah tambah/edit/import
+  // Helper menyinkronkan opsi kategori, penulis, penerbit, dan lokasi rak lokal setelah tambah/edit/import
   const syncOptionsWithBooks = (booksArray) => {
     const newCats = [];
     const newAuthors = [];
     const newPubs = [];
+    const newRaks = [];
+    const existingRakKeys = new Set(dbRaks.map((r) => r.trim().toLowerCase()));
 
     for (const b of booksArray) {
       if (b.kategori && !dbCategories.includes(b.kategori) && !newCats.includes(b.kategori)) {
@@ -145,11 +151,37 @@ export default function App() {
           }
         }
       }
+      const rakCandidates = [
+        b.lokasi_rak,
+        ...(Array.isArray(b.eksemplar) ? b.eksemplar.map((e) => e?.lokasi_rak) : []),
+      ];
+      for (const rawRak of rakCandidates) {
+        const trimmedRak = typeof rawRak === 'string' ? rawRak.trim() : '';
+        const lowerKey = trimmedRak.toLowerCase();
+        if (trimmedRak && !existingRakKeys.has(lowerKey)) {
+          existingRakKeys.add(lowerKey);
+          newRaks.push(trimmedRak);
+        }
+      }
     }
 
     if (newCats.length > 0) setDbCategories((prev) => Array.from(new Set([...prev, ...newCats])));
     if (newAuthors.length > 0) setDbAuthors((prev) => Array.from(new Set([...prev, ...newAuthors])));
     if (newPubs.length > 0) setDbPublishers((prev) => Array.from(new Set([...prev, ...newPubs])));
+    if (newRaks.length > 0) {
+      setDbRaks((prev) => {
+        const seen = new Set(prev.map((r) => r.trim().toLowerCase()));
+        const merged = [...prev];
+        for (const rak of newRaks) {
+          const key = rak.trim().toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(rak);
+          }
+        }
+        return merged;
+      });
+    }
   };
 
   // Setiap kali user berubah (login / logout), reset menu ke default perannya
@@ -419,6 +451,7 @@ export default function App() {
               dbCategories={dbCategories}
               dbAuthors={dbAuthors}
               dbPublishers={dbPublishers}
+              dbRaks={dbRaks}
               nextBookId={dbNextBookId}
               onRefreshCollections={fetchCatalogOptions}
               onAddCollection={handleAddCollection}

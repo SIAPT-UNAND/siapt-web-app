@@ -11,6 +11,7 @@ export default function PustakawanPage({
   dbCategories,
   dbAuthors,
   dbPublishers,
+  dbRaks,
   nextBookId,
   isLoadingCollections,
   collectionError,
@@ -31,6 +32,7 @@ export default function PustakawanPage({
           dbCategories={dbCategories}
           dbAuthors={dbAuthors}
           dbPublishers={dbPublishers}
+          dbRaks={dbRaks}
           nextBookId={nextBookId}
           isLoadingCollections={isLoadingCollections}
           collectionError={collectionError}

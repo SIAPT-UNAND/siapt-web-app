@@ -5,7 +5,7 @@ import { Badge, Button, DataTable, EmptyState, PageHeader, SearchGroup, getPagin
 import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 import './publik.css';
 
-const ITEMS_PER_PAGE = 15; // Maksimal 15 buku per halaman (sama seperti Katalog Anggota)
+const ITEMS_PER_PAGE = 16; // Maksimal 16 buku per halaman (grid 4 kolom x 4 baris)
 
 export default function KatalogPublik({
   serverPagination = false,
@@ -24,7 +24,7 @@ export default function KatalogPublik({
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
 
-  // State Pagination (Maksimal 15 buku per halaman)
+  // State Pagination (Maksimal 16 buku per halaman)
   const [currentPage, setCurrentPage] = useState(1);
 
   // State Detail Modal Buku
@@ -360,7 +360,7 @@ export default function KatalogPublik({
             )}
           </div>
 
-          {/* Bar Navigasi Halaman (Pagination - Maksimal 15 Buku per Halaman) */}
+          {/* Bar Navigasi Halaman (Pagination - Maksimal 16 Buku per Halaman) */}
           {!isLoading && totalFiltered > 0 && (
             <nav className="ui-pagination" aria-label="Paginasi">
               <span className="ui-pagination-caption">
