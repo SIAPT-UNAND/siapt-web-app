@@ -11,6 +11,7 @@ import { createRateLimiter, sendFail, sendOk } from './http.mjs';
 import { requireAuth, requireRole } from './auth.middleware.mjs';
 import { answerQuestion, buildChatbotWhatsApp } from './chatbot.service.mjs';
 import { buatPencariBuku, sumberDariRiwayat } from './rekomendasi.service.mjs';
+import { ambilKonfigurasiBerlaku } from '../../services/konfigurasiBerlaku.js';
 
 const router = Router();
 
@@ -29,13 +30,12 @@ const KUNCI_KETENTUAN = {
 };
 
 async function bacaKonfigurasi() {
-  const rows = await prisma.konfigurasiSistem.findMany({
-    where: {
-      kunci_parameter: {
-        in: [KUNCI_CHATBOT_AKTIF, KUNCI_CHATBOT_PANJANG, ...Object.values(KUNCI_KETENTUAN)],
-      },
-    },
-  });
+  // Durasi dan tarif memakai nilai yang berlaku hari ini (perubahan Admin baru berlaku besok).
+  const rows = await ambilKonfigurasiBerlaku(prisma, [
+    KUNCI_CHATBOT_AKTIF,
+    KUNCI_CHATBOT_PANJANG,
+    ...Object.values(KUNCI_KETENTUAN),
+  ]);
   const map = Object.fromEntries(rows.map((r) => [r.kunci_parameter, r.nilai]));
 
   const aktif =

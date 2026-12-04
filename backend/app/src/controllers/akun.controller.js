@@ -228,3 +228,71 @@ export async function ubahPeran(req, res, next) {
     return next(err);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Impor akun Anggota dari Excel. Body: { akun: [{ baris, pengenal, nama }] }.
+// Validasi per baris; baris yang gagal dilaporkan, baris lain tetap diproses.
+// ---------------------------------------------------------------------------
+export const BATAS_BARIS_IMPOR = 500;
+const PANJANG_MIN_NIM = 8; // NIM dipakai sebagai kata sandi awal (minimal 8 karakter)
+
+function pesanDariError(fn) {
+  try {
+    fn();
+    return '';
+  } catch (err) {
+    return err.message;
+  }
+}
+
+/**
+ * Memvalidasi daftar baris impor.
+ * @returns {{ valid: Array<{baris, pengenal, nama}>, dilewati: Array<{baris, pengenal, nama, alasan}> }}
+ */
+export function validasiBarisImpor(daftar) {
+  if (!Array.isArray(daftar) || daftar.length === 0) {
+    throw new AppError(400, 'File tidak berisi data akun.');
+  }
+  if (daftar.length > BATAS_BARIS_IMPOR) {
+    throw new AppError(400, `Maksimal ${BATAS_BARIS_IMPOR} baris per impor. Bagi file menjadi beberapa bagian.`);
+  }
+
+  const valid = [];
+  const dilewati = [];
+  const barisPertama = new Map(); // NIM (huruf kecil) -> nomor baris pertama di file
+
+  daftar.forEach((item, i) => {
+    const data = item && typeof item === 'object' && !Array.isArray(item) ? item : {};
+    const baris = Number.isInteger(data.baris) && data.baris > 0 ? data.baris : i + 2;
+    const pengenal = typeof data.pengenal === 'string' ? data.pengenal.trim() : String(data.pengenal ?? '').trim();
+    const nama = typeof data.nama === 'string' ? data.nama.trim() : '';
+    const tolak = (alasan) => dilewati.push({ baris, pengenal, nama, alasan });
+
+    if (!pengenal) return tolak('NIM wajib diisi.');
+    const galatNim = pesanDariError(() => validasiPengenal(pengenal));
+    if (galatNim) return tolak('NIM tidak valid (3–50 karakter: huruf, angka, titik, garis).');
+    if (pengenal.length < PANJANG_MIN_NIM) {
+      return tolak(`NIM minimal ${PANJANG_MIN_NIM} karakter karena dipakai sebagai kata sandi awal.`);
+    }
+    const galatNama = pesanDariError(() => validasiNama(nama));
+    if (galatNama) return tolak(galatNama);
+
+    const kunci = pengenal.toLowerCase();
+    if (barisPertama.has(kunci)) return tolak(`NIM ganda di file (sama dengan baris ${barisPertama.get(kunci)}).`);
+    barisPertama.set(kunci, baris);
+    valid.push({ baris, pengenal, nama });
+    return undefined;
+  });
+
+  return { valid, dilewati };
+}
+
+export async function impor(req, res, next) {
+  try {
+    const { valid, dilewati } = validasiBarisImpor(bacaBody(req).akun);
+    const hasil = await akunService.imporAkun(valid, dilewati);
+    return kirimOk(res, hasil, hasil.dibuat > 0 ? 201 : 200);
+  } catch (err) {
+    return next(err);
+  }
+}

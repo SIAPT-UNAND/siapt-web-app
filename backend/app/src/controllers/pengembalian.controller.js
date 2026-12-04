@@ -4,6 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import prisma from '../lib/prisma.js';
 import { ROLE } from '../constants/status.js';
+import {
+  hariOperasional,
+  hitungHariOperasional,
+  SATU_HARI_MS as MS_PER_DAY,
+  tanggalWib,
+} from '../services/kalenderPeminjaman.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,7 +19,6 @@ const QRIS_PUBLIC_DIR = path.join(PUBLIC_DIR, 'qris');
 const QRIS_LEGACY_DIR = path.resolve(__dirname, '../../qris');
 
 const DEFAULT_TARIF_DENDA = 1000;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_BUKTI_BYTES = 100 * 1024; // Maksimal 100 KB
 const BASE_POLL_INTERVAL_MS = 30000;
 const BASE_RETRY_BACKOFF_MS = 2000;
@@ -27,11 +32,6 @@ function createHttpError(statusCode, message) {
   const err = new Error(message);
   err.statusCode = statusCode;
   return err;
-}
-
-function toUtcDate(date = new Date()) {
-  const d = date instanceof Date ? date : new Date(date);
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
 }
 
 /**
@@ -52,8 +52,7 @@ function dbDateToUtcMidnightMs(dateInput) {
 }
 
 /**
- * Mengonversi waktu referensi (seperti `new Date()` waktu lokal server)
- * menjadi timestamp UTC midnight (ms) berdasarkan tanggal kalender lokal.
+ * Mengonversi waktu referensi menjadi UTC tengah malam berdasarkan tanggal WIB.
  */
 function localDateToUtcMidnightMs(dateInput = new Date()) {
   if (!dateInput) return null;
@@ -65,14 +64,11 @@ function localDateToUtcMidnightMs(dateInput = new Date()) {
   }
   const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(d.getTime())) return null;
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return tanggalWib(d).getTime();
 }
 
 function getLocalDateKey(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return formatDateOnly(tanggalWib(date));
 }
 
 function formatDateOnly(date) {
@@ -91,21 +87,21 @@ async function getCurrentSystemDate(dbClient = prisma) {
   if (typeof dbClient?.$queryRawUnsafe === 'function') {
     try {
       const rows = await dbClient.$queryRawUnsafe(
-        "SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS now_str"
+        "SELECT DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:%i:%s') AS now_str"
       );
       const rawStr = Array.isArray(rows) && rows[0]?.now_str ? String(rows[0].now_str) : '';
       const match = rawStr
         .trim()
         .match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
       if (match) {
-        return new Date(
+        return new Date(Date.UTC(
           Number(match[1]),
           Number(match[2]) - 1,
           Number(match[3]),
           Number(match[4]),
           Number(match[5]),
           Number(match[6])
-        );
+        ));
       }
     } catch {
       // Fallback ke new Date() apabila query raw tidak tersedia (mis. saat unit test)
@@ -140,8 +136,10 @@ async function getTarifDendaSchedule(dbClient = prisma) {
   const logs = rawLogs
     .filter((l) => l && l.waktu)
     .map((l) => {
-      // Gunakan dbDateToUtcMidnightMs karena Prisma membaca kolom DATETIME MySQL sebagai UTC
-      const logDateMs = dbDateToUtcMidnightMs(l.waktu);
+      // `waktu` disimpan Prisma dalam UTC; tanggal perubahan harus dihitung dalam WIB.
+      // Dengan tanggal UTC, perubahan pukul 00.00–06.59 WIB terbaca sebagai tanggal kemarin
+      // dan tarif baru langsung berlaku hari itu juga (seharusnya baru besok).
+      const logDateMs = l.waktu ? tanggalWib(new Date(l.waktu)).getTime() : null;
       const nilaiLama = Number(l.nilai_lama);
       const nilaiBaru = Number(l.nilai_baru);
       return {
@@ -224,15 +222,7 @@ export function countOverdueDaysDifference(dueDate, referenceDate, isDbRefDate =
     return 0;
   }
 
-  let overdueDays = 0;
-  for (let curMs = dueMs + MS_PER_DAY; curMs <= refMs; curMs += MS_PER_DAY) {
-    const dayOfWeek = new Date(curMs).getUTCDay();
-    if (dayOfWeek !== 0) {
-      overdueDays++;
-    }
-  }
-
-  return overdueDays;
+  return hitungHariOperasional(dueMs, refMs);
 }
 
 function calculateLateInfo(
@@ -264,8 +254,7 @@ function calculateLateInfo(
 
   if (dueMs !== null && refMs !== null && refMs > dueMs) {
     for (let curMs = dueMs + MS_PER_DAY; curMs <= refMs; curMs += MS_PER_DAY) {
-      const dayOfWeek = new Date(curMs).getUTCDay();
-      if (dayOfWeek !== 0) {
+      if (hariOperasional(curMs)) {
         daysLate++;
         const dayTarif = resolveTarifForDayMs(curMs, tarifOrSchedule);
         scheduleNominal += dayTarif;
@@ -743,6 +732,7 @@ function formatDetailPengembalian(
   const isReturned = detail.status === 'KEMBALI';
   const hasReturnDate = Boolean(isReturned && detail.tanggal_kembali);
   const effectiveRefDate = hasReturnDate ? detail.tanggal_kembali : referenceDate;
+  const dueDate = detail.peminjaman?.tanggal_jatuh_tempo;
   const storedHariTerlambat = Number(detail.denda?.hari_terlambat ?? 0);
   const storedNominalDenda = Number(detail.denda?.nominal ?? 0);
   const storedTarifPerHari =
@@ -757,15 +747,19 @@ function formatDetailPengembalian(
         is_terlambat: storedHariTerlambat > 0 || storedNominalDenda > 0,
       }
     : calculateLateInfo(
-        detail.peminjaman?.tanggal_jatuh_tempo,
+        dueDate,
         effectiveRefDate,
         detail.denda,
         tarifPerHari,
         hasReturnDate
       );
 
-  const isOverdue =
-    !isReturned && (lateInfo.is_terlambat || detail.peminjaman?.status === 'TERLAMBAT');
+  const hariTerlambat = useStoredDenda && !isReturned && dueDate
+    ? countOverdueDaysDifference(dueDate, referenceDate)
+    : lateInfo.hari_terlambat;
+  const isOverdue = !isReturned && (dueDate
+    ? hariTerlambat > 0
+    : lateInfo.is_terlambat || detail.peminjaman?.status === 'TERLAMBAT');
   const nominalDenda = lateInfo.nominal_denda;
   const totalTerbayar = detail.denda?.total_terbayar != null ? Number(detail.denda.total_terbayar) : 0;
   const sisaDenda = Math.max(0, nominalDenda - totalTerbayar);
@@ -841,7 +835,7 @@ function formatDetailPengembalian(
     tanggal_kembali: formatDateOnly(detail.tanggal_kembali),
     status_detail: detail.status,
     status: isReturned ? 'SELESAI' : isOverdue ? 'TERLAMBAT' : 'SEDANG_DIPINJAM',
-    hari_terlambat: lateInfo.hari_terlambat,
+    hari_terlambat: hariTerlambat,
     tarif_per_hari:
       lateInfo.tarif_per_hari != null
         ? Number(lateInfo.tarif_per_hari)
@@ -1089,7 +1083,7 @@ export const prosesPengembalian = async (req, res, next) => {
       }
 
       const now = await getCurrentSystemDate(tx);
-      const todayUtc = toUtcDate(now);
+      const todayUtc = tanggalWib(now);
       const tarifSchedule = await getTarifDendaSchedule(tx);
       const lateInfo = calculateLateInfo(
         targetDetail.peminjaman?.tanggal_jatuh_tempo,

@@ -569,12 +569,13 @@ describe('App', () => {
     clickButton('Kelola akun');
     await screen.findByText('ADM-001');
 
-    // Kelola Akun memakai API (UC-13): tambah akun dengan kata sandi awal
+    // Kelola Akun memakai API (UC-13): tambah akun staf; kata sandi awal diisi manual
     clickButton('Tambah pengguna');
     let dialog = within(screen.getByRole('dialog'));
     changeValue(dialog.getByLabelText('Peran *'), 'Pustakawan');
     changeValue(dialog.getByLabelText('Pengenal (NIM / NIP / username) *'), '1985010101');
     changeValue(dialog.getByLabelText('Nama lengkap *'), 'Nadia Penguji');
+    expect(dialog.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal')).not.toBeChecked();
     changeValue(dialog.getByLabelText('Kata sandi awal *'), 'rahasia123');
     changeValue(dialog.getByLabelText('Ulangi kata sandi *'), 'rahasia123');
     clickButton('Simpan pengguna', dialog);

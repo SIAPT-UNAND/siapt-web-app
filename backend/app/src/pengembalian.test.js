@@ -186,6 +186,8 @@ describe('Pengembalian & Denda API', () => {
     // 1. Uji perhitungan selisih tanggal dengan mengecualikan hari Minggu:
     // 20 Nov 2026 (Jumat) -> 22 Nov 2026 (Minggu) = 1 hari kerja (Sabtu 21 Nov; Minggu 22 Nov tidak dihitung)
     expect(countOverdueDaysDifference('2026-11-20', '2026-11-22')).toBe(1);
+    expect(countOverdueDaysDifference('2026-12-05', new Date('2026-12-06T16:59:59Z'))).toBe(0);
+    expect(countOverdueDaysDifference('2026-12-05', new Date('2026-12-06T17:00:00Z'))).toBe(1);
     // 20 Nov 2026 (Jumat) -> 1 Des 2026 (Selasa) = 11 hari kalender dikurangi 2 hari Minggu (22 & 29 Nov) = 9 hari
     expect(countOverdueDaysDifference('2026-11-20', '2026-12-01')).toBe(9);
     // Februari non-kabisat (28 hari): 25 Feb 2026 -> 2 Mar 2026 = 5 hari kalender dikurangi 1 Minggu (1 Mar) = 4 hari
@@ -213,6 +215,10 @@ describe('Pengembalian & Denda API', () => {
     // Mulai keesokan harinya (25 Nov), tarif menjadi 2000
     expect(resolveTarifForDayMs(Date.UTC(2026, 10, 25), sampleSchedule)).toBe(2000);
 
+    // Waktu dikunci (Jumat 4 Des 2026 pukul 12.00 WIB) agar hasil sama di laptop (WIB) dan CI (UTC):
+    // tanggal kalendernya sama di kedua zona waktu.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-04T12:00:00+07:00'));
     const now = new Date();
     const duePast = new Date(
       Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 8)
@@ -264,9 +270,14 @@ describe('Pengembalian & Denda API', () => {
       },
     ]);
 
-    const response = await request(app)
-      .post('/api/pengembalian/sync-denda')
-      .set('x-pengenal', '198805122014042001');
+    let response;
+    try {
+      response = await request(app)
+        .post('/api/pengembalian/sync-denda')
+        .set('x-pengenal', '198805122014042001');
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
@@ -2729,8 +2740,8 @@ describe('Pengembalian & Denda API', () => {
   });
 
   it('syncDendaHarian discards obsolete active-loan retry when business date advances and reruns sync for the current date', async () => {
-    const dayOne = new Date(2026, 10, 27, 23, 59, 55); // Jumat 27 Nov 2026
-    const dayTwo = new Date(2026, 10, 28, 0, 0, 5); // Sabtu 28 Nov 2026
+    const dayOne = new Date('2026-11-27T23:59:55+07:00');
+    const dayTwo = new Date('2026-11-28T00:00:05+07:00');
     const duePast = new Date('2026-11-25T00:00:00.000Z'); // Rabu 25 Nov 2026
 
     vi.useFakeTimers({ toFake: ['Date'] });

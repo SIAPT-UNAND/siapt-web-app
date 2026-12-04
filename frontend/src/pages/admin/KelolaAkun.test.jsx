@@ -146,8 +146,61 @@ describe('KelolaAkun', () => {
       isi('Peran *', 'Pustakawan');
       isi('Pengenal (NIM / NIP / username) *', '198805122014042009');
       isi('Nama lengkap *', 'Siti');
+      // Peran staf: centang "pakai pengenal" otomatis dilepas, kata sandi diisi manual
+      expect(screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal')).not.toBeChecked();
       isi('Kata sandi awal *', 'rahasia123');
     }
+
+    it('centang "pakai NIM" otomatis hanya untuk Anggota; kembali tercentang saat peran kembali ke Anggota', async () => {
+      tampilkan();
+      await screen.findByText('2311523041');
+      fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+      const centang = () => screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal');
+      expect(centang()).toBeChecked();
+      for (const peran of ['Pustakawan', 'Pengelola', 'Admin']) {
+        isi('Peran *', peran);
+        expect(centang()).not.toBeChecked();
+        expect(screen.getByLabelText('Kata sandi awal *')).toBeInTheDocument();
+      }
+      isi('Peran *', 'Anggota');
+      expect(centang()).toBeChecked();
+      expect(screen.queryByLabelText('Kata sandi awal *')).not.toBeInTheDocument();
+    });
+
+    it('default: kata sandi awal otomatis = NIM, kolom kata sandi tidak tampil', async () => {
+      service.tambahAkun.mockResolvedValue({ id_pengguna: 41 });
+      tampilkan();
+      await screen.findByText('2311523041');
+      fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+
+      expect(screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal')).toBeChecked();
+      expect(screen.queryByLabelText('Kata sandi awal *')).not.toBeInTheDocument();
+      isi('Nama lengkap *', 'Rafi Yandra Maulana Fauzi');
+      isi('Pengenal (NIM / NIP / username) *', ' 23111523041 ');
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
+
+      expect(await screen.findByText('Akun berhasil ditambahkan.')).toBeInTheDocument();
+      expect(service.tambahAkun).toHaveBeenCalledWith({
+        pengenal: ' 23111523041 ',
+        nama: 'Rafi Yandra Maulana Fauzi',
+        role: 'Anggota',
+        kata_sandi: '23111523041',
+      });
+    });
+
+    it('default dengan pengenal < 8 karakter: ditolak di form dengan petunjuk isi manual', async () => {
+      tampilkan();
+      await screen.findByText('2311523041');
+      fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+      isi('Nama lengkap *', 'Staf Pendek');
+      isi('Pengenal (NIM / NIP / username) *', 'pst01');
+      fireEvent.click(screen.getByRole('button', { name: 'Simpan pengguna' }));
+
+      const kolom = screen.getByLabelText('Pengenal (NIM / NIP / username) *');
+      expect(kolom).toHaveAttribute('aria-invalid', 'true');
+      expect(kolom).toHaveAccessibleDescription(/minimal 8 karakter.*isi kata sandi manual/);
+      expect(service.tambahAkun).not.toHaveBeenCalled();
+    });
 
     it('data valid dikirim ke service, notifikasi tampil, daftar dimuat ulang', async () => {
       service.tambahAkun.mockResolvedValue({ id_pengguna: 40 });
@@ -313,6 +366,7 @@ describe('KelolaAkun: aksesibilitas form dan keadaan kosong', () => {
     tampilkan();
     await screen.findByText('2311523041');
     fireEvent.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+    fireEvent.click(screen.getByLabelText('Gunakan NIM / pengenal sebagai kata sandi awal'));
     isi('Kata sandi awal *', 'rahasia123');
     isi('Ulangi kata sandi *', 'beda12345');
 

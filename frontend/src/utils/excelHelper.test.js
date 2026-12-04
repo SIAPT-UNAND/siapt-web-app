@@ -145,3 +145,40 @@ describe('excelHelper', () => {
     );
   });
 });
+
+describe('parseCsvText: tanda kutip dan nomor baris', () => {
+  it('baris baru dan pemisah di dalam tanda kutip tetap satu kolom', async () => {
+    const { parseCsvText } = await import('./excelHelper.js');
+    const csv = 'NIM,Nama\r\n2211523001,"Siti\nRahma, S.Kom"\r\n2211523002,"Budi ""B"""\r\n';
+    expect(parseCsvText(csv)).toEqual([
+      ['NIM', 'Nama'],
+      ['2211523001', 'Siti\nRahma, S.Kom'],
+      ['2211523002', 'Budi "B"'],
+    ]);
+  });
+
+  it('default membuang baris kosong; simpanBarisKosong mempertahankannya (kecuali di akhir file)', async () => {
+    const { parseCsvText } = await import('./excelHelper.js');
+    const csv = 'NIM;Nama\n\n2211523001;Siti\n   \n2211523002;Budi\n\n';
+    expect(parseCsvText(csv)).toEqual([['NIM', 'Nama'], ['2211523001', 'Siti'], ['2211523002', 'Budi']]);
+    expect(parseCsvText(csv, { simpanBarisKosong: true })).toEqual([
+      ['NIM', 'Nama'],
+      [],
+      ['2211523001', 'Siti'],
+      [],
+      ['2211523002', 'Budi'],
+    ]);
+    expect(parseCsvText('  \n')).toEqual([]);
+  });
+
+  it('pemisah titik koma tetap terdeteksi walau file diawali baris kosong', async () => {
+    const { parseCsvText } = await import('./excelHelper.js');
+    expect(parseCsvText('\n\nNIM;Nama\n2211523001;Siti, S.Kom\n', { simpanBarisKosong: true })).toEqual([
+      [],
+      [],
+      ['NIM', 'Nama'],
+      ['2211523001', 'Siti, S.Kom'],
+    ]);
+    expect(parseCsvText('\nNIM,Nama\n2211523001,Siti\n')).toEqual([['NIM', 'Nama'], ['2211523001', 'Siti']]);
+  });
+});

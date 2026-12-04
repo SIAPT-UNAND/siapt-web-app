@@ -255,3 +255,94 @@ describe('KelolaKonfigurasi: perbaikan review CodeRabbit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
+
+describe('KelolaKonfigurasi: durasi dan tarif berlaku mulai besok', () => {
+  const DURASI_H1 = { ...DURASI, berlaku_besok: true, nilai_berlaku: '7', berlaku_mulai: null };
+  const TARIF_TERTUNDA = {
+    ...TARIF,
+    nilai: '1500',
+    berlaku_besok: true,
+    nilai_berlaku: '1000',
+    berlaku_mulai: '2026-12-03T17:00:00.000Z',
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('form durasi menampilkan keterangan berlaku besok pukul 00.00 WIB', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T22:57:00+07:00'));
+    service.daftarKonfigurasi.mockResolvedValue([DURASI_H1, CHATBOT]);
+
+    const dialog = await bukaUbah('Durasi peminjaman');
+    expect(rapikan(within(dialog).getByText(/baru berlaku mulai besok/).textContent)).toBe(
+      'baru berlaku mulai besok, Jumat, 4 Desember 2026 pukul 00.00 WIB',
+    );
+    expect(rapikan(dialog.querySelector('#catatan-berlaku').textContent)).toContain('tetap memakai nilai yang berlaku sekarang (7 hari)');
+  });
+
+  it('parameter lain (chatbot) tidak menampilkan keterangan berlaku besok', async () => {
+    service.daftarKonfigurasi.mockResolvedValue([DURASI_H1, CHATBOT]);
+    const dialog = await bukaUbah('Chatbot aktif');
+    expect(within(dialog).queryByText(/berlaku mulai besok/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/langsung berlaku untuk transaksi baru/)).toBeInTheDocument();
+  });
+
+  it('nilai tertunda: tabel menampilkan nilai yang berlaku dan jadwal nilai baru', async () => {
+    service.daftarKonfigurasi.mockResolvedValue([TARIF_TERTUNDA]);
+    render(<KelolaKonfigurasi />);
+    await screen.findByRole('button', { name: 'Ubah nilai Tarif denda per hari' });
+    const baris = screen.getByRole('button', { name: 'Ubah nilai Tarif denda per hari' }).closest('tr');
+    expect(rapikan(within(baris).getByText(/Menjadi/).textContent)).toBe('Menjadi Rp 1.500 mulai 4 Des 2026, 00.00 WIB');
+    expect(rapikan(baris.textContent)).toMatch(/^Tarif denda per hariRp 1\.000Menjadi/);
+  });
+
+  it('riwayat menampilkan kapan perubahan mulai berlaku', async () => {
+    service.riwayatKonfigurasi.mockResolvedValue([{ ...LOG, berlaku_mulai: '2026-11-23T17:00:00.000Z' }]);
+    render(<KelolaKonfigurasi />);
+    expect(await screen.findByText(/Berlaku mulai 24 Nov 2026, 00\.00 WIB/)).toBeInTheDocument();
+  });
+
+  it('notifikasi setelah menyimpan durasi menyebut kapan mulai berlaku', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T22:57:00+07:00'));
+    service.daftarKonfigurasi.mockResolvedValue([DURASI_H1]);
+    service.ubahKonfigurasi.mockResolvedValue({
+      berubah: true,
+      parameter: { ...DURASI_H1, nilai: '14', berlaku_mulai: '2026-12-03T17:00:00.000Z' },
+    });
+
+    const dialog = await bukaUbah('Durasi peminjaman');
+    fireEvent.change(within(dialog).getByLabelText(/Nilai baru/), { target: { value: '14' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan Nilai' }));
+    expect(
+      await screen.findByText('Durasi peminjaman diubah menjadi 14 hari, berlaku mulai Jumat, 4 Desember 2026 pukul 00.00 WIB.'),
+    ).toBeInTheDocument();
+  });
+
+  it('dikembalikan ke nilai yang sedang berlaku (berlaku_mulai null): tidak mengumumkan perubahan tertunda', async () => {
+    service.daftarKonfigurasi.mockResolvedValue([{ ...DURASI_H1, nilai: '14', nilai_berlaku: '7' }]);
+    service.ubahKonfigurasi.mockResolvedValue({ berubah: true, parameter: { ...DURASI_H1, nilai: '7', berlaku_mulai: null } });
+
+    const dialog = await bukaUbah('Durasi peminjaman');
+    fireEvent.change(within(dialog).getByLabelText(/Nilai baru/), { target: { value: '7' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan Nilai' }));
+    expect(await screen.findByText('Durasi peminjaman kembali ke 7 hari, sama dengan nilai yang berlaku hari ini.')).toBeInTheDocument();
+  });
+
+  it('memuat ulang daftar tepat saat nilai tertunda mulai berlaku dan saat tab dibuka lagi', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date('2026-12-03T23:59:00+07:00'));
+    service.daftarKonfigurasi.mockResolvedValue([{ ...DURASI_H1, nilai: '14', berlaku_mulai: '2026-12-03T17:00:00.000Z' }]);
+    render(<KelolaKonfigurasi />);
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(screen.getByText(/Menjadi 14 hari/)).toBeInTheDocument());
+
+    vi.advanceTimersByTime(61 * 1000); // lewat pukul 00.00 WIB
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(2));
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(service.daftarKonfigurasi).toHaveBeenCalledTimes(3));
+  });
+});

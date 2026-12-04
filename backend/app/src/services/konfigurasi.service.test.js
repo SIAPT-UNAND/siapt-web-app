@@ -35,13 +35,34 @@ describe('validasiNilai', () => {
     });
   });
 
-  it('desimal hingga 2 angka diterima', () => {
-    expect(validasiNilai(TARIF, '1500.50')).toBe('1500.50');
-    expect(validasiNilai(TARIF, '1000')).toBe('1000');
+  it('parameter desimal lain (tanpa aturan kelipatan) menerima hingga 2 angka desimal', () => {
+    const DESIMAL = { kunci_parameter: 'biaya_lain', tipe_data: 'decimal', nilai_min: '0', nilai_maks: '100' };
+    expect(validasiNilai(DESIMAL, '12.50')).toBe('12.50');
+    expect(pesanError(() => validasiNilai(DESIMAL, '12.555')).status).toBe(400);
   });
 
-  it.each(['1e3', '12,5', '1500.555', '499', '10000.01'])('desimal "%s" ditolak', (nilai) => {
-    expect(pesanError(() => validasiNilai(TARIF, nilai)).status).toBe(400);
+  it.each([
+    ['500', '500'],
+    ['1000', '1000'],
+    ['1500', '1500'],
+    ['10000', '10000'],
+    ['1000.00', '1000'],
+    [2500, '2500'],
+  ])('tarif denda kelipatan Rp500 dalam rentang: %j diterima -> "%s"', (nilai, hasil) => {
+    expect(validasiNilai(TARIF, nilai)).toBe(hasil);
+  });
+
+  it.each(['1001', '1250', '1500.50', '499', '0', '10500', '10000.01', '1e3', '12,5', '1500.555'])(
+    'tarif denda "%s" ditolak (bukan kelipatan Rp500, di luar rentang, atau format salah)',
+    (nilai) => {
+      expect(pesanError(() => validasiNilai(TARIF, nilai)).status).toBe(400);
+    },
+  );
+
+  it('pesan tarif menyebut kelipatan dan rentang dari database', () => {
+    expect(pesanError(() => validasiNilai(TARIF, '1001')).pesan).toBe(
+      'Nilai Tarif denda per hari harus kelipatan 500 antara 500 dan 10000 rupiah.',
+    );
   });
 
   it('boolean menerima true/false (string atau boolean)', () => {
@@ -130,6 +151,15 @@ describe('fungsi bantu', () => {
       nilai_min: null,
       nilai_maks: null,
       wajib: false,
+      kelipatan: null,
+      berlaku_besok: false,
+      nilai_berlaku: null,
+      berlaku_mulai: null,
+    });
+    expect(keParameterPublik({ kunci_parameter: 'tarif_denda_per_hari', nilai: '1500', nilai_berlaku: '1000' })).toMatchObject({
+      nilai: '1500',
+      nilai_berlaku: '1000',
+      berlaku_besok: true,
     });
   });
 });

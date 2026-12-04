@@ -143,7 +143,7 @@ export function isiKetentuan(teks, ketentuan = {}) {
   const rupiah = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
   const nilai = {
     maks_pinjam: ketentuan.maks_pinjam ? `${ketentuan.maks_pinjam} eksemplar` : null,
-    durasi_pinjam: ketentuan.durasi_hari ? `${ketentuan.durasi_hari} hari` : null,
+    durasi_pinjam: ketentuan.durasi_hari ? `${ketentuan.durasi_hari} hari (Minggu tidak dihitung)` : null,
     tarif_denda: ketentuan.tarif_denda ? `${rupiah(ketentuan.tarif_denda)} per hari` : null,
   };
   return String(teks).replace(

@@ -42,8 +42,23 @@ export function formatNilai(parameter, nilai) {
   return angka === null ? String(nilai) : formatAngka(angka, parameter?.satuan);
 }
 
-/** Rentang valid untuk ditampilkan, misalnya "1–30 hari" atau "Rp500–Rp10.000". */
+/**
+ * Rentang valid untuk ditampilkan, misalnya "1–30 hari" atau "Rp500–Rp10.000, kelipatan Rp500".
+ */
 export function formatRentang(parameter) {
+  const dasar = formatRentangDasar(parameter);
+  const kelipatan = angkaAtauNull(parameter?.kelipatan);
+  return kelipatan ? `${dasar}, kelipatan ${formatAngka(kelipatan, parameter.satuan)}` : dasar;
+}
+
+/** Langkah input angka: kelipatan jika ada, 1 untuk bilangan bulat, 0.01 untuk desimal. */
+export function langkahInput(parameter) {
+  const kelipatan = angkaAtauNull(parameter?.kelipatan);
+  if (kelipatan) return kelipatan;
+  return jenisTipe(parameter?.tipe_data) === 'bulat' ? 1 : 0.01;
+}
+
+function formatRentangDasar(parameter) {
   const jenis = jenisTipe(parameter?.tipe_data);
   if (jenis === 'boolean') return 'Aktif / Nonaktif';
   if (jenis === 'teks') return 'Teks, maks. 255 karakter';
@@ -84,7 +99,12 @@ export function validasiKlien(parameter, masukan) {
   }
   const min = angkaAtauNull(parameter.nilai_min);
   const maks = angkaAtauNull(parameter.nilai_maks);
-  if ((min !== null && angka < min) || (maks !== null && angka > maks)) {
+  const kelipatan = angkaAtauNull(parameter.kelipatan);
+  const diLuarRentang = (min !== null && angka < min) || (maks !== null && angka > maks);
+  if (kelipatan && (diLuarRentang || !Number.isInteger(angka) || angka % kelipatan !== 0)) {
+    return `Nilai harus kelipatan ${formatAngka(kelipatan, parameter.satuan)} dalam rentang ${formatRentangDasar(parameter)}.`;
+  }
+  if (diLuarRentang) {
     return `Nilai harus dalam rentang ${formatRentang(parameter)}.`;
   }
   return '';
@@ -101,4 +121,45 @@ export function formatWaktu(nilai) {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+// ---------------------------------------------------------------------------
+// Aturan "berlaku H+1": durasi pinjam dan tarif denda yang diubah hari ini baru
+// berlaku besok pukul 00.00 WIB. Server tetap penentunya (konfigurasiBerlaku.js);
+// fungsi di sini hanya untuk teks keterangan di layar.
+// ---------------------------------------------------------------------------
+const ZONA_WIB = 'Asia/Jakarta';
+const OFFSET_WIB_MS = 7 * 60 * 60 * 1000;
+
+/** Instan pukul 00.00 WIB keesokan hari dari `sekarang`. */
+export function berlakuMulaiBesok(sekarang = new Date()) {
+  const geser = new Date(sekarang.getTime() + OFFSET_WIB_MS);
+  return new Date(Date.UTC(geser.getUTCFullYear(), geser.getUTCMonth(), geser.getUTCDate() + 1) - OFFSET_WIB_MS);
+}
+
+/** "Jumat, 4 Desember 2026 pukul 00.00 WIB" (atau versi pendek "4 Des 2026, 00.00 WIB"). */
+export function formatBerlakuMulai(nilai, { pendek = false } = {}) {
+  if (!nilai) return '-';
+  const waktu = new Date(nilai);
+  if (Number.isNaN(waktu.getTime())) return '-';
+  const tanggal = waktu.toLocaleDateString(
+    'id-ID',
+    pendek
+      ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: ZONA_WIB }
+      : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: ZONA_WIB },
+  );
+  const jam = waktu
+    .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA_WIB })
+    .replace(':', '.');
+  return pendek ? `${tanggal}, ${jam} WIB` : `${tanggal} pukul ${jam} WIB`;
+}
+
+/** Ada nilai baru yang belum berlaku (diubah hari ini)? */
+export function adaPerubahanTertunda(parameter) {
+  return Boolean(parameter?.berlaku_besok && parameter?.berlaku_mulai);
+}
+
+/** Nilai yang sedang dipakai sistem hari ini (fallback ke nilai terbaru untuk respons lama). */
+export function nilaiBerlaku(parameter) {
+  return parameter?.nilai_berlaku !== undefined ? parameter.nilai_berlaku : parameter?.nilai;
 }

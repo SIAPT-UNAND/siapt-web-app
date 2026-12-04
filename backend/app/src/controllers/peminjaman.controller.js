@@ -8,11 +8,14 @@ import {
   buatPeminjamanViaPustakawan,
   cekKelayakanPinjam,
   formatPeminjaman,
+  formatTanggal,
   infoBuku,
   kembalikanPeminjaman,
   ringkasanAnggota,
+  tanggalHariIni,
   FILTER_STATUS_RIWAYAT,
 } from '../services/peminjaman.service.js';
+import { geserHariOperasional } from '../services/kalenderPeminjaman.js';
 
 const teks = (nilai) => (typeof nilai === 'string' ? nilai.trim() : '');
 
@@ -148,8 +151,9 @@ export const getCekKelayakan = async (req, res, next) => {
 /** GET /api/peminjaman/ketentuan */
 export const getKetentuan = async (req, res, next) => {
   try {
-    const ketentuan = await ambilKetentuan();
-    res.status(200).json({ success: true, data: ketentuan });
+    const data = await ambilKetentuan();
+    data.perkiraan_jatuh_tempo = formatTanggal(geserHariOperasional(tanggalHariIni(), data.durasi_hari));
+    res.status(200).json({ success: true, data });
   } catch (err) {
     next(err);
   }

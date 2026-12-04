@@ -11,11 +11,15 @@ export default function PeringatanPinjam({ peringatan, onClose }) {
     <Modal isOpen={Boolean(peringatan)} title="Buku belum bisa dipinjam" onClose={onClose}>
       {peringatan && (
         <div className="pm-alert">
-          <span className="pm-alert-icon">
-            <Ikon nama="alert" ukuran={28} />
-          </span>
-          {peringatan.judul && <strong className="pm-alert-book">{peringatan.judul}</strong>}
-          <p className="pm-alert-text">{peringatan.pesan}</p>
+          <div className="pm-alert-summary">
+            <span className="pm-alert-icon" aria-hidden="true">
+              <Ikon nama="alert" ukuran={22} />
+            </span>
+            <div className="pm-alert-copy">
+              <p className="pm-alert-text">{peringatan.pesan}</p>
+              {peringatan.judul && <p className="pm-alert-context">{peringatan.judul}</p>}
+            </div>
+          </div>
           <button type="button" className="btn-primary pm-btn pm-btn-block" onClick={onClose} autoFocus>
             Mengerti
           </button>

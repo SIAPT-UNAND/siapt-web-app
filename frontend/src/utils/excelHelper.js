@@ -121,7 +121,12 @@ async function extractZipEntries(arrayBuffer) {
   return entries;
 }
 
-async function parseXlsxBuffer(arrayBuffer) {
+/**
+ * @param {ArrayBuffer} arrayBuffer
+ * @param {{ simpanBarisKosong?: boolean }} [opsi] true: baris kosong dipertahankan sebagai [] sehingga
+ *   indeks array + 1 = nomor baris di Excel (dipakai untuk laporan per baris). Default: baris kosong dibuang.
+ */
+export async function parseXlsxBuffer(arrayBuffer, { simpanBarisKosong = false } = {}) {
   const entries = await extractZipEntries(arrayBuffer);
   const parser = new DOMParser();
 
@@ -194,7 +199,14 @@ async function parseXlsxBuffer(arrayBuffer) {
       if (rowValues[c] === undefined) rowValues[c] = '';
     }
 
-    if (rowValues.some((v) => v !== '')) {
+    const adaIsi = rowValues.some((v) => v !== '');
+    if (simpanBarisKosong) {
+      // Nomor baris dari atribut r (baris kosong sering tidak ditulis di XML sama sekali)
+      const nomor = Number.parseInt(rowEl.getAttribute('r'), 10);
+      const indeks = Number.isInteger(nomor) && nomor > 0 ? nomor - 1 : rows2D.length;
+      while (rows2D.length < indeks) rows2D.push([]);
+      rows2D[indeks] = adaIsi ? rowValues : [];
+    } else if (adaIsi) {
       rows2D.push(rowValues);
     }
   }
@@ -202,40 +214,68 @@ async function parseXlsxBuffer(arrayBuffer) {
   return rows2D;
 }
 
-function parseCsvText(text) {
+/**
+ * Membaca CSV dengan memperhatikan tanda kutip: koma/titik koma dan baris baru di dalam "..."
+ * tetap menjadi bagian satu kolom (mis. deskripsi atau nama yang memuat baris baru).
+ * @param {string} text
+ * @param {{ simpanBarisKosong?: boolean }} [opsi] true: baris kosong dipertahankan sebagai []
+ *   sehingga indeks array + 1 = nomor baris di file. Default: baris kosong dibuang.
+ */
+export function parseCsvText(text, { simpanBarisKosong = false } = {}) {
   const cleanText = text.replace(/^\uFEFF/, '');
-  const lines = cleanText.split(/\r?\n/).filter((l) => l.trim() !== '');
-  if (lines.length === 0) return [];
+  if (cleanText.trim() === '') return [];
 
-  const firstLine = lines[0];
+  // Pemisah ditebak dari baris pertama yang berisi (file bisa diawali baris kosong)
+  const firstLine = cleanText.split(/\r?\n/).find((l) => l.trim() !== '') ?? '';
   const semicolonCount = (firstLine.match(/;/g) || []).length;
   const commaCount = (firstLine.match(/,/g) || []).length;
   const delimiter = semicolonCount > commaCount ? ';' : ',';
 
-  return lines.map((line) => {
-    const result = [];
-    let current = '';
-    let inQuotes = false;
+  const records = [];
+  let row = [];
+  let current = '';
+  let inQuotes = false;
+  let mentah = ''; // teks asli satu record, untuk mengenali baris kosong
 
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (ch === delimiter && !inQuotes) {
-        result.push(current.trim());
-        current = '';
-      } else {
-        current += ch;
+  const tutupRecord = () => {
+    row.push(current.trim());
+    if (mentah.trim() !== '') records.push(row);
+    else if (simpanBarisKosong) records.push([]);
+    row = [];
+    current = '';
+    mentah = '';
+  };
+
+  for (let i = 0; i < cleanText.length; i++) {
+    const ch = cleanText[i];
+    if (ch === '"') {
+      if (inQuotes && cleanText[i + 1] === '"') {
+        current += '"';
+        mentah += '""';
+        i++;
+        continue;
       }
+      inQuotes = !inQuotes;
+      mentah += ch;
+    } else if (!inQuotes && ch === delimiter) {
+      row.push(current.trim());
+      current = '';
+      mentah += ch;
+    } else if (!inQuotes && (ch === '\n' || ch === '\r')) {
+      if (ch === '\r' && cleanText[i + 1] === '\n') i++;
+      tutupRecord();
+    } else {
+      current += ch;
+      mentah += ch;
     }
-    result.push(current.trim());
-    return result;
-  });
+  }
+  if (mentah !== '' || current !== '' || row.length > 0) tutupRecord();
+
+  // Baris kosong di akhir file (mis. baris baru penutup) tidak dihitung sebagai baris data
+  if (simpanBarisKosong) {
+    while (records.length > 0 && records[records.length - 1].length === 0) records.pop();
+  }
+  return records;
 }
 
 function mapHeaderToKey(headerStr, colIndex) {

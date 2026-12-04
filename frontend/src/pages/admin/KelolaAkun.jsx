@@ -2,6 +2,7 @@ import { Button, PageHeader, SearchGroup, ActionMenu, DataTable } from '../../co
 import { useEffect, useState } from 'react';
 import Modal from '../../components/Modal.jsx';
 import Paginasi from './Paginasi.jsx';
+import ImporAkun from './ImporAkun.jsx';
 import {
   ErrorKolom,
   IkonCari,
@@ -17,6 +18,7 @@ import { formatTanggal, hitungTotalHalaman, keadaanMuat, kelasPeran, pesanDari }
 import {
   PERAN_RESMI,
   daftarAkun,
+  imporAkun,
   resetKataSandi,
   tambahAkun,
   ubahAkun,
@@ -24,6 +26,16 @@ import {
 } from '../../services/akunService.js';
 
 const PER_HALAMAN = 10;
+
+function IkonImpor() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </svg>
+  );
+}
 
 // Pembungkus form modal: menangani status menyimpan dan pesan error dari server.
 function useKirimForm(onSimpan) {
@@ -77,14 +89,34 @@ function TombolModal({ onBatal, menyimpan, labelSimpan, kelas = 'btn-primary', d
 
 const PESAN_SANDI_BEDA = 'Ulangi kata sandi tidak sama.';
 
+// Sama dengan impor Excel: kata sandi awal = NIM/pengenal (minimal 8 karakter, aturan kata sandi).
+const PANJANG_MIN_SANDI = 8;
+const PERAN_ANGGOTA = 'Anggota';
+
 function FormTambah({ onSimpan, onBatal }) {
   const [form, setForm] = useState({ role: 'Anggota', pengenal: '', nama: '', kata_sandi: '', ulangi: '' });
+  const [sandiDariPengenal, setSandiDariPengenal] = useState(true);
   const [errorUlangi, setErrorUlangi] = useState('');
+  const [errorPengenal, setErrorPengenal] = useState('');
   const { menyimpan, error, kirim } = useKirimForm(onSimpan);
   const ubah = (kunci) => (e) => setForm({ ...form, [kunci]: e.target.value });
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const pengenal = form.pengenal.trim();
+    if (sandiDariPengenal) {
+      setErrorUlangi('');
+      if (pengenal.length < PANJANG_MIN_SANDI) {
+        setErrorPengenal(
+          `Pengenal minimal ${PANJANG_MIN_SANDI} karakter agar bisa dipakai sebagai kata sandi awal. Pengenal lebih pendek? Hilangkan centang lalu isi kata sandi manual.`,
+        );
+        return;
+      }
+      setErrorPengenal('');
+      kirim({ pengenal: form.pengenal, nama: form.nama, role: form.role, kata_sandi: pengenal });
+      return;
+    }
+    setErrorPengenal('');
     if (form.kata_sandi !== form.ulangi) {
       setErrorUlangi(PESAN_SANDI_BEDA);
       return;
@@ -103,39 +135,82 @@ function FormTambah({ onSimpan, onBatal }) {
       <div className="form-row-2">
         <div className="form-group">
           <label className="form-label" htmlFor="tambah-pengenal">Pengenal (NIM / NIP / username) *</label>
-          <input id="tambah-pengenal" className="form-control" placeholder="Contoh: 2211521001" value={form.pengenal} onChange={ubah('pengenal')} />
+          <input
+            id="tambah-pengenal"
+            className="form-control"
+            placeholder="Contoh: 2211521001"
+            value={form.pengenal}
+            onChange={ubah('pengenal')}
+            aria-invalid={errorPengenal ? 'true' : undefined}
+            aria-describedby={errorPengenal ? 'tambah-pengenal-error' : undefined}
+          />
           <span className="form-hint">3–50 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.</span>
+          <ErrorKolom id="tambah-pengenal-error" pesan={errorPengenal} />
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="tambah-role">Peran *</label>
-          <select id="tambah-role" className="form-control" value={form.role} onChange={ubah('role')}>
+          <select
+            id="tambah-role"
+            className="form-control"
+            value={form.role}
+            onChange={(e) => {
+              setForm({ ...form, role: e.target.value });
+              // NIM sebagai kata sandi awal hanya otomatis untuk Anggota; akun staf (Pustakawan,
+              // Pengelola, Admin) default memakai kata sandi manual karena hak aksesnya lebih besar.
+              setSandiDariPengenal(e.target.value === PERAN_ANGGOTA);
+              setErrorPengenal('');
+              setErrorUlangi('');
+            }}
+          >
             {PERAN_RESMI.map((peran) => (
               <option key={peran} value={peran}>{peran}</option>
             ))}
           </select>
         </div>
       </div>
-      <div className="form-row-2">
-        <div className="form-group">
-          <label className="form-label" htmlFor="tambah-sandi">Kata sandi awal *</label>
-          <input id="tambah-sandi" type="password" className="form-control" autoComplete="new-password" value={form.kata_sandi} onChange={ubah('kata_sandi')} />
-          <span className="form-hint">Minimal 8 karakter.</span>
-        </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="tambah-ulangi">Ulangi kata sandi *</label>
+      <div className="form-group">
+        <label className="adm-check" htmlFor="tambah-sandi-pengenal">
           <input
-            id="tambah-ulangi"
-            type="password"
-            className="form-control"
-            autoComplete="new-password"
-            value={form.ulangi}
-            onChange={ubah('ulangi')}
-            aria-invalid={errorUlangi ? 'true' : undefined}
-            aria-describedby={errorUlangi ? 'tambah-ulangi-error' : undefined}
+            id="tambah-sandi-pengenal"
+            type="checkbox"
+            checked={sandiDariPengenal}
+            onChange={(e) => {
+              setSandiDariPengenal(e.target.checked);
+              setErrorPengenal('');
+              setErrorUlangi('');
+            }}
           />
-          <ErrorKolom id="tambah-ulangi-error" pesan={errorUlangi} />
-        </div>
+          <span className="checkbox-label">Gunakan NIM / pengenal sebagai kata sandi awal</span>
+        </label>
+        <span className="form-hint">
+          {sandiDariPengenal
+            ? 'Pengguna dapat mengganti kata sandi setelah login.'
+            : 'Isi kata sandi awal secara manual.'}
+        </span>
       </div>
+      {!sandiDariPengenal && (
+        <div className="form-row-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="tambah-sandi">Kata sandi awal *</label>
+            <input id="tambah-sandi" type="password" className="form-control" autoComplete="new-password" value={form.kata_sandi} onChange={ubah('kata_sandi')} />
+            <span className="form-hint">Minimal 8 karakter.</span>
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="tambah-ulangi">Ulangi kata sandi *</label>
+            <input
+              id="tambah-ulangi"
+              type="password"
+              className="form-control"
+              autoComplete="new-password"
+              value={form.ulangi}
+              onChange={ubah('ulangi')}
+              aria-invalid={errorUlangi ? 'true' : undefined}
+              aria-describedby={errorUlangi ? 'tambah-ulangi-error' : undefined}
+            />
+            <ErrorKolom id="tambah-ulangi-error" pesan={errorUlangi} />
+          </div>
+        </div>
+      )}
       <TombolModal onBatal={onBatal} menyimpan={menyimpan} labelSimpan="Simpan pengguna" />
     </form>
   );
@@ -258,6 +333,7 @@ function FormStatus({ akun, onSimpan, onBatal }) {
 
 const JUDUL_MODAL = {
   tambah: 'Tambah Akun Pengguna',
+  impor: 'Impor akun Anggota dari Excel',
   ubah: 'Ubah data akun',
   sandi: 'Reset kata sandi',
   status: 'Ubah Status Akun',
@@ -347,10 +423,16 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
           <h2 className="page-title">Kelola akun</h2>
           <p className="page-subtitle">Tambah dan kelola akun pengguna.</p>
         </div>
-        <Button type="button" variant="primary" onClick={() => setModal({ jenis: 'tambah' })}>
-          <IkonTambah />
-          <span>Tambah pengguna</span>
-        </Button>
+        <div className="adm-header-actions">
+          <Button type="button" onClick={() => setModal({ jenis: 'impor' })}>
+            <IkonImpor />
+            <span>Impor Excel</span>
+          </Button>
+          <Button type="button" variant="primary" onClick={() => setModal({ jenis: 'tambah' })}>
+            <IkonTambah />
+            <span>Tambah pengguna</span>
+          </Button>
+        </div>
       </PageHeader>
 
       <form className="adm-toolbar" onSubmit={handleCari} role="search">
@@ -471,7 +553,26 @@ export default function KelolaAkun({ currentUser, onSimpanAkunSendiri }) {
 
       <Notifikasi pesan={notifikasi} onTutup={setNotifikasi} />
 
-      <Modal isOpen={modal !== null} title={modal ? JUDUL_MODAL[modal.jenis] : ''} onClose={tutupModal}>
+      <Modal
+        isOpen={modal !== null}
+        title={modal ? JUDUL_MODAL[modal.jenis] : ''}
+        size={modal?.jenis === 'impor' ? 'lg' : 'md'}
+        onClose={tutupModal}
+      >
+        {modal?.jenis === 'impor' && (
+          <ImporAkun
+            onBatal={tutupModal}
+            onImpor={imporAkun}
+            onSelesai={(hasilImpor) => {
+              // Modal tetap terbuka untuk menampilkan ringkasan; daftar dimuat ulang di belakang.
+              if (hasilImpor.dibuat > 0) {
+                setNotifikasi(`${hasilImpor.dibuat} akun Anggota berhasil diimpor.`);
+                setHalaman(1);
+                setVersi((v) => v + 1);
+              }
+            }}
+          />
+        )}
         {modal?.jenis === 'tambah' && (
           <FormTambah
             onBatal={tutupModal}

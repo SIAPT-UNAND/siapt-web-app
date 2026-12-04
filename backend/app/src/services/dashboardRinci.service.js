@@ -10,9 +10,8 @@
 import prisma from '../lib/prisma.js';
 import {
   FILTER_BELUM_LUNAS,
-  filterJatuhTempo,
+  filterKeterlambatan,
   keAngka,
-  mundurHari,
   ringkasDenda,
   ringkasPermintaan,
   tanggalAcuan,
@@ -172,7 +171,7 @@ export async function ambilKoleksi(sekarang = new Date()) {
 export async function ambilSirkulasi(kodePeriode, sekarang = new Date()) {
   const periode = hitungPeriode(kodePeriode, sekarang);
   const { gte: mulai, lt: akhir } = periode.rentangTanggal;
-  const acuan = tanggalAcuan(sekarang);
+  const filterTerlambat = filterKeterlambatan(tanggalAcuan(sekarang));
 
   const [trenMentah, perJalur, lamaPinjam, topKoleksi, terlambat1sd7, terlambat8sd30, terlambatLebih30] =
     await Promise.all([
@@ -186,7 +185,10 @@ export async function ambilSirkulasi(kodePeriode, sekarang = new Date()) {
         _count: { _all: true },
       }),
       prisma.$queryRaw`
-        SELECT AVG(DATEDIFF(d.tanggal_kembali, p.tanggal_pinjam)) AS rata, COUNT(*) AS n
+        SELECT AVG(
+          DATEDIFF(d.tanggal_kembali, p.tanggal_pinjam)
+          - FLOOR((DATEDIFF(d.tanggal_kembali, p.tanggal_pinjam) + DAYOFWEEK(p.tanggal_pinjam) - 1) / 7)
+        ) AS rata, COUNT(*) AS n
         FROM detail_peminjaman d JOIN peminjaman p ON p.id_peminjaman = d.id_peminjaman
         WHERE d.tanggal_kembali >= ${mulai} AND d.tanggal_kembali < ${akhir}
           AND p.tanggal_pinjam IS NOT NULL`,
@@ -200,11 +202,9 @@ export async function ambilSirkulasi(kodePeriode, sekarang = new Date()) {
         GROUP BY k.id_koleksi, k.judul
         ORDER BY n DESC, k.judul ASC
         LIMIT 5`,
-      prisma.detailPeminjaman.count({ where: filterJatuhTempo({ gte: mundurHari(acuan, 7), lt: acuan }) }),
-      prisma.detailPeminjaman.count({
-        where: filterJatuhTempo({ gte: mundurHari(acuan, 30), lt: mundurHari(acuan, 7) }),
-      }),
-      prisma.detailPeminjaman.count({ where: filterJatuhTempo({ lt: mundurHari(acuan, 30) }) }),
+      prisma.detailPeminjaman.count({ where: filterTerlambat.hari_1_7 }),
+      prisma.detailPeminjaman.count({ where: filterTerlambat.hari_8_30 }),
+      prisma.detailPeminjaman.count({ where: filterTerlambat.lebih_30 }),
     ]);
 
   const sebelumnya = hitungPeriodeSebelumnya(periode);
