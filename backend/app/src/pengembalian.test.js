@@ -359,78 +359,83 @@ describe('Pengembalian & Denda API', () => {
   });
 
   it('POST /api/pengembalian/denda/koreksi records fine correction and updates denda nominal', async () => {
-    let duePast = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
-    while (countOverdueDaysDifference(duePast, new Date()) < 5) {
-      duePast = new Date(duePast.getTime() - 24 * 60 * 60 * 1000);
-    }
-    mockPrisma.denda.findUnique.mockResolvedValue({
-      id_denda: 7,
-      id_detail: 11,
-      hari_terlambat: 5,
-      nominal: '5000.00',
-      total_terbayar: '0.00',
-      status: 'BELUM_LUNAS',
-    });
-    mockPrisma.koreksiDenda.create.mockResolvedValue({
-      id_koreksi: 1,
-      id_denda: 7,
-      nominal_lama: 5000,
-      nominal_baru: 2000,
-      alasan: 'Hari libur fakultas',
-    });
-    mockPrisma.detailPeminjaman.findUnique.mockResolvedValue({
-      id_detail: 11,
-      id_peminjaman: 1,
-      id_eksemplar: 101,
-      status: 'DIPINJAM',
-      peminjaman: {
-        nomor_transaksi: 'TRX-202611-101',
-        tanggal_jatuh_tempo: duePast,
-        status: 'TERLAMBAT',
-        anggota: { id_pengguna: 3, pengenal: '2211521001', nama: 'Ahmad Fauzan' },
-      },
-      eksemplar: {
-        kode_eksemplar: 'EKS-001-A',
-        lokasi_rak: 'RAK-KOM-01',
-        koleksi: { id_koleksi: 1, kode_koleksi: 'KOL-001', judul: 'Clean Code' },
-      },
-      denda: {
+    vi.useFakeTimers({ now: new Date('2026-12-03T10:00:00Z'), toFake: ['Date'] });
+    try {
+      let duePast = new Date();
+      while (countOverdueDaysDifference(duePast, new Date()) < 5) {
+        duePast = new Date(duePast.getTime() - 24 * 60 * 60 * 1000);
+      }
+      mockPrisma.denda.findUnique.mockResolvedValue({
         id_denda: 7,
+        id_detail: 11,
         hari_terlambat: 5,
-        tarif_per_hari: '1000.00',
-        nominal: '2000.00',
+        nominal: '5000.00',
         total_terbayar: '0.00',
         status: 'BELUM_LUNAS',
-        koreksi_denda: [],
-        rincian_pembayaran: [],
-      },
-    });
-
-    const response = await request(app)
-      .post('/api/pengembalian/denda/koreksi')
-      .set('x-pengenal', '198805122014042001')
-      .send({
+      });
+      mockPrisma.koreksiDenda.create.mockResolvedValue({
+        id_koreksi: 1,
         id_denda: 7,
+        nominal_lama: 5000,
         nominal_baru: 2000,
         alasan: 'Hari libur fakultas',
       });
-
-    expect(response.status).toBe(200);
-    expect(response.body.success).toBe(true);
-    expect(mockPrisma.koreksiDenda.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
+      mockPrisma.detailPeminjaman.findUnique.mockResolvedValue({
+        id_detail: 11,
+        id_peminjaman: 1,
+        id_eksemplar: 101,
+        status: 'DIPINJAM',
+        peminjaman: {
+          nomor_transaksi: 'TRX-202611-101',
+          tanggal_jatuh_tempo: duePast,
+          status: 'TERLAMBAT',
+          anggota: { id_pengguna: 3, pengenal: '2211521001', nama: 'Ahmad Fauzan' },
+        },
+        eksemplar: {
+          kode_eksemplar: 'EKS-001-A',
+          lokasi_rak: 'RAK-KOM-01',
+          koleksi: { id_koleksi: 1, kode_koleksi: 'KOL-001', judul: 'Clean Code' },
+        },
+        denda: {
           id_denda: 7,
-          nominal_lama: 5000,
+          hari_terlambat: 5,
+          tarif_per_hari: '1000.00',
+          nominal: '2000.00',
+          total_terbayar: '0.00',
+          status: 'BELUM_LUNAS',
+          koreksi_denda: [],
+          rincian_pembayaran: [],
+        },
+      });
+
+      const response = await request(app)
+        .post('/api/pengembalian/denda/koreksi')
+        .set('x-pengenal', '198805122014042001')
+        .send({
+          id_denda: 7,
           nominal_baru: 2000,
           alasan: 'Hari libur fakultas',
-        }),
-      })
-    );
-    expect(mockPrisma.denda.update).toHaveBeenCalledWith({
-      where: { id_denda: 7 },
-      data: expect.objectContaining({ nominal: 2000, status: 'BELUM_LUNAS' }),
-    });
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
+      expect(mockPrisma.koreksiDenda.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            id_denda: 7,
+            nominal_lama: 5000,
+            nominal_baru: 2000,
+            alasan: 'Hari libur fakultas',
+          }),
+        })
+      );
+      expect(mockPrisma.denda.update).toHaveBeenCalledWith({
+        where: { id_denda: 7 },
+        data: expect.objectContaining({ nominal: 2000, status: 'BELUM_LUNAS' }),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('GET /api/pengembalian/qris returns QRIS image URL from public/qris', async () => {

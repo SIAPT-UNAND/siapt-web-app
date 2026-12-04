@@ -3161,11 +3161,39 @@ button.table-cover-clickable {
 /* ========================================================================== */
 
 .modal-container.modal-lg {
-  max-width: 860px;
+  max-width: min(960px, 95vw);
 }
 
 .modal-container.modal-xl {
-  max-width: 960px;
+  width: 100%;
+  max-width: min(1060px, 95vw);
+}
+
+.modal-container.modal-xl .modal-body {
+  flex: 1;
+  padding: 20px 24px;
+}
+
+.eksemplar-input-table .rak-badge {
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.btn-eks-unavailable {
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--red-bg);
+  color: var(--red-text);
+  border: 1px solid var(--red-border);
+  font-size: var(--font-size-note);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: not-allowed;
 }
 
 /* Eksemplar Table Input Section */

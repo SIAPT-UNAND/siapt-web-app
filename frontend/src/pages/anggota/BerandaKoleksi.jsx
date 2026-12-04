@@ -592,7 +592,7 @@ export default function BerandaKoleksi({
       <Modal
         isOpen={Boolean(selectedBookForEksemplar)}
         title="Pilih Eksemplar untuk Keranjang"
-        size="lg"
+        size="xl"
         onClose={() => setSelectedBookForEksemplar(null)}
       >
         {selectedBookForEksemplar && (
@@ -651,7 +651,13 @@ export default function BerandaKoleksi({
                         <td style={{ textAlign: 'right' }}>
                           <button
                             type="button"
-                            className="btn-primary"
+                            className={
+                              !isAvailable
+                                ? 'btn-eks-unavailable'
+                                : isAlreadyInCart
+                                ? 'btn-outline-sm'
+                                : 'btn-primary'
+                            }
                             disabled={!isAvailable || isAlreadyInCart}
                             aria-label={`Pilih eksemplar ${eks.kode_eksemplar}`}
                             onClick={() =>

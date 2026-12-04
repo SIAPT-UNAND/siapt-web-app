@@ -172,6 +172,8 @@ describe('BerandaKoleksi', () => {
     expect(within(pickDialog).getByText('EKS-099-B')).toBeInTheDocument();
     expect(within(pickDialog).getByText('Baca di tempat')).toBeInTheDocument();
     expect(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-099-A' })).toBeDisabled();
-    expect(within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-099-B' })).toBeDisabled();
+    const unavailableBtn = within(pickDialog).getByRole('button', { name: 'Pilih eksemplar EKS-099-B' });
+    expect(unavailableBtn).toBeDisabled();
+    expect(unavailableBtn).toHaveClass('btn-eks-unavailable');
   });
 });
