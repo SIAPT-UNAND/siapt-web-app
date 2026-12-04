@@ -293,4 +293,77 @@ describe('DaftarKoleksi', () => {
     });
     fireEvent.click(within(addDialog).getByTitle('Hapus sampul yang dipilih'));
   }, 60000);
+
+  it('provides rack location autocomplete from existing eksemplar locations and adds new locations in Tambah & Edit modals', async () => {
+    const books = makeBooks(1);
+    const onAddCollection = vi.fn().mockResolvedValue({});
+    const onUpdateCollection = vi.fn().mockResolvedValue({});
+
+    render(
+      <DaftarKoleksi
+        collections={books}
+        dbCategories={['Ilmu Komputer']}
+        dbAuthors={['Robert C. Martin']}
+        dbPublishers={['Prentice Hall']}
+        dbRaks={['RAK-CS-01', 'RAK-SAS-02']}
+        onAddCollection={onAddCollection}
+        onUpdateCollection={onUpdateCollection}
+      />
+    );
+
+    // 1. Modal Tambah koleksi: autocomplete mencari daftar lokasi rak & tambah lokasi baru
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Koleksi/i }));
+    const addDialog = screen.getByRole('dialog', { name: 'Tambah koleksi' });
+
+    const genRakInput = within(addDialog).getByRole('textbox', {
+      name: 'Lokasi rak generator kode eksemplar (opsional)',
+    });
+    fireEvent.focus(genRakInput);
+    expect(within(addDialog).getByRole('button', { name: 'RAK-CS-01' })).toBeInTheDocument();
+    expect(within(addDialog).getByRole('button', { name: 'RAK-SAS-02' })).toBeInTheDocument();
+
+    fireEvent.change(genRakInput, { target: { value: 'RAK-BARU-99' } });
+    const addNewBtn = within(addDialog).getByRole('button', {
+      name: /\+ Tambahkan lokasi baru: "RAK-BARU-99"/i,
+    });
+    fireEvent.mouseDown(addNewBtn);
+    expect(genRakInput.value).toBe('RAK-BARU-99');
+
+    // Lokasi baru langsung tersedia di input lokasi rak baris tabel eksemplar
+    const row1RakInput = within(addDialog).getByRole('textbox', {
+      name: 'Lokasi rak eksemplar 1 (opsional)',
+    });
+    fireEvent.focus(row1RakInput);
+    expect(within(addDialog).getByRole('button', { name: 'RAK-BARU-99' })).toBeInTheDocument();
+
+    // Pilih lokasi rak lama dari DB
+    fireEvent.mouseDown(within(addDialog).getByRole('button', { name: 'RAK-SAS-02' }));
+    expect(row1RakInput.value).toBe('RAK-SAS-02');
+
+    fireEvent.click(within(addDialog).getByRole('button', { name: 'Batal' }));
+
+    // 2. Modal Ubah koleksi: mencari lokasi yang ada & mengetik lokasi rak baru lalu simpan
+    fireEvent.click(screen.getAllByRole('button', { name: /^Ubah / })[0]);
+    const editDialog = screen.getByRole('dialog', { name: 'Ubah koleksi' });
+
+    const editRowRakInput = within(editDialog).getByRole('textbox', {
+      name: 'Lokasi rak eksemplar 1 (opsional)',
+    });
+    fireEvent.focus(editRowRakInput);
+    expect(within(editDialog).getByRole('button', { name: 'RAK-CS-01' })).toBeInTheDocument();
+
+    fireEvent.change(editRowRakInput, { target: { value: 'RAK-LANTAI-3' } });
+    fireEvent.mouseDown(
+      within(editDialog).getByRole('button', {
+        name: /\+ Tambahkan lokasi baru: "RAK-LANTAI-3"/i,
+      })
+    );
+    expect(editRowRakInput.value).toBe('RAK-LANTAI-3');
+
+    fireEvent.click(within(editDialog).getByRole('button', { name: 'Simpan perubahan' }));
+    await waitFor(() => {
+      expect(onUpdateCollection).toHaveBeenCalledTimes(1);
+    });
+    expect(onUpdateCollection.mock.calls[0][0].eksemplar[0].lokasi_rak).toBe('RAK-LANTAI-3');
+  }, 60000);
 });

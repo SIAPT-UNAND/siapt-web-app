@@ -151,14 +151,16 @@ describe('KatalogPublik', () => {
     expect(screen.queryByRole('dialog', { name: 'Filter Kategori Koleksi' })).not.toBeInTheDocument();
   });
 
-  it('paginates books (15 per page) and shows read-only book detail modal without borrowing CTA', () => {
+  it('paginates books (16 per page) and shows read-only book detail modal without borrowing CTA', () => {
     const books = makeBooks(18);
     render(<KatalogPublik collections={books} />);
 
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(16);
     expect(screen.getByRole('heading', { level: 3, name: 'Clean Code' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3, name: 'Buku Umum 1' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Selanjutnya/i }));
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
     expect(screen.getByRole('heading', { level: 3, name: 'Buku Umum 1' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Sebelumnya/i }));

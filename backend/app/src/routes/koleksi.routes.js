@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getKategoriList,
   getFormOptions,
+  getLokasiRakOptions,
   getKoleksi,
   getKoleksiById,
   createKoleksi,
@@ -16,6 +17,7 @@ const router = Router();
 
 router.get('/kategori', getKategoriList);
 router.get('/opsi-form', getFormOptions);
+router.get('/lokasi-rak', getLokasiRakOptions);
 router.post('/import', penggunaSementara, hanyaPeran(ROLE.PUSTAKAWAN), importKoleksi);
 router.get('/', getKoleksi);
 router.get('/:id', getKoleksiById);

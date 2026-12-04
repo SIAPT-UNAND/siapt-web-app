@@ -293,6 +293,11 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
       { nama_pengarang: 'Robert C. Martin' },
     ]);
     db.koleksi.findMany.mockResolvedValueOnce([{ penerbit: 'Informatika' }, { penerbit: 'Andi' }]);
+    db.eksemplar.findMany.mockResolvedValueOnce([
+      { lokasi_rak: 'RAK-ENG-02' },
+      { lokasi_rak: 'RAK-CS-01' },
+      { lokasi_rak: '  rak-cs-01  ' },
+    ]);
     db.koleksi.findFirst.mockResolvedValueOnce({ id_koleksi: 4 });
     db.$queryRaw.mockResolvedValueOnce([{ nextId: 7 }]);
 
@@ -302,11 +307,37 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
       kategori: ['Ilmu Komputer'],
       pengarang: ['Robert C. Martin'],
       penerbit: ['Andi', 'Informatika'],
+      lokasi_rak: ['RAK-CS-01', 'RAK-ENG-02'],
       next_id_koleksi: 7,
     });
 
     db.kategori.findMany.mockRejectedValueOnce(new Error('Query error'));
     const errRes = await request(app).get('/api/koleksi/opsi-form');
+    expect(errRes.status).toBe(500);
+  });
+
+  it('GET /api/koleksi/lokasi-rak searches distinct rack locations and handles errors', async () => {
+    db.eksemplar.findMany.mockResolvedValueOnce([
+      { lokasi_rak: 'RAK-CS-02' },
+      { lokasi_rak: 'RAK-CS-01' },
+      { lokasi_rak: 'rak-cs-01' },
+    ]);
+
+    const res = await request(app).get('/api/koleksi/lokasi-rak?q=RAK-CS');
+    expect(res.status).toBe(200);
+    expect(db.eksemplar.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [{ lokasi_rak: { not: null } }, { lokasi_rak: { contains: 'RAK-CS' } }],
+        },
+        select: { lokasi_rak: true },
+        distinct: ['lokasi_rak'],
+      })
+    );
+    expect(res.body.data).toEqual(['RAK-CS-01', 'RAK-CS-02']);
+
+    db.eksemplar.findMany.mockRejectedValueOnce(new Error('rak db error'));
+    const errRes = await request(app).get('/api/koleksi/lokasi-rak');
     expect(errRes.status).toBe(500);
   });
 

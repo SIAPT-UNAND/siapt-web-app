@@ -293,43 +293,97 @@ export const getKategoriList = async (req, res, next) => {
   }
 };
 
+const dedupeSortedStrings = (values) => {
+  const uniqueByLower = new Map();
+  for (const raw of values) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!uniqueByLower.has(key)) {
+      uniqueByLower.set(key, trimmed);
+    }
+  }
+  return Array.from(uniqueByLower.values()).sort((a, b) => a.localeCompare(b));
+};
+
+// GET /api/koleksi/lokasi-rak?q=...
+export const getLokasiRakOptions = async (req, res, next) => {
+  try {
+    const query = String(req.query.q || '').trim();
+    const take = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const canQueryRak = typeof prisma.eksemplar?.findMany === 'function';
+
+    const raksRaw = canQueryRak
+      ? await prisma.eksemplar.findMany({
+          where: query
+            ? {
+                AND: [
+                  { lokasi_rak: { not: null } },
+                  { lokasi_rak: { contains: query } },
+                ],
+              }
+            : { lokasi_rak: { not: null } },
+          select: { lokasi_rak: true },
+          distinct: ['lokasi_rak'],
+          orderBy: { lokasi_rak: 'asc' },
+          take,
+        })
+      : [];
+
+    res.status(200).json({
+      success: true,
+      data: dedupeSortedStrings(raksRaw.map((r) => r.lokasi_rak)),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET /api/koleksi/opsi-form
 export const getFormOptions = async (req, res, next) => {
   try {
-    const [categories, authors, publishersRaw, maxKoleksiRow, autoIncRows] = await Promise.all([
-      prisma.kategori.findMany({
-        where: { OR: [{ status_aktif: true }, { status_aktif: null }] },
-        orderBy: { nama_kategori: 'asc' },
-      }),
-      prisma.pengarang.findMany({
-        orderBy: { nama_pengarang: 'asc' },
-        take: 500,
-      }),
-      prisma.koleksi.findMany({
-        where: { penerbit: { not: null } },
-        select: { penerbit: true },
-        distinct: ['penerbit'],
-        take: 500,
-      }),
-      prisma.koleksi.findFirst({
-        orderBy: { id_koleksi: 'desc' },
-        select: { id_koleksi: true },
-      }),
-      prisma.$queryRaw`
-        SELECT AUTO_INCREMENT as nextId
-        FROM information_schema.TABLES
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'koleksi'
-      `.catch(() => []),
-    ]);
+    const canQueryRak = typeof prisma.eksemplar?.findMany === 'function';
+    const [categories, authors, publishersRaw, raksRaw, maxKoleksiRow, autoIncRows] =
+      await Promise.all([
+        prisma.kategori.findMany({
+          where: { OR: [{ status_aktif: true }, { status_aktif: null }] },
+          orderBy: { nama_kategori: 'asc' },
+        }),
+        prisma.pengarang.findMany({
+          orderBy: { nama_pengarang: 'asc' },
+          take: 500,
+        }),
+        prisma.koleksi.findMany({
+          where: { penerbit: { not: null } },
+          select: { penerbit: true },
+          distinct: ['penerbit'],
+          take: 500,
+        }),
+        canQueryRak
+          ? prisma.eksemplar.findMany({
+              where: { lokasi_rak: { not: null } },
+              select: { lokasi_rak: true },
+              distinct: ['lokasi_rak'],
+              take: 500,
+            })
+          : Promise.resolve([]),
+        prisma.koleksi.findFirst({
+          orderBy: { id_koleksi: 'desc' },
+          select: { id_koleksi: true },
+        }),
+        prisma.$queryRaw`
+          SELECT AUTO_INCREMENT as nextId
+          FROM information_schema.TABLES
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'koleksi'
+        `.catch(() => []),
+      ]);
 
     const pengarangList = authors
       .map((a) => a.nama_pengarang?.trim())
       .filter(Boolean);
 
-    const penerbitList = publishersRaw
-      .map((p) => p.penerbit?.trim())
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b));
+    const penerbitList = dedupeSortedStrings(publishersRaw.map((p) => p.penerbit));
+    const lokasiRakList = dedupeSortedStrings((raksRaw || []).map((r) => r.lokasi_rak));
 
     const autoIncVal = autoIncRows?.[0]?.nextId ? Number(autoIncRows[0].nextId) : 0;
     const maxIdPlusOne = (maxKoleksiRow?.id_koleksi || 0) + 1;
@@ -340,7 +394,8 @@ export const getFormOptions = async (req, res, next) => {
       data: {
         kategori: categories.map((c) => c.nama_kategori).filter(Boolean),
         pengarang: Array.from(new Set(pengarangList)),
-        penerbit: Array.from(new Set(penerbitList)),
+        penerbit: penerbitList,
+        lokasi_rak: lokasiRakList,
         next_id_koleksi: nextIdKoleksi,
       },
     });

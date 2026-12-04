@@ -2,6 +2,7 @@ import { PageHeader, SearchGroup, StatCard, Button, DataTable, Pagination, StatG
 import { useState, useRef } from 'react';
 import Modal from '../../components/Modal.jsx';
 import BookCover from '../../components/BookCover.jsx';
+import RakAutocompleteInput, { mergeUniqueRaks } from './RakAutocompleteInput.jsx';
 import { compressImageToWebp } from '../../utils/imageCompressor.js';
 import useCatalogPagination from '../../hooks/useCatalogPagination.js';
 import {
@@ -37,6 +38,7 @@ export default function DaftarKoleksi({
   dbCategories = [],
   dbAuthors = [],
   dbPublishers = [],
+  dbRaks = [],
   nextBookId = 0,
   isLoadingCollections = false,
   collectionError = null,
@@ -191,6 +193,23 @@ export default function DaftarKoleksi({
   };
 
   const [bookForm, setBookForm] = useState(initialFormState);
+  const [sessionAddedRaks, setSessionAddedRaks] = useState([]);
+
+  // Gabungkan daftar seluruh Lokasi Rak yang sudah ada di tabel eksemplar DB, koleksi termuat, dan lokasi baru di sesi ini
+  const allKnownRaks = mergeUniqueRaks(
+    dbRaks,
+    sessionAddedRaks,
+    knownBooks.flatMap((item) => [
+      item.lokasi_rak,
+      ...(Array.isArray(item.eksemplar) ? item.eksemplar.map((e) => e?.lokasi_rak) : []),
+    ])
+  );
+
+  const handleRegisterNewRak = (newRakName) => {
+    const trimmed = typeof newRakName === 'string' ? newRakName.trim() : '';
+    if (!trimmed) return;
+    setSessionAddedRaks((prev) => mergeUniqueRaks(prev, [trimmed]));
+  };
 
   // =========================================================================
   // LOGIKA MANAJEMEN BARIS TABEL KODE EKSEMPLAR DI MODAL TAMBAH & EDIT
@@ -1198,16 +1217,19 @@ export default function DaftarKoleksi({
                 onChange={(e) => setGenerateBookCount(e.target.value)}
               />
             </label>
-            <label className="generator-input-group">
+            <div className="generator-input-group">
               <span>Lokasi rak (opsional)</span>
-              <input
-                type="text"
-                className="form-control generator-rak-input"
+              <RakAutocompleteInput
+                ariaLabel="Lokasi rak generator kode eksemplar (opsional)"
+                inputClassName="generator-rak-input"
                 placeholder="RAK-CS-01"
                 value={generateDefaultRak}
-                onChange={(e) => setGenerateDefaultRak(e.target.value)}
+                onChange={setGenerateDefaultRak}
+                knownRaks={allKnownRaks}
+                onRegisterNewRak={handleRegisterNewRak}
+                enableServerSearch={serverPagination}
               />
-            </label>
+            </div>
             <button
               type="button"
               className="btn-generate-eks"
@@ -1262,15 +1284,16 @@ export default function DaftarKoleksi({
                     />
                   </td>
                   <td role="cell" data-label="Lokasi rak (opsional)">
-                    <input
-                      type="text"
-                      className="form-control"
-                      aria-label={`Lokasi rak eksemplar ${idx + 1} (opsional)`}
+                    <RakAutocompleteInput
+                      ariaLabel={`Lokasi rak eksemplar ${idx + 1} (opsional)`}
                       placeholder="Contoh: RAK-CS-01"
                       value={eks.lokasi_rak}
-                      onChange={(e) =>
-                        handleUpdateEksemplarRow(idx, 'lokasi_rak', e.target.value)
+                      onChange={(val) =>
+                        handleUpdateEksemplarRow(idx, 'lokasi_rak', val)
                       }
+                      knownRaks={allKnownRaks}
+                      onRegisterNewRak={handleRegisterNewRak}
+                      enableServerSearch={serverPagination}
                     />
                   </td>
                   <td role="cell" data-label="Status">

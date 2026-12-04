@@ -103,8 +103,20 @@ function createKoleksiFetchMock(initialBooks = sampleCollections) {
             kategori: ['Ilmu Komputer', 'Sastra & Humaniora'],
             pengarang: ['Robert C. Martin', 'Pramoedya Ananta Toer'],
             penerbit: ['Prentice Hall', 'Lentera Dipantara'],
+            lokasi_rak: ['RAK-CS-01', 'RAK-SAS-02'],
             next_id_koleksi: nextId,
           },
+        }),
+      };
+    }
+
+    if (urlStr.includes('/api/koleksi/lokasi-rak')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          data: ['RAK-CS-01', 'RAK-SAS-02'],
         }),
       };
     }
@@ -690,7 +702,7 @@ describe('App', () => {
       };
     });
 
-    // 1. Katalog Umum / Publik (15 buku per halaman, 17 halaman untuk 250 buku)
+    // 1. Katalog Umum / Publik (16 buku per halaman, 16 halaman untuk 250 buku)
     const spyPublik = createKoleksiFetchMock(manyBooks);
     const { unmount: unmountPublik } = render(<App />);
 
@@ -699,10 +711,10 @@ describe('App', () => {
 
     clickButton(/Buka Katalog Buku/i);
     expect(await screen.findByRole('heading', { level: 3, name: 'Koleksi Skala Besar 250' })).toBeVisible();
-    expect(screen.queryByRole('heading', { level: 3, name: 'Koleksi Skala Besar 235' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Koleksi Skala Besar 234' })).not.toBeInTheDocument();
 
-    // Lompat ke halaman terakhir (Halaman 17) dan pastikan buku ke-1 (di luar 200 teratas) terjangkau
-    clickButton('Halaman 17');
+    // Lompat ke halaman terakhir (Halaman 16) dan pastikan buku ke-1 (di luar 200 teratas) terjangkau
+    clickButton('Halaman 16');
     expect(await screen.findByRole('heading', { level: 3, name: 'Buku Langka Paling Awal' })).toBeVisible();
     unmountPublik();
 
