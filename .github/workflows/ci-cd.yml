@@ -85,9 +85,11 @@ jobs:
         env:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
           test -n "$MYSQL_PASSWORD"
           test -n "$MYSQL_ROOT_PASSWORD"
+          test "${#JWT_SECRET}" -ge 32
 
       - name: Create deployment environment
         shell: bash
@@ -97,6 +99,11 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
           APP_PORT: ${{ vars.APP_PORT }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          WA_NUMBER: ${{ vars.WA_NUMBER }}
+          SEED_ON_START: ${{ vars.SEED_ON_START }}
         run: |
           umask 077
           {
@@ -110,9 +117,19 @@ jobs:
             printf 'DB_NAME=%s\n' "${MYSQL_DATABASE:-siapt}"
             printf 'DB_USER=%s\n' "${MYSQL_USER:-siapt}"
             printf 'DB_PASSWORD=%s\n' "$MYSQL_PASSWORD"
+            printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
+            printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY"
+            printf 'GEMINI_MODEL=%s\n' "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
+            printf 'WA_NUMBER=%s\n' "$WA_NUMBER"
+            printf 'SEED_ON_START=%s\n' "${SEED_ON_START:-true}"
           } > .env.deploy
 
       - name: Deploy application
+        # Lewat env shell, bukan .env.deploy: tidak tersimpan di disk dan karakter $ atau # tetap utuh
+        env:
+          ADMIN_PENGENAL: ${{ secrets.ADMIN_PENGENAL }}
+          ADMIN_KATA_SANDI: ${{ secrets.ADMIN_KATA_SANDI }}
+          ADMIN_NAMA: ${{ vars.ADMIN_NAMA }}
         run: docker compose --env-file .env.deploy up -d --build --remove-orphans
 
       - name: Verify application through Caddy
@@ -145,9 +162,11 @@ jobs:
         env:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
           test -n "$MYSQL_PASSWORD"
           test -n "$MYSQL_ROOT_PASSWORD"
+          test "${#JWT_SECRET}" -ge 32
 
       - name: Create deployment environment
         shell: bash
@@ -157,6 +176,11 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
           APP_PORT: ${{ vars.APP_PORT }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          WA_NUMBER: ${{ vars.WA_NUMBER }}
+          SEED_ON_START: ${{ vars.SEED_ON_START }}
         run: |
           umask 077
           {
@@ -170,9 +194,19 @@ jobs:
             printf 'DB_NAME=%s\n' "${MYSQL_DATABASE:-siapt}"
             printf 'DB_USER=%s\n' "${MYSQL_USER:-siapt}"
             printf 'DB_PASSWORD=%s\n' "$MYSQL_PASSWORD"
+            printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
+            printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY"
+            printf 'GEMINI_MODEL=%s\n' "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
+            printf 'WA_NUMBER=%s\n' "$WA_NUMBER"
+            printf 'SEED_ON_START=%s\n' "${SEED_ON_START:-false}"
           } > .env.deploy
 
       - name: Deploy application
+        # Lewat env shell, bukan .env.deploy: tidak tersimpan di disk dan karakter $ atau # tetap utuh
+        env:
+          ADMIN_PENGENAL: ${{ secrets.ADMIN_PENGENAL }}
+          ADMIN_KATA_SANDI: ${{ secrets.ADMIN_KATA_SANDI }}
+          ADMIN_NAMA: ${{ vars.ADMIN_NAMA }}
         run: docker compose --env-file .env.deploy up -d --build --remove-orphans
 
       - name: Verify application through Caddy

@@ -240,9 +240,16 @@ GitHub Actions runner otomatis membaca `Caddyfile`, build image, menjalankan
 migrasi Prisma saat kontainer `app` start, lalu mengganti service dengan
 Compose tanpa perlu mengubah atau mengekspos backend ke internet.
 
-Deployment Docker hanya menjalankan `prisma migrate deploy` lalu memulai
-aplikasi; seeding tidak berjalan otomatis. Jalankan command manual di bawah
-saat ingin mengisi data. Perintah `seed` menjalankan `seed.js` dan semua file
+Saat kontainer `app` start, `prisma migrate deploy` dan `seed:auth-chatbot`
+(role, pengaturan chatbot, FAQ awal) selalu dijalankan. Akun Admin pertama
+dibuat jika secret `ADMIN_PENGENAL` dan `ADMIN_KATA_SANDI` (minimal 8 karakter)
+diisi; variable `ADMIN_NAMA` opsional, dan akun yang sudah ada tidak diubah.
+Seeding data contoh ikut berjalan jika `SEED_ON_START=true` (default di staging, mati di
+produksi); kegagalan seed dicatat di log tanpa menghentikan aplikasi. Secret
+`JWT_SECRET` (minimal 32 karakter) wajib ada di GitHub environment;
+`GEMINI_API_KEY` (secret), `GEMINI_MODEL`, `WA_NUMBER`, dan `SEED_ON_START`
+(variable) opsional. Untuk mengisi data secara manual, gunakan command di bawah.
+Perintah `seed` menjalankan `seed.js` dan semua file
 `.js` di [`backend/app/prisma/seeders/`](./backend/app/prisma/seeders/).
 Seeder berjalan dalam transaksi dan harus idempotent: data yang sudah ada
 tidak dihapus atau ditimpa, sedangkan data yang belum ada ditambahkan.
