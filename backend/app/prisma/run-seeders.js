@@ -1,3 +1,4 @@
+import '../src/config/database.js';
 import { readdir } from 'node:fs/promises';
 import { PrismaClient } from '@prisma/client';
 import { pathToFileURL } from 'node:url';
