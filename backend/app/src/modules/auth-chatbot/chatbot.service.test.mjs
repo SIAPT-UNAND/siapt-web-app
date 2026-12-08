@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   FALLBACK_MARK,
+  PESAN_ALIHKAN_TANPA_WA,
   PESAN_ALIHKAN_WA,
   answerQuestion,
   findFaqMatch,
@@ -60,6 +61,43 @@ describe('findFaqMatch', () => {
   });
 });
 
+describe('pertanyaan gabungan pinjam + denda', () => {
+  it('tidak dijawab FAQ cara meminjam', () => {
+    expect(findFaqMatch('cara meminjam denda gimana', faqs)).toBeNull();
+    expect(findFaqMatch('cara pinjam denda', faqs)).toBeNull();
+  });
+
+  it('pertanyaan denda biasa tetap dijawab FAQ', () => {
+    expect(findFaqMatch('cara membayar denda', faqs)?.id_faq).toBe(3);
+  });
+
+  it('dialihkan ke WhatsApp Pustakawan jika Gemini tidak tersedia', async () => {
+    const hasil = await answerQuestion({
+      pesan: 'cara meminjam denda gimana',
+      faqs,
+      user,
+      nomorWa,
+      gemini: {},
+    });
+    expect(hasil.sumber).toBe('whatsapp');
+    expect(hasil.fallback).toBe(true);
+    expect(hasil.whatsapp.url).toContain('https://wa.me/6286765643425?text=');
+  });
+
+  it('memakai pesan tanpa klaim WhatsApp jika nomor belum diatur', async () => {
+    const hasil = await answerQuestion({
+      pesan: 'Siapa presiden pertama Indonesia?',
+      faqs,
+      user,
+      nomorWa: '',
+      gemini: {},
+    });
+    expect(hasil.fallback).toBe(true);
+    expect(hasil.whatsapp).toBeNull();
+    expect(hasil.jawaban).toBe(PESAN_ALIHKAN_TANPA_WA);
+  });
+});
+
 describe('WhatsApp', () => {
   it('memformat nomor untuk tampilan', () => {
     expect(formatWhatsAppDisplay('6286765643425')).toBe('+62 867-6564-3425');
@@ -79,6 +117,9 @@ describe('WhatsApp', () => {
       expect(getWhatsAppNumber()).toBe('');
 
       process.env.WA_NUMBER = '+62 867-6564-3425';
+      expect(getWhatsAppNumber()).toBe('6286765643425');
+
+      process.env.WA_NUMBER = '0867-6564-3425';
       expect(getWhatsAppNumber()).toBe('6286765643425');
     } finally {
       if (prev === undefined) delete process.env.WA_NUMBER;
