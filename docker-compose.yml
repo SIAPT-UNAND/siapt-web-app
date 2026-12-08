@@ -12,10 +12,17 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-siapt}
       DB_USER: ${MYSQL_USER:-siapt}
       DB_PASSWORD: ${MYSQL_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET:-}
-      WA_NUMBER: ${WA_NUMBER:-}
+      JWT_SECRET: ${JWT_SECRET}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      WA_NUMBER: ${WA_NUMBER:-}
+      SEED_ON_START: ${SEED_ON_START:-false}
+      ADMIN_PENGENAL: ${ADMIN_PENGENAL:-}
+      ADMIN_KATA_SANDI: ${ADMIN_KATA_SANDI:-}
+      ADMIN_NAMA: ${ADMIN_NAMA:-}
+    volumes:
+      - siapt_upload:/app/backend/app/public/upload
+      - siapt_denda:/app/backend/app/public/denda
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +63,5 @@ services:
 
 volumes:
   siapt_mysql:
+  siapt_upload:
+  siapt_denda:
