@@ -55,6 +55,7 @@ export default function ChatbotWidget() {
             teks: r.jawaban,
             sumber: r.sumber,
             whatsapp: r.whatsapp,
+            fallback: r.is_fallback,
             pertanyaan: r.pertanyaan,
             diajukan: r.diajukan,
           });
@@ -111,6 +112,7 @@ export default function ChatbotWidget() {
           teks: data.jawaban,
           sumber: data.sumber,
           whatsapp: data.whatsapp,
+          fallback: data.is_fallback,
           pertanyaan: pesan,
         };
         setMessages((prev) => [
@@ -249,8 +251,14 @@ export default function ChatbotWidget() {
                           Hubungi Pustakawan via WhatsApp ({m.whatsapp.tampil})
                         </a>
                       )}
+                      {m.fallback && !m.whatsapp && (
+                        <span className="chatbot-note chatbot-note-error">
+                          Kontak WhatsApp Pustakawan belum diatur. Gunakan tombol &quot;Ajukan ke
+                          Pustakawan&quot; di bawah.
+                        </span>
+                      )}
                     </div>
-                    {m.whatsapp && m.idPesan && (
+                    {(m.whatsapp || m.fallback) && m.idPesan && (
                       <TombolAjukan
                         idPesan={m.idPesan}
                         isi={m.pertanyaan}
