@@ -21,8 +21,14 @@ export function isProduction() {
 }
 
 // Nomor WhatsApp Pustakawan/Admin dari WA_NUMBER di backend/app/.env (hanya digit dengan kode negara).
+let sudahPeringatWa = false;
 export function getWhatsAppNumber() {
-  return String(process.env.WA_NUMBER || '').replace(/\D/g, '');
+  const nomor = String(process.env.WA_NUMBER || '').replace(/\D/g, '');
+  if (!nomor && !sudahPeringatWa) {
+    sudahPeringatWa = true;
+    console.warn('[chatbot] WA_NUMBER kosong: tombol WhatsApp Pustakawan tidak akan muncul.');
+  }
+  return nomor;
 }
 
 export function getGeminiConfig() {
