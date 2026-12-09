@@ -102,10 +102,13 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          WA_NUMBER: ${{ vars.WA_NUMBER }}
+          WA_NUMBER: ${{ vars.WA_NUMBER || secrets.WA_NUMBER }}
           SEED_ON_START: ${{ vars.SEED_ON_START }}
         run: |
           umask 077
+          if [ -z "$WA_NUMBER" ]; then
+            echo "::warning::WA_NUMBER kosong. Isi di Settings > Environments > (staging/production) > Variables."
+          fi
           {
             printf 'APP_PORT=%s\n' "${APP_PORT:-8080}"
             printf 'MYSQL_DATABASE=%s\n' "${MYSQL_DATABASE:-siapt}"
@@ -179,10 +182,13 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          WA_NUMBER: ${{ vars.WA_NUMBER }}
+          WA_NUMBER: ${{ vars.WA_NUMBER || secrets.WA_NUMBER }}
           SEED_ON_START: ${{ vars.SEED_ON_START }}
         run: |
           umask 077
+          if [ -z "$WA_NUMBER" ]; then
+            echo "::warning::WA_NUMBER kosong. Isi di Settings > Environments > (staging/production) > Variables."
+          fi
           {
             printf 'APP_PORT=%s\n' "${APP_PORT:-8080}"
             printf 'MYSQL_DATABASE=%s\n' "${MYSQL_DATABASE:-siapt}"
