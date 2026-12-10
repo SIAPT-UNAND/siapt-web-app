@@ -192,7 +192,10 @@ push branch `feat/*`, `fix/*`, `chore/*`, `test/*`, dan `docs/*`.
 Deployment dipisahkan berdasarkan branch:
 
 - Push langsung atau merge ke `staging` langsung menjalankan deployment staging.
-- Push langsung atau merge ke `main` langsung menjalankan deployment production.
+- Push langsung atau merge ke `main` menaikkan versi semver otomatis, push image
+  ke GHCR (`ghcr.io/siapt-unand/siapt-web-app:vX.Y.Z`), membuat git tag, lalu
+  deploy production dari image tersebut. Lihat
+  [Rilis production](#rilis-production).
 - Deployment branch utama tidak menjalankan ulang job coverage; gate coverage
   hanya diperlukan pada PR dan branch pengembangan.
 
@@ -261,8 +264,53 @@ tidak dihapus atau ditimpa, sedangkan data yang belum ada ditambahkan.
 docker compose --env-file .env.deploy exec app npm run seed -w @siapt/backend-app
 ```
 
-Untuk langkah server yang lengkap, gunakan
-[runbook deployment staging](./docs/DEPLOYMENT_STAGING_RUNBOOK.md).
+### Rilis production
+
+Setiap push atau merge ke `main` (normalnya PR `staging` → `main`) menjalankan
+job `release` lalu `deploy-production`:
+
+1. `release` menghitung versi, build image, push ke GHCR sebagai `:vX.Y.Z`,
+   `:latest`, dan `:sha-<commit>`, lalu membuat git tag `vX.Y.Z`.
+2. `deploy-production` di runner `siapt-production` menjalankan
+   `docker compose pull app` dan `up -d --no-build` dengan image versi itu.
+   Server production tidak build image sendiri.
+
+Versi dihitung dari commit sejak tag `v*` terakhir (Conventional Commits):
+`feat!:` atau `BREAKING CHANGE:` menaikkan major, `feat:` menaikkan minor,
+selain itu patch. Tanpa tag sama sekali hitungan mulai dari `v0.0.0`; untuk
+memulai dari `v1.0.0`, buat tag itu di `main` sebelum merge berikutnya:
+
+```bash
+git fetch origin
+git tag v1.0.0 origin/main
+git push origin v1.0.0
+```
+
+Menyiapkan environment `production` (sekali saja):
+
+1. **Settings** → **Environments** → **New environment** → nama `production`.
+2. **Deployment branches and tags** → **Selected branches and tags** → tambah
+   `main`, supaya secret production hanya terbaca dari `main`.
+3. (Disarankan) aktifkan **Required reviewers**: image dan tag tetap dibuat,
+   tetapi deploy menunggu persetujuan.
+4. Isi secrets dan variables sesuai tabel di atas, ditambah secret
+   `ADMIN_PENGENAL`/`ADMIN_KATA_SANDI` dan variable `ADMIN_NAMA` bila perlu.
+   `JWT_SECRET` harus berbeda dari staging, dan `SEED_ON_START` biarkan kosong
+   atau `false`. Bisa juga lewat CLI, misalnya
+   `gh secret set JWT_SECRET --env production`.
+5. Pastikan runner `siapt-production` berstatus **Idle** di **Settings** →
+   **Actions** → **Runners**.
+
+Image di-push dan di-pull memakai `GITHUB_TOKEN`, tanpa PAT. Jika push pertama
+ditolak `permission_denied`, izinkan pembuatan package container di
+**Organization settings** → **Packages**. Jika pull gagal, buka package →
+**Package settings** → **Manage Actions access** → tambahkan repo ini dengan
+role Read. Jika ada ruleset yang melindungi tag `v*`, tambahkan GitHub Actions
+sebagai bypass.
+
+Rollback: buka run rilis lama di tab **Actions** → **Re-run** job
+`Deploy to production server`. Migrasi database tidak ikut di-rollback, jadi
+pastikan skema masih cocok dengan versi lama.
 
 Baca [`CONTRIBUTING.md`](./CONTRIBUTING.md) sebelum membuat perubahan.
 Dokumen tersebut menjelaskan standar branch, Pull Request, Conventional
