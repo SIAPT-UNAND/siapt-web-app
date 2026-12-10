@@ -113,6 +113,8 @@ export default function useCatalogPagination({
   statusFilter = 'semua',
   eksemplarStatusFilter = 'semua',
   includeInactive = false,
+  // Minta server menghitung eksemplar hasil saringan (kueri mahal); hanya halaman pustakawan.
+  withEksemplarCount = false,
   isLoadingExternal = false,
   externalError = null,
   onRefreshExternal,
@@ -187,6 +189,9 @@ export default function useCatalogPagination({
     }
     if (includeInactive) {
       params.set('includeInactive', 'true');
+    }
+    if (withEksemplarCount) {
+      params.set('withEksemplarCount', '1');
     }
 
     (async () => {
@@ -268,6 +273,7 @@ export default function useCatalogPagination({
     statusFilter,
     eksemplarStatusFilter,
     includeInactive,
+    withEksemplarCount,
     refreshKey,
     internalRefreshTick,
     onPageChange,

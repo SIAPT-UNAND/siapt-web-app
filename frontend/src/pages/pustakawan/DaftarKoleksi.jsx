@@ -143,6 +143,7 @@ export default function DaftarKoleksi({
     statusFilter,
     eksemplarStatusFilter,
     includeInactive: true,
+    withEksemplarCount: true,
     isLoadingExternal: isLoadingCollections,
     externalError: collectionError,
     onRefreshExternal: onRefreshCollections,

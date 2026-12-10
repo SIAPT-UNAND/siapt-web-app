@@ -58,6 +58,7 @@ vi.mock('../lib/prisma.js', () => ({ default: db, prisma: db }));
 
 const { default: app } = await import('../app.js');
 const { hapusCacheStatistikKatalog } = await import('./koleksi.controller.js');
+const { hapusCacheKategori } = await import('../services/pencarianKoleksi.js');
 
 const baseBookPayload = {
   judul: 'Clean Code',
@@ -103,6 +104,7 @@ const memberUser = {
 beforeEach(() => {
   vi.clearAllMocks();
   hapusCacheStatistikKatalog();
+  hapusCacheKategori();
   db.pengguna.findUnique.mockImplementation(async ({ where }) => {
     if (where?.pengenal === librarianUser.pengenal) return librarianUser;
     if (where?.pengenal === memberUser.pengenal) return memberUser;
@@ -351,6 +353,8 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
   it('GET /api/koleksi supports filters across all searchBy modes and pagination', async () => {
     db.koleksi.findMany.mockResolvedValue([existingBookWithCopies]);
     db.koleksi.count.mockResolvedValue(1);
+    db.kategori.findMany.mockResolvedValue([{ id_kategori: 1, nama_kategori: 'Ilmu Komputer' }]);
+    db.pengarang.findMany.mockResolvedValue([{ id_pengarang: 1 }]);
 
     const queries = [
       '/api/koleksi',
@@ -385,7 +389,9 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
     db.$queryRaw.mockResolvedValueOnce([{ total: 5000n, tersedia: 4200n }]);
     db.eksemplar.count.mockResolvedValueOnce(1800);
 
-    const pagedRes = await request(app).get('/api/koleksi?page=3&limit=9999&q=Algoritma');
+    const pagedRes = await request(app).get(
+      '/api/koleksi?page=3&limit=9999&q=Algoritma&searchBy=judul&withEksemplarCount=1'
+    );
     expect(pagedRes.status).toBe(200);
     expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 200, take: 100 })
@@ -829,5 +835,214 @@ describe('Koleksi write validation and CRUD flows', () => {
       .delete('/api/koleksi/404')
       .set('x-pengenal', librarianUser.pengenal);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('GET /api/koleksi: performa uji beban (COUNT eksemplar, kategori lewat id, FULLTEXT)', () => {
+  const buku = (id) => ({ ...existingBookWithCopies, id_koleksi: id });
+  const STATISTIK = [{ total: 5000n, tersedia: 4200n }];
+  const bentukRespons = (res) => {
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    expect(typeof res.body.meta.total).toBe('number');
+    expect(res.body.meta.stats).toEqual(
+      expect.objectContaining({ total_judul: expect.any(Number), total_eksemplar: 5000 })
+    );
+    expect(res.body.meta.stats).toHaveProperty('filtered_eksemplar');
+  };
+
+  beforeEach(() => {
+    db.$queryRaw.mockResolvedValue(STATISTIK);
+    db.kategori.findMany.mockResolvedValue([
+      { id_kategori: 1, nama_kategori: 'Ilmu Komputer' },
+      { id_kategori: 2, nama_kategori: 'Sistem Informasi' },
+    ]);
+  });
+
+  it('withEksemplarCount: hanya dihitung bila diminta dan ada saringan', async () => {
+    db.koleksi.count.mockResolvedValue(7);
+    db.eksemplar.count.mockResolvedValue(21);
+
+    const tanpa = await request(app).get('/api/koleksi?q=Clean&searchBy=judul');
+    bentukRespons(tanpa);
+    expect(tanpa.body.meta.stats.filtered_eksemplar).toBeNull();
+    expect(db.eksemplar.count).not.toHaveBeenCalled();
+
+    const dengan = await request(app).get('/api/koleksi?q=Clean&searchBy=judul&withEksemplarCount=1');
+    expect(dengan.body.meta.stats.filtered_eksemplar).toBe(21);
+    expect(db.eksemplar.count).toHaveBeenCalledTimes(1);
+
+    // Tanpa saringan: jumlah eksemplar = total global dari cache, tanpa COUNT.
+    const semua = await request(app).get('/api/koleksi?withEksemplarCount=1');
+    expect(semua.body.meta.stats.filtered_eksemplar).toBe(5000);
+    expect(db.eksemplar.count).toHaveBeenCalledTimes(1);
+  });
+
+  it('kategori disaring lewat id_kategori (cache); nama tidak dikenal -> kosong, bukan error', async () => {
+    db.koleksi.findMany.mockResolvedValue([buku(1)]);
+    db.koleksi.count.mockResolvedValue(1);
+
+    const res = await request(app).get('/api/koleksi?kategori=ilmu%20komputer');
+    bentukRespons(res);
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ OR: [{ status_aktif: true }, { status_aktif: null }] }, { id_kategori: 1 }] },
+      })
+    );
+    await request(app).get('/api/koleksi?kategori=Sistem%20Informasi');
+    expect(db.kategori.findMany).toHaveBeenCalledTimes(1);
+
+    db.koleksi.findMany.mockClear();
+    const kosong = await request(app).get('/api/koleksi?kategori=Tidak%20Ada&withEksemplarCount=1');
+    bentukRespons(kosong);
+    expect(kosong.body.data).toEqual([]);
+    expect(kosong.body.meta).toMatchObject({ total: 0, totalPages: 1, stats: { filtered_eksemplar: 0 } });
+    expect(db.koleksi.findMany).not.toHaveBeenCalled();
+  });
+
+  it('searchBy judul/penerbit/isbn/penulis/kategori memakai FULLTEXT, awalan, atau id', async () => {
+    db.koleksi.findMany.mockResolvedValue([buku(1)]);
+    db.koleksi.count.mockResolvedValue(1);
+    db.pengarang.findMany.mockResolvedValue([{ id_pengarang: 4 }, { id_pengarang: 9 }]);
+    const kondisiTerakhir = () => db.koleksi.findMany.mock.lastCall[0].where.AND.at(-1);
+
+    bentukRespons(await request(app).get('/api/koleksi?q=algor%20data&searchBy=judul'));
+    expect(kondisiTerakhir()).toEqual({ judul: { search: '+algor* +data*' } });
+
+    bentukRespons(await request(app).get('/api/koleksi?q=ab&searchBy=judul'));
+    expect(kondisiTerakhir()).toEqual({ judul: { startsWith: 'ab' } });
+
+    bentukRespons(await request(app).get('/api/koleksi?q=Prentice&searchBy=penerbit'));
+    expect(kondisiTerakhir()).toEqual({ penerbit: { search: '+prentice*' } });
+
+    bentukRespons(await request(app).get('/api/koleksi?q=978013&searchBy=isbn'));
+    expect(kondisiTerakhir()).toEqual({ isbn: { startsWith: '978013' } });
+
+    bentukRespons(await request(app).get('/api/koleksi?q=Martin&searchBy=penulis'));
+    expect(db.pengarang.findMany).toHaveBeenLastCalledWith({
+      where: { nama_pengarang: { search: '+martin*' } },
+      select: { id_pengarang: true },
+    });
+    expect(kondisiTerakhir()).toEqual({ koleksi_pengarang: { some: { id_pengarang: { in: [4, 9] } } } });
+
+    bentukRespons(await request(app).get('/api/koleksi?q=Si&searchBy=penulis'));
+    expect(db.pengarang.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { nama_pengarang: { startsWith: 'Si' } } })
+    );
+
+    bentukRespons(await request(app).get('/api/koleksi?q=sistem&searchBy=kategori'));
+    expect(kondisiTerakhir()).toEqual({ id_kategori: { in: [2] } });
+  });
+
+  it('tidak ada pengarang / kategori yang cocok -> kosong tanpa kueri koleksi', async () => {
+    db.koleksi.findMany.mockClear();
+    const a = await request(app).get('/api/koleksi?q=Tidakada&searchBy=penulis');
+    const b = await request(app).get('/api/koleksi?q=zzz&searchBy=kategori');
+    for (const res of [a, b]) {
+      bentukRespons(res);
+      expect(res.body.meta.total).toBe(0);
+      expect(res.body.meta.stats.filtered_eksemplar).toBeNull();
+    }
+    expect(db.koleksi.findMany).not.toHaveBeenCalled();
+  });
+
+  it('mode all: id tiap cabang digabung, unik, menurun; kueri utama hanya id halaman', async () => {
+    db.pengarang.findMany.mockResolvedValue([{ id_pengarang: 4 }]);
+    db.eksemplar.count.mockResolvedValue(12);
+    const idPerCabang = [[{ id_koleksi: 3 }, { id_koleksi: 10 }], [{ id_koleksi: 7 }], [{ id_koleksi: 10 }, { id_koleksi: 1 }], [{ id_koleksi: 5 }]];
+    db.koleksi.findMany.mockImplementation(async (arg) => {
+      if (arg.select) return idPerCabang.shift() ?? [];
+      return arg.where.id_koleksi.in.map(buku);
+    });
+
+    const res = await request(app).get(
+      '/api/koleksi?q=sistem&searchBy=all&page=2&limit=2&sampul=sudah&withEksemplarCount=1'
+    );
+    bentukRespons(res);
+
+    const kueriId = db.koleksi.findMany.mock.calls.filter(([arg]) => arg.select);
+    expect(kueriId).toHaveLength(4);
+    for (const [arg] of kueriId) {
+      // Saringan dasar (status aktif, sampul) ikut di tiap kueri id.
+      expect(arg.where.AND.slice(0, 2)).toEqual([
+        { OR: [{ status_aktif: true }, { status_aktif: null }] },
+        { AND: [{ sampul: { not: null } }, { sampul: { not: '' } }] },
+      ]);
+    }
+    expect(kueriId.map(([arg]) => arg.where.AND[2])).toEqual([
+      { judul: { search: '+sistem*' } },
+      { penerbit: { search: '+sistem*' } },
+      { koleksi_pengarang: { some: { id_pengarang: { in: [4] } } } },
+      {
+        OR: [
+          { kode_koleksi: { startsWith: 'sistem' } },
+          { isbn: { startsWith: 'sistem' } },
+          { nomor_panggil: { startsWith: 'sistem' } },
+          { id_kategori: { in: [2] } },
+        ],
+      },
+    ]);
+
+    // Gabungan unik menurun: 10, 7, 5, 3, 1 -> halaman 2 (limit 2) = [5, 3].
+    expect(db.koleksi.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id_koleksi: { in: [5, 3] } } })
+    );
+    expect(res.body.data.map((b) => b.id_koleksi)).toEqual([5, 3]);
+    expect(res.body.meta).toMatchObject({ total: 5, page: 2, totalPages: 3 });
+    // Total = jumlah id unik; satu-satunya COUNT koleksi adalah statistik global (total_judul).
+    expect(db.koleksi.count).toHaveBeenCalledTimes(1);
+    expect(db.koleksi.count.mock.calls[0][0]).toEqual({
+      where: { OR: [{ status_aktif: true }, { status_aktif: null }] },
+    });
+    expect(db.eksemplar.count).toHaveBeenCalledWith({ where: { id_koleksi: { in: [10, 7, 5, 3, 1] } } });
+    expect(res.body.meta.stats.filtered_eksemplar).toBe(12);
+  });
+
+  it('mode all dengan kata pendek: judul awalan + kolom berindeks; halaman di luar jangkauan kosong', async () => {
+    db.koleksi.findMany.mockImplementation(async (arg) => (arg.select ? [{ id_koleksi: 2 }] : []));
+    const res = await request(app).get('/api/koleksi?q=LT&page=5');
+    bentukRespons(res);
+    const kueriId = db.koleksi.findMany.mock.calls.filter(([arg]) => arg.select);
+    expect(kueriId.map(([arg]) => arg.where.AND.at(-1))).toEqual([
+      { judul: { startsWith: 'LT' } },
+      {
+        OR: [
+          { kode_koleksi: { startsWith: 'LT' } },
+          { isbn: { startsWith: 'LT' } },
+          { nomor_panggil: { startsWith: 'LT' } },
+        ],
+      },
+    ]);
+    expect(db.pengarang.findMany).not.toHaveBeenCalled();
+    expect(res.body.data).toEqual([]);
+    expect(res.body.meta).toMatchObject({ total: 1, page: 5 });
+    expect(res.body.meta.stats.filtered_eksemplar).toBeNull();
+  });
+
+  it('jumlah eksemplar gabungan dihitung per potongan 5000 id', async () => {
+    const banyak = Array.from({ length: 12000 }, (_, i) => ({ id_koleksi: i + 1 }));
+    db.koleksi.findMany.mockImplementation(async (arg) => (arg.select ? banyak : []));
+    db.eksemplar.count.mockResolvedValue(100);
+    const res = await request(app).get('/api/koleksi?q=data&withEksemplarCount=1');
+    expect(res.body.meta.total).toBe(12000);
+    expect(db.eksemplar.count).toHaveBeenCalledTimes(3);
+    expect(res.body.meta.stats.filtered_eksemplar).toBe(300);
+  });
+
+  it('kategori baru dari form tambah koleksi mengosongkan cache kategori', async () => {
+    await request(app).get('/api/koleksi?kategori=Ilmu%20Komputer');
+    expect(db.kategori.findMany).toHaveBeenCalledTimes(1);
+    db.kategori.findUnique.mockResolvedValueOnce(null);
+    db.kategori.create.mockResolvedValueOnce({ id_kategori: 9, nama_kategori: 'Kategori Baru' });
+    db.koleksi.findUnique.mockResolvedValue(existingBookWithCopies);
+    const tambah = await request(app)
+      .post('/api/koleksi')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ ...baseBookPayload, kategori: 'Kategori Baru' });
+    expect(tambah.status).toBe(201);
+    expect(db.kategori.create).toHaveBeenCalledTimes(1);
+    await request(app).get('/api/koleksi?kategori=Ilmu%20Komputer');
+    expect(db.kategori.findMany).toHaveBeenCalledTimes(2);
   });
 });
