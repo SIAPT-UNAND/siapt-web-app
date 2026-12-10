@@ -2,6 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import prisma from '../lib/prisma.js';
+import {
+  cariIdKategori,
+  cariIdKategoriMengandung,
+  hapusCacheKategori,
+  siapkanKataKunci,
+} from '../services/pencarianKoleksi.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -149,6 +155,7 @@ const resolveKategoriId = async (id_kategori, kategoriName) => {
     const created = await prisma.kategori.create({
       data: { nama_kategori: cleanName, status_aktif: true },
     });
+    hapusCacheKategori();
     return created.id_kategori;
   }
 
@@ -159,6 +166,7 @@ const resolveKategoriId = async (id_kategori, kategoriName) => {
   const createdDefault = await prisma.kategori.create({
     data: { nama_kategori: 'Ilmu Komputer & Sistem Informasi', status_aktif: true },
   });
+  hapusCacheKategori();
   return createdDefault.id_kategori;
 };
 
@@ -444,6 +452,92 @@ const ambilStatistikGlobal = (showInactive) => {
   return entri.janji;
 };
 
+const INCLUDE_DAFTAR_KOLEKSI = {
+  kategori: true,
+  koleksi_pengarang: {
+    include: {
+      pengarang: true,
+    },
+    orderBy: {
+      urutan: 'asc',
+    },
+  },
+  eksemplar: {
+    orderBy: {
+      id_eksemplar: 'asc',
+    },
+  },
+};
+
+// Jumlah eksemplar dari daftar id koleksi hasil gabungan; dipecah agar IN (...) tidak terlalu panjang.
+const UKURAN_POTONGAN_ID = 5000;
+const hitungEksemplarDariId = async (daftarId) => {
+  let jumlah = 0;
+  for (let i = 0; i < daftarId.length; i += UKURAN_POTONGAN_ID) {
+    jumlah += await prisma.eksemplar.count({
+      where: { id_koleksi: { in: daftarId.slice(i, i + UKURAN_POTONGAN_ID) } },
+    });
+  }
+  return jumlah;
+};
+
+// Koleksi yang ditulis pengarang yang cocok. Dua langkah (cari id pengarang lewat FULLTEXT dulu)
+// agar MATCH tidak dievaluasi per baris koleksi di dalam subkueri relasi.
+const kondisiPengarang = async (kunci) => {
+  const pengarang = await prisma.pengarang.findMany({
+    where: {
+      nama_pengarang: kunci.fulltext ? { search: kunci.fulltext } : { startsWith: kunci.awalanLike },
+    },
+    select: { id_pengarang: true },
+  });
+  if (pengarang.length === 0) return null;
+  return {
+    koleksi_pengarang: { some: { id_pengarang: { in: pengarang.map((p) => p.id_pengarang) } } },
+  };
+};
+
+/**
+ * Menyusun kondisi pencarian teks per mode searchBy. Tiap elemen hasil adalah satu "cabang" yang
+ * bisa memakai indeks sendiri; hasil antar-cabang digabung dengan OR oleh pemanggil.
+ *
+ * Perubahan perilaku (uji beban T-01): judul, penerbit, dan nama pengarang dicari dengan FULLTEXT,
+ * yaitu "kata yang diawali kata kunci", bukan lagi "mengandung potongan kata di mana saja".
+ * Kode koleksi, ISBN, dan nomor panggil dicari dari awal teks (startsWith). Kata kunci yang
+ * semua katanya < 3 huruf (batas indeks FULLTEXT) jatuh ke pencarian awalan agar tetap ada hasil.
+ */
+const susunCabangPencarian = async (q, searchBy) => {
+  const kunci = siapkanKataKunci(q);
+  const teks = (kolom) =>
+    kunci.fulltext ? { [kolom]: { search: kunci.fulltext } } : { [kolom]: { startsWith: kunci.awalanLike } };
+  const ada = (...kondisi) => kondisi.filter(Boolean);
+
+  if (searchBy === 'judul') return [teks('judul')];
+  if (searchBy === 'penerbit') return [teks('penerbit')];
+  if (searchBy === 'isbn') return [{ isbn: { startsWith: kunci.awalanLike } }];
+  if (searchBy === 'penulis') return ada(await kondisiPengarang(kunci));
+  if (searchBy === 'kategori') {
+    const idKategori = await cariIdKategoriMengandung(prisma, kunci.awalan);
+    return idKategori.length > 0 ? [{ id_kategori: { in: idKategori } }] : [];
+  }
+
+  // Mode "all".
+  const [idKategori, pengarang] = await Promise.all([
+    cariIdKategoriMengandung(prisma, kunci.awalan),
+    kunci.fulltext ? kondisiPengarang(kunci) : null,
+  ]);
+  // Kolom ber-indeks B-tree digabung dalam satu cabang (MySQL dapat memakai index merge).
+  const kolomBerindeks = {
+    OR: [
+      { kode_koleksi: { startsWith: kunci.awalanLike } },
+      { isbn: { startsWith: kunci.awalanLike } },
+      { nomor_panggil: { startsWith: kunci.awalanLike } },
+      ...(idKategori.length > 0 ? [{ id_kategori: { in: idKategori } }] : []),
+    ],
+  };
+  // Kata kunci pendek: penerbit dan pengarang tidak berindeks B-tree, jadi hanya judul (awalan).
+  return ada(teks('judul'), kunci.fulltext ? teks('penerbit') : null, pengarang, kolomBerindeks);
+};
+
 // GET /api/koleksi
 export const getKoleksi = async (req, res, next) => {
   try {
@@ -456,23 +550,46 @@ export const getKoleksi = async (req, res, next) => {
       statusAktif,
       statusEksemplar,
       includeInactive,
+      withEksemplarCount,
       limit = 15,
       page = 1,
     } = req.query;
 
     const showInactive = includeInactive === 'true' || includeInactive === '1';
+    // Menghitung eksemplar hasil saringan mahal (JOIN eksemplar-koleksi, ±45% waktu DB saat uji
+    // beban). Hanya halaman pustakawan yang menampilkannya, jadi dihitung hanya bila diminta.
+    const hitungEksemplar = withEksemplarCount === 'true' || withEksemplarCount === '1';
     const baseConditions = showInactive
       ? []
       : [{ OR: [{ status_aktif: true }, { status_aktif: null }] }];
 
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
+    const skip = (parsedPage - 1) * take;
+
+    const kirimHasil = (items, total, statistik, filteredEksemplar) =>
+      res.status(200).json({
+        success: true,
+        meta: {
+          total,
+          page: parsedPage,
+          limit: take,
+          totalPages: Math.max(1, Math.ceil(total / take)),
+          stats: { ...statistik, filtered_eksemplar: filteredEksemplar },
+        },
+        data: items.map(formatKoleksi),
+      });
+    const kirimKosong = async () =>
+      kirimHasil([], 0, await ambilStatistikGlobal(showInactive), hitungEksemplar ? 0 : null);
+
+    // Saringan non-teks. Ikut diterapkan di setiap kueri id cabang pencarian (lihat di bawah).
     const andConditions = [];
 
     if (kategori && kategori !== 'Semua') {
-      andConditions.push({
-        kategori: {
-          nama_kategori: { equals: kategori },
-        },
-      });
+      // Disaring lewat id_kategori (berindeks), bukan JOIN ke kategori.nama_kategori.
+      const idKategori = await cariIdKategori(prisma, kategori);
+      if (idKategori === null) return await kirimKosong();
+      andConditions.push({ id_kategori: idKategori });
     }
 
     if (onlyAvailable === 'true' || onlyAvailable === '1') {
@@ -526,114 +643,72 @@ export const getKoleksi = async (req, res, next) => {
       });
     }
 
-    if (q && q.trim()) {
-      const query = q.trim();
+    const saringanDasar = [...baseConditions, ...andConditions];
+    const adaKataKunci = Boolean(q && String(q).trim());
+    const hasFilter = andConditions.length > 0 || adaKataKunci;
 
-      if (searchBy === 'judul') {
-        andConditions.push({ judul: { contains: query } });
-      } else if (searchBy === 'penulis') {
-        andConditions.push({
-          koleksi_pengarang: {
-            some: {
-              pengarang: {
-                nama_pengarang: { contains: query },
-              },
-            },
-          },
-        });
-      } else if (searchBy === 'isbn') {
-        andConditions.push({ isbn: { contains: query } });
-      } else if (searchBy === 'penerbit') {
-        andConditions.push({ penerbit: { contains: query } });
-      } else if (searchBy === 'kategori') {
-        andConditions.push({
-          kategori: {
-            nama_kategori: { contains: query },
-          },
-        });
-      } else {
-        andConditions.push({
-          OR: [
-            { judul: { contains: query } },
-            { kode_koleksi: { contains: query } },
-            { isbn: { contains: query } },
-            { penerbit: { contains: query } },
-            { nomor_panggil: { contains: query } },
-            {
-              kategori: {
-                nama_kategori: { contains: query },
-              },
-            },
-            {
-              koleksi_pengarang: {
-                some: {
-                  pengarang: {
-                    nama_pengarang: { contains: query },
-                  },
-                },
-              },
-            },
-          ],
-        });
-      }
+    // Pencarian teks dipecah menjadi beberapa "cabang" yang masing-masing bisa memakai indeks.
+    // Hasil cabang digabung (OR). Kata kunci ada tetapi tidak ada cabang = pasti tidak ada hasil.
+    const cabang = adaKataKunci ? await susunCabangPencarian(String(q), searchBy) : [];
+    if (adaKataKunci && cabang.length === 0) return await kirimKosong();
+
+    if (cabang.length <= 1) {
+      // Satu kondisi saja: cukup satu kueri halaman + COUNT seperti biasa.
+      const kondisi = [...saringanDasar, ...cabang];
+      const whereClause = kondisi.length > 0 ? { AND: kondisi } : {};
+      const [items, filteredTotal, statistik, filteredEksemplar] = await Promise.all([
+        prisma.koleksi.findMany({
+          where: whereClause,
+          include: INCLUDE_DAFTAR_KOLEKSI,
+          skip,
+          take,
+          orderBy: { id_koleksi: 'desc' },
+        }),
+        // Tanpa saringan, total = total_judul dari statistik global.
+        hasFilter ? prisma.koleksi.count({ where: whereClause }) : null,
+        ambilStatistikGlobal(showInactive),
+        hasFilter && hitungEksemplar
+          ? prisma.eksemplar.count({ where: { koleksi: whereClause } })
+          : null,
+      ]);
+      // Tanpa saringan, jumlah eksemplar = total_eksemplar global (sudah ada di cache, tanpa kueri).
+      // Dengan saringan tetapi tidak diminta: null (katalog publik/anggota tidak menampilkannya).
+      return kirimHasil(
+        items,
+        filteredTotal ?? statistik.total_judul,
+        statistik,
+        hasFilter ? filteredEksemplar : statistik.total_eksemplar
+      );
     }
 
-    const combinedConditions = [...baseConditions, ...andConditions];
-    const whereClause = combinedConditions.length > 0 ? { AND: combinedConditions } : {};
-    const hasFilter = andConditions.length > 0;
-
-    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
-    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
-    const skip = (parsedPage - 1) * take;
-
-    const [items, filteredTotal, statistik, filteredEksemplar] = await Promise.all([
-      prisma.koleksi.findMany({
-        where: whereClause,
-        include: {
-          kategori: true,
-          koleksi_pengarang: {
-            include: {
-              pengarang: true,
-            },
-            orderBy: {
-              urutan: 'asc',
-            },
-          },
-          eksemplar: {
-            orderBy: {
-              id_eksemplar: 'asc',
-            },
-          },
-        },
-        skip,
-        take,
-        orderBy: {
-          id_koleksi: 'desc',
-        },
-      }),
-      // Tanpa saringan, total = total_judul dari statistik global.
-      hasFilter ? prisma.koleksi.count({ where: whereClause }) : null,
+    // Beberapa cabang (mode "all"): MATCH di dalam OR membuat MySQL memindai seluruh tabel, jadi
+    // tiap cabang diambil id-nya sendiri (dengan saringan dasar), digabung, diurutkan menurun,
+    // lalu kueri utama hanya mengambil id halaman yang diminta.
+    const [hasilCabang, statistik] = await Promise.all([
+      Promise.all(
+        cabang.map((kondisi) =>
+          prisma.koleksi.findMany({
+            where: { AND: [...saringanDasar, kondisi] },
+            select: { id_koleksi: true },
+          })
+        )
+      ),
       ambilStatistikGlobal(showInactive),
-      hasFilter ? prisma.eksemplar.count({ where: { koleksi: whereClause } }) : null,
     ]);
+    const semuaId = [...new Set(hasilCabang.flat().map((b) => b.id_koleksi))].sort((a, b) => b - a);
+    const idHalaman = semuaId.slice(skip, skip + take);
 
-    const total = filteredTotal ?? statistik.total_judul;
-    const formattedData = items.map(formatKoleksi);
-
-    res.status(200).json({
-      success: true,
-      meta: {
-        total,
-        page: parsedPage,
-        limit: take,
-        totalPages: Math.max(1, Math.ceil(total / take)),
-        stats: {
-          ...statistik,
-          filtered_eksemplar: filteredEksemplar ?? statistik.total_eksemplar,
-        },
-      },
-      data: formattedData,
-    });
+    const [items, filteredEksemplar] = await Promise.all([
+      idHalaman.length > 0
+        ? prisma.koleksi.findMany({
+            where: { id_koleksi: { in: idHalaman } },
+            include: INCLUDE_DAFTAR_KOLEKSI,
+            orderBy: { id_koleksi: 'desc' },
+          })
+        : [],
+      hitungEksemplar ? hitungEksemplarDariId(semuaId) : null,
+    ]);
+    return kirimHasil(items, semuaId.length, statistik, filteredEksemplar);
   } catch (error) {
     next(error);
   }

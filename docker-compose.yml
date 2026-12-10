@@ -48,6 +48,9 @@ services:
   db:
     image: mysql:8.4
     restart: unless-stopped
+    # Bawaan 128 MB lebih kecil dari data + indeks (±136 MB pada uji beban), jadi halaman tabel
+    # terus dibaca ulang dari disk. 512 MB menampung seluruhnya beserta indeks FULLTEXT baru.
+    command: ["--innodb-buffer-pool-size=512M"]
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-siapt}
       MYSQL_USER: ${MYSQL_USER:-siapt}

@@ -26,6 +26,26 @@ export class PeminjamanError extends Error {
 
 export const tanggalHariIni = tanggalWib;
 
+/**
+ * Jumlah eksemplar yang sedang dipinjam anggota. Peminjaman anggota disaring dulu lewat indeks
+ * id_anggota (biasanya hanya puluhan baris), lalu detailnya dihitung lewat indeks
+ * (status, id_peminjaman). Filter relasi `peminjaman: { id_anggota }` membuat MySQL memindai
+ * semua detail berstatus DIPINJAM (±86 rb baris pada uji beban).
+ */
+export const hitungPinjamanAktifAnggota = async (db, idAnggota) => {
+  const pinjaman = await db.peminjaman.findMany({
+    where: { id_anggota: idAnggota },
+    select: { id_peminjaman: true },
+  });
+  if (pinjaman.length === 0) return 0;
+  return db.detailPeminjaman.count({
+    where: {
+      status: STATUS_DETAIL_PEMINJAMAN.DIPINJAM,
+      id_peminjaman: { in: pinjaman.map((p) => p.id_peminjaman) },
+    },
+  });
+};
+
 export const formatTanggal = (tanggal) => (tanggal ? tanggal.toISOString().slice(0, 10) : null);
 
 /**
@@ -166,12 +186,7 @@ export const periksaSyaratPeminjaman = async (
   }
 
   const ketentuan = await ambilKetentuan(db);
-  const pinjamanAktif = await db.detailPeminjaman.count({
-    where: {
-      status: STATUS_DETAIL_PEMINJAMAN.DIPINJAM,
-      peminjaman: { id_anggota: idAnggota },
-    },
-  });
+  const pinjamanAktif = await hitungPinjamanAktifAnggota(db, idAnggota);
   if (pinjamanAktif >= ketentuan.maks_pinjam) {
     throw new PeminjamanError(
       422,
@@ -471,9 +486,7 @@ const cariAnggotaByPengenal = async (pengenal) => {
 export const ringkasanAnggota = async (pengenal) => {
   const anggota = await cariAnggotaByPengenal(pengenal);
   const [pinjamanAktif, denda, ketentuan] = await Promise.all([
-    prisma.detailPeminjaman.count({
-      where: { status: STATUS_DETAIL_PEMINJAMAN.DIPINJAM, peminjaman: { id_anggota: anggota.id_pengguna } },
-    }),
+    hitungPinjamanAktifAnggota(prisma, anggota.id_pengguna),
     ambilRingkasanDendaBelumLunas(prisma, anggota.id_pengguna),
     ambilKetentuan(),
   ]);

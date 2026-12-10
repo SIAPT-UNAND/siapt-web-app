@@ -67,6 +67,8 @@ beforeEach(() => {
   db.eksemplar.findFirst.mockResolvedValue(eksemplar);
   db.eksemplar.updateMany.mockResolvedValue({ count: 1 });
   db.konfigurasiSistem.findMany.mockResolvedValue(konfigurasi);
+  // Hitung pinjaman aktif: peminjaman anggota dulu, lalu detail berstatus DIPINJAM.
+  db.peminjaman.findMany.mockResolvedValue([{ id_peminjaman: 1 }]);
   db.detailPeminjaman.count.mockResolvedValue(0);
   db.detailPeminjaman.updateMany.mockResolvedValue({ count: 1 });
   db.peminjaman.findUnique.mockResolvedValue(null);
@@ -881,5 +883,30 @@ describe('UC-09 pratinjau buku', () => {
     db.koleksi.findUnique.mockResolvedValue(null);
     const res = await lihatBuku('XXX');
     expect(res.status).toBe(404);
+  });
+});
+
+describe('hitungPinjamanAktifAnggota (indeks status, id_peminjaman)', () => {
+  it('menyaring peminjaman anggota dulu, lalu menghitung detail DIPINJAM pada id tersebut', async () => {
+    const { hitungPinjamanAktifAnggota } = await import('../services/peminjaman.service.js');
+    db.peminjaman.findMany.mockResolvedValue([{ id_peminjaman: 4 }, { id_peminjaman: 9 }]);
+    db.detailPeminjaman.count.mockResolvedValue(2);
+
+    expect(await hitungPinjamanAktifAnggota(db, 3)).toBe(2);
+    expect(db.peminjaman.findMany).toHaveBeenCalledWith({
+      where: { id_anggota: 3 },
+      select: { id_peminjaman: true },
+    });
+    expect(db.detailPeminjaman.count).toHaveBeenCalledWith({
+      where: { status: 'DIPINJAM', id_peminjaman: { in: [4, 9] } },
+    });
+  });
+
+  it('anggota tanpa riwayat peminjaman -> 0 tanpa menghitung detail', async () => {
+    const { hitungPinjamanAktifAnggota } = await import('../services/peminjaman.service.js');
+    db.peminjaman.findMany.mockResolvedValue([]);
+    db.detailPeminjaman.count.mockClear();
+    expect(await hitungPinjamanAktifAnggota(db, 3)).toBe(0);
+    expect(db.detailPeminjaman.count).not.toHaveBeenCalled();
   });
 });

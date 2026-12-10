@@ -36,6 +36,7 @@ model Pengarang {
   nama_pengarang    String             @db.VarChar(255)
   koleksi_pengarang KoleksiPengarang[]
 
+  @@fulltext([nama_pengarang], map: "pengarang_nama_pengarang_ft")
   @@map("pengarang")
 }
 
@@ -120,6 +121,13 @@ model Koleksi {
   usulan_koleksi    UsulanKoleksi[]
 
   @@index([id_kategori])
+  // Pencarian katalog: FULLTEXT per kolom (MATCH(judul) hanya memakai indeks yang daftar kolomnya
+  // persis sama), B-tree untuk pencarian awalan (startsWith) pada judul, ISBN, dan nomor panggil.
+  @@fulltext([judul], map: "koleksi_judul_ft")
+  @@fulltext([penerbit], map: "koleksi_penerbit_ft")
+  @@index([judul])
+  @@index([isbn])
+  @@index([nomor_panggil])
   @@map("koleksi")
 }
 
@@ -278,6 +286,8 @@ model DetailPeminjaman {
   @@index([id_peminjaman])
   @@index([id_eksemplar])
   @@index([id_pustakawan_pengembalian])
+  // Hitung pinjaman aktif: saring status detail lalu cocokkan ke peminjaman tanpa membaca baris tabel.
+  @@index([status, id_peminjaman])
   @@map("detail_peminjaman")
 }
 
