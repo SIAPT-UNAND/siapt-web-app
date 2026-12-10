@@ -404,6 +404,46 @@ export const getFormOptions = async (req, res, next) => {
   }
 };
 
+// Statistik global katalog sama untuk semua pengunjung, tetapi menghitungnya memindai seluruh
+// eksemplar (±1,4 dtk pada 150 rb judul). Disimpan 60 dtk; janji yang sedang berjalan dipakai
+// bersama supaya permintaan serentak tidak menghitung ulang.
+const STATISTIK_TTL_MS = 60_000;
+const cacheStatistik = new Map();
+export const hapusCacheStatistikKatalog = () => cacheStatistik.clear();
+
+const hitungStatistikGlobal = async (showInactive) => {
+  const [totalJudul, [eks] = []] = await Promise.all([
+    prisma.koleksi.count(
+      showInactive ? undefined : { where: { OR: [{ status_aktif: true }, { status_aktif: null }] } }
+    ),
+    showInactive
+      ? prisma.$queryRaw`
+          SELECT COUNT(*) AS total, SUM(status = 'TERSEDIA' OR status IS NULL) AS tersedia
+          FROM eksemplar`
+      : prisma.$queryRaw`
+          SELECT COUNT(*) AS total, SUM(e.status = 'TERSEDIA' OR e.status IS NULL) AS tersedia
+          FROM eksemplar e JOIN koleksi k ON k.id_koleksi = e.id_koleksi
+          WHERE k.status_aktif = 1 OR k.status_aktif IS NULL`,
+  ]);
+  return {
+    total_judul: totalJudul,
+    total_eksemplar: Number(eks?.total ?? 0),
+    stok_tersedia: Number(eks?.tersedia ?? 0),
+  };
+};
+
+const ambilStatistikGlobal = (showInactive) => {
+  const kunci = showInactive ? 'semua' : 'aktif';
+  const ada = cacheStatistik.get(kunci);
+  if (ada && ada.kedaluwarsa > Date.now()) return ada.janji;
+  const entri = { janji: hitungStatistikGlobal(showInactive), kedaluwarsa: Date.now() + STATISTIK_TTL_MS };
+  cacheStatistik.set(kunci, entri);
+  entri.janji.catch(() => {
+    if (cacheStatistik.get(kunci) === entri) cacheStatistik.delete(kunci);
+  });
+  return entri.janji;
+};
+
 // GET /api/koleksi
 export const getKoleksi = async (req, res, next) => {
   try {
@@ -540,27 +580,13 @@ export const getKoleksi = async (req, res, next) => {
 
     const combinedConditions = [...baseConditions, ...andConditions];
     const whereClause = combinedConditions.length > 0 ? { AND: combinedConditions } : {};
-    const baseWhereClause = baseConditions.length > 0 ? { AND: baseConditions } : {};
     const hasFilter = andConditions.length > 0;
-    const hasBaseFilter = baseConditions.length > 0;
 
     const parsedPage = Math.max(1, parseInt(page, 10) || 1);
     const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
     const skip = (parsedPage - 1) * take;
-    const canCountEksemplar = typeof prisma.eksemplar?.count === 'function';
 
-    const tersediaWhereClause = hasBaseFilter
-      ? { AND: [{ OR: [{ status: 'TERSEDIA' }, { status: null }] }, { koleksi: baseWhereClause }] }
-      : { OR: [{ status: 'TERSEDIA' }, { status: null }] };
-
-    const [
-      items,
-      total,
-      totalJudulAll,
-      totalEksemplarAll,
-      totalTersediaAll,
-      filteredEksemplarCount,
-    ] = await Promise.all([
+    const [items, filteredTotal, statistik, filteredEksemplar] = await Promise.all([
       prisma.koleksi.findMany({
         where: whereClause,
         include: {
@@ -585,29 +611,14 @@ export const getKoleksi = async (req, res, next) => {
           id_koleksi: 'desc',
         },
       }),
-      prisma.koleksi.count({ where: whereClause }),
-      hasFilter ? prisma.koleksi.count({ where: baseWhereClause }) : Promise.resolve(null),
-      canCountEksemplar
-        ? prisma.eksemplar.count(hasBaseFilter ? { where: { koleksi: baseWhereClause } } : undefined)
-        : Promise.resolve(null),
-      canCountEksemplar
-        ? prisma.eksemplar.count({ where: tersediaWhereClause })
-        : Promise.resolve(null),
-      canCountEksemplar && hasFilter
-        ? prisma.eksemplar.count({ where: { koleksi: whereClause } })
-        : Promise.resolve(null),
+      // Tanpa saringan, total = total_judul dari statistik global.
+      hasFilter ? prisma.koleksi.count({ where: whereClause }) : null,
+      ambilStatistikGlobal(showInactive),
+      hasFilter ? prisma.eksemplar.count({ where: { koleksi: whereClause } }) : null,
     ]);
 
+    const total = filteredTotal ?? statistik.total_judul;
     const formattedData = items.map(formatKoleksi);
-    const fallbackTotalEks = formattedData.reduce((sum, b) => sum + (b.total_stok || 0), 0);
-    const fallbackTersediaEks = formattedData.reduce((sum, b) => sum + (b.stok_tersedia || 0), 0);
-
-    const resolvedTotalJudul = hasFilter ? (totalJudulAll ?? total) : total;
-    const resolvedTotalEks = totalEksemplarAll ?? fallbackTotalEks;
-    const resolvedTersediaEks = totalTersediaAll ?? fallbackTersediaEks;
-    const resolvedFilteredEks = hasFilter
-      ? (filteredEksemplarCount ?? fallbackTotalEks)
-      : resolvedTotalEks;
 
     res.status(200).json({
       success: true,
@@ -617,10 +628,8 @@ export const getKoleksi = async (req, res, next) => {
         limit: take,
         totalPages: Math.max(1, Math.ceil(total / take)),
         stats: {
-          total_judul: resolvedTotalJudul,
-          total_eksemplar: resolvedTotalEks,
-          stok_tersedia: resolvedTersediaEks,
-          filtered_eksemplar: resolvedFilteredEks,
+          ...statistik,
+          filtered_eksemplar: filteredEksemplar ?? statistik.total_eksemplar,
         },
       },
       data: formattedData,
