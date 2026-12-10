@@ -214,8 +214,11 @@ tidak tercampur:
 
 | Environment | Variables | Secrets |
 |---|---|---|
-| `staging` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT` | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` |
-| `production` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT` | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` |
+| `staging` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
+| `production` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
+
+`WA_NUMBER` adalah nomor WhatsApp Pustakawan (kode negara, hanya angka). Jika kosong,
+tombol WhatsApp pada chatbot tidak muncul, sehingga deployment gagal bila variabel ini belum diisi.
 
 Docker Compose menjalankan tiga service:
 

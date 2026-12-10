@@ -21,8 +21,17 @@ export function isProduction() {
 }
 
 // Nomor WhatsApp Pustakawan/Admin dari WA_NUMBER di backend/app/.env (hanya digit dengan kode negara).
+let sudahPeringatWa = false;
 export function getWhatsAppNumber() {
-  return String(process.env.WA_NUMBER || '').replace(/\D/g, '');
+  let nomor = String(process.env.WA_NUMBER || '').replace(/\D/g, '');
+  // wa.me hanya menerima format internasional: 0812xxxx atau 812xxxx diubah menjadi 62812xxxx
+  if (nomor.startsWith('0')) nomor = `62${nomor.slice(1)}`;
+  else if (nomor.startsWith('8')) nomor = `62${nomor}`;
+  if (!nomor && !sudahPeringatWa) {
+    sudahPeringatWa = true;
+    console.warn('[chatbot] WA_NUMBER kosong: tombol WhatsApp Pustakawan tidak akan muncul.');
+  }
+  return nomor;
 }
 
 export function getGeminiConfig() {
