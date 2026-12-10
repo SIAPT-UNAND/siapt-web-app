@@ -57,6 +57,7 @@ const db = vi.hoisted(() => ({
 vi.mock('../lib/prisma.js', () => ({ default: db, prisma: db }));
 
 const { default: app } = await import('../app.js');
+const { hapusCacheStatistikKatalog } = await import('./koleksi.controller.js');
 
 const baseBookPayload = {
   judul: 'Clean Code',
@@ -101,6 +102,7 @@ const memberUser = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  hapusCacheStatistikKatalog();
   db.pengguna.findUnique.mockImplementation(async ({ where }) => {
     if (where?.pengenal === librarianUser.pengenal) return librarianUser;
     if (where?.pengenal === memberUser.pengenal) return memberUser;
@@ -377,12 +379,11 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
     expect(errRes.status).toBe(500);
 
     // Verifikasi batas limit aman (maks 100), sanitasi page negatif, dan statistik global pada meta
+    hapusCacheStatistikKatalog();
     db.koleksi.findMany.mockResolvedValueOnce([existingBookWithCopies]);
     db.koleksi.count.mockResolvedValueOnce(1000).mockResolvedValueOnce(2500);
-    db.eksemplar.count
-      .mockResolvedValueOnce(5000)
-      .mockResolvedValueOnce(4200)
-      .mockResolvedValueOnce(1800);
+    db.$queryRaw.mockResolvedValueOnce([{ total: 5000n, tersedia: 4200n }]);
+    db.eksemplar.count.mockResolvedValueOnce(1800);
 
     const pagedRes = await request(app).get('/api/koleksi?page=3&limit=9999&q=Algoritma');
     expect(pagedRes.status).toBe(200);
@@ -400,6 +401,18 @@ describe('Koleksi read endpoints (kategori, opsi-form, list, detail)', () => {
         stok_tersedia: 4200,
         filtered_eksemplar: 1800,
       },
+    });
+
+    // Statistik global disimpan sementara: permintaan berikutnya tidak menghitung ulang,
+    // dan tanpa saringan total diambil dari statistik itu.
+    const panggilanRaw = db.$queryRaw.mock.calls.length;
+    db.koleksi.findMany.mockResolvedValueOnce([]);
+    const cachedRes = await request(app).get('/api/koleksi');
+    expect(db.$queryRaw.mock.calls.length).toBe(panggilanRaw);
+    expect(cachedRes.body.meta).toMatchObject({
+      total: 2500,
+      totalPages: 167,
+      stats: { total_judul: 2500, total_eksemplar: 5000, stok_tersedia: 4200, filtered_eksemplar: 5000 },
     });
 
     // Verifikasi filter sampul=belum, sampul=sudah, serta filter aktif vs includeInactive
@@ -788,6 +801,26 @@ describe('Koleksi write validation and CRUD flows', () => {
         data: { status_aktif: false },
       })
     );
+  });
+
+  it('menghitung ulang statistik katalog setelah koleksi berhasil diubah, bukan setelah gagal', async () => {
+    await request(app).get('/api/koleksi');
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+
+    await request(app)
+      .patch('/api/koleksi/1/status')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ status_aktif: 'tidak' });
+    await request(app).get('/api/koleksi');
+    expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+
+    db.koleksi.findUnique.mockResolvedValueOnce({ id_koleksi: 1 });
+    await request(app)
+      .patch('/api/koleksi/1/status')
+      .set('x-pengenal', librarianUser.pengenal)
+      .send({ status_aktif: false });
+    await request(app).get('/api/koleksi');
+    expect(db.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('DELETE /api/koleksi/:id returns 404 when collection does not exist', async () => {

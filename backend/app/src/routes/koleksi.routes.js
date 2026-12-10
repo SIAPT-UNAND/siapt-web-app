@@ -10,11 +10,22 @@ import {
   updateKoleksi,
   updateKoleksiStatus,
   deleteKoleksi,
+  hapusCacheStatistikKatalog,
 } from '../controllers/koleksi.controller.js';
 import { penggunaSementara, hanyaPeran } from '../middleware/penggunaSementara.js';
 import { ROLE } from '../constants/status.js';
 
 const router = Router();
+
+// Perubahan koleksi oleh pustakawan langsung terlihat di statistik katalog.
+router.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    res.on('finish', () => {
+      if (res.statusCode < 400) hapusCacheStatistikKatalog();
+    });
+  }
+  next();
+});
 
 router.get('/kategori', getKategoriList);
 router.get('/opsi-form', getFormOptions);

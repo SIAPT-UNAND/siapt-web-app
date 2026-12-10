@@ -1,5 +1,6 @@
 services:
   app:
+    image: ${APP_IMAGE:-siapt-unand:local}
     build:
       context: .
       dockerfile: Dockerfile
