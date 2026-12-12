@@ -1,8 +1,12 @@
-# SIAPT UNAND
+<div align="center">
+  <img width="180" height="180" alt="siapt_logo" src="https://github.com/user-attachments/assets/ee1c5e8c-fd78-4c62-a4a9-e07a28379152" />
+  
+  # SIAPT UNAND
 
-Sistem Informasi Perpustakaan Terpadu Universitas Andalas untuk mendukung
-pengelolaan layanan perpustakaan, koleksi, sirkulasi, repositori, dan
-integrasi data antar sistem.
+  Sistem Informasi Perpustakaan Terpadu Universitas Andalas untuk mendukung
+  pengelolaan layanan perpustakaan, koleksi, sirkulasi, repositori, dan
+  integrasi data antar sistem.
+</div>
 
 ## Struktur Proyek
 
