@@ -7,7 +7,7 @@
 import '../src/config/database.js';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hostDatabase, periksaTarget } from '../prisma/data-uji/rencana.js';
+import { hostDatabase, periksaTarget } from './data-uji/rencana.js';
 
 const masalah = periksaTarget({
   nodeEnv: process.env.NODE_ENV,

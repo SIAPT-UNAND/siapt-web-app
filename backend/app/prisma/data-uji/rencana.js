@@ -21,7 +21,7 @@ export const PENANDA = {
 export const PANJANG_MIN_KATA_SANDI = 8;
 
 // ---------------------------------------------------------------------------
-// Pengaman target database (dipakai seed-uji.js dan scripts/db-reset.js)
+// Pengaman target database (dipakai seed-uji.js dan db-reset.js)
 // ---------------------------------------------------------------------------
 export const HOST_LOKAL = ['localhost', '127.0.0.1', '::1'];
 
