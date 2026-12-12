@@ -1,0 +1,17 @@
+{
+	servers {
+		# Teruskan IP pengguna dari reverse proxy di host (port Caddy hanya bind ke loopback)
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	header {
+		-X-Powered-By
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+	}
+
+	reverse_proxy app:8080
+}

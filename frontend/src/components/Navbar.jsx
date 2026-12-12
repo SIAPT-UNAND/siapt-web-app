@@ -1,6 +1,7 @@
 export default function Navbar({
   currentUser,
   onToggleSidebar,
+  sidebarOpen,
   onLogout,
 }) {
   return (
@@ -9,7 +10,9 @@ export default function Navbar({
         <button
           className="menu-toggle-btn"
           onClick={onToggleSidebar}
-          aria-label="Toggle Sidebar"
+          aria-label={sidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+          aria-expanded={sidebarOpen}
+          aria-controls="portal-sidebar"
           type="button"
         >
           <svg
@@ -30,19 +33,11 @@ export default function Navbar({
 
         <div className="brand-logo">
           <div className="brand-badge-icon">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
+            <img
+              src="/siapt_logo.png"
+              alt="Logo SIAPT UNAND"
+              className="brand-logo-img"
+            />
           </div>
           <div className="brand-text">
             <span className="brand-title">SIAPT UNAND</span>
@@ -56,13 +51,13 @@ export default function Navbar({
           <>
             {/* Indikator Peran Tetap (Fixed Role Badge) */}
             <div className="current-role-badge">
-              <span className="role-badge-label">Peran:</span>
+              <span className="role-badge-label">Peran</span>
               <span className={`role-pill role-${currentUser.role.toLowerCase()}`}>
                 {currentUser.role}
               </span>
             </div>
 
-            <div className="user-profile-badge">
+            <div className="user-profile-badge" title={currentUser.nama}>
               <div className="user-avatar">
                 {currentUser.nama.charAt(0).toUpperCase()}
               </div>

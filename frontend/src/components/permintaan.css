@@ -1,0 +1,190 @@
+/* Badge status (dipakai widget chatbot dan halaman Pustakawan) */
+.permintaan-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-badge);
+  font-weight: 700;
+  background-color: var(--color-border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.permintaan-badge.baru { background-color: var(--sky); color: var(--sky-text); }
+.permintaan-badge.diproses { background-color: var(--amber-bg); color: var(--amber-text); }
+.permintaan-badge.selesai { background-color: var(--green-bg-soft); color: var(--green-primary); }
+.permintaan-badge.ditolak { background-color: var(--red-bg); color: var(--red-text); }
+
+/* Kartu permintaan (tab Permintaan Saya) */
+.permintaan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.permintaan-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.permintaan-time {
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
+}
+
+.permintaan-isi {
+  margin: 0;
+  font-size: var(--font-size-data);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-main);
+}
+
+.permintaan-menunggu {
+  margin: 0;
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.permintaan-reply {
+  padding: 10px 12px;
+  background-color: var(--green-bg-soft);
+  border: 1px solid var(--green-border-soft);
+  border-radius: var(--radius-field);
+}
+
+.permintaan-reply-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--font-size-badge);
+  color: var(--text-muted);
+}
+
+.permintaan-reply-meta strong {
+  color: var(--green-dark);
+}
+
+.permintaan-reply-text {
+  margin: 6px 0 0;
+  font-size: var(--font-size-note);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-main);
+}
+
+/* Halaman Pustakawan: antrian dan detail permintaan di dalam modal */
+.permintaan-lama {
+  color: var(--amber-text);
+  font-weight: 700;
+}
+
+.permintaan-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.permintaan-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-size-note);
+  color: var(--text-muted);
+}
+
+.permintaan-meta-row strong {
+  color: var(--text-main);
+}
+
+.permintaan-box {
+  padding: 12px;
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  font-size: var(--font-size-note);
+  line-height: 1.5;
+}
+
+.permintaan-box h4 {
+  margin: 0 0 6px;
+  font-size: var(--font-size-badge);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--green-dark);
+}
+
+.permintaan-box p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.permintaan-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.permintaan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-border);
+}
+
+.permintaan-textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.permintaan-faq-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background-color: var(--green-bg-soft);
+  border: 1px solid var(--green-border-soft);
+  border-radius: var(--radius-panel);
+}
+
+.permintaan-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--font-size-note);
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.permintaan-check input {
+  margin-top: 3px;
+}
+
+.permintaan-locked {
+  margin: 0;
+  padding: 10px 12px;
+  background-color: var(--color-border-subtle);
+  border-radius: var(--radius-panel);
+  font-size: var(--font-size-note);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.permintaan-isi-cell {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}

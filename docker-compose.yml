@@ -1,0 +1,74 @@
+services:
+  app:
+    image: ${APP_IMAGE:-siapt-unand:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      NODE_ENV: production
+      DB_HOST: db
+      DB_PORT: ${MYSQL_PORT:-3306}
+      DB_NAME: ${MYSQL_DATABASE:-siapt}
+      DB_USER: ${MYSQL_USER:-siapt}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      WA_NUMBER: ${WA_NUMBER:-}
+      SEED_ON_START: ${SEED_ON_START:-false}
+      ADMIN_PENGENAL: ${ADMIN_PENGENAL:-}
+      ADMIN_KATA_SANDI: ${ADMIN_KATA_SANDI:-}
+      ADMIN_NAMA: ${ADMIN_NAMA:-}
+    volumes:
+      - siapt_upload:/app/backend/app/public/upload
+      - siapt_denda:/app/backend/app/public/denda
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    # Bawaan 128 MB lebih kecil dari data + indeks (±136 MB pada uji beban), jadi halaman tabel
+    # terus dibaca ulang dari disk. 512 MB menampung seluruhnya beserta indeks FULLTEXT baru.
+    command:
+      - --innodb-buffer-pool-size=512M
+      - --port=${MYSQL_PORT:-3306}
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-siapt}
+      MYSQL_USER: ${MYSQL_USER:-siapt}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DB_PORT: ${MYSQL_PORT:-3306}
+    volumes:
+      - siapt_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -P $${DB_PORT} -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  siapt_mysql:
+  siapt_upload:
+  siapt_denda:
