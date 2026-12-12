@@ -18,8 +18,7 @@
     "seed": "npm run generate && node prisma/seed.js && node prisma/run-seeders.js",
     "studio": "node scripts/prisma-cli.js studio",
     "seed:auth-chatbot": "node scripts/seed-auth-chatbot.mjs",
-    "seed:uji": "node prisma/seed-uji.js",
-    "import:slims": "node scripts/import-slims.mjs"
+    "seed:uji": "node prisma/seed-uji.js"
   },
   "prisma": {
     "seed": "npm run seed"
