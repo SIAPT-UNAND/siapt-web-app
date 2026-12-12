@@ -74,7 +74,7 @@ Sesuaikan nilai database pada `backend/app/.env`:
 | Variabel | Contoh | Keterangan |
 |---|---|---|
 | `DB_HOST` | `localhost` | Host MySQL lokal |
-| `DB_PORT` | `3306` | Port MySQL |
+| `DB_PORT` | `3306` | Port MySQL untuk backend lokal |
 | `DB_NAME` | `siapt` | Nama database |
 | `DB_USER` | `siapt` | Pengguna MySQL |
 | `DB_PASSWORD` | `<password>` | Password pengguna MySQL |
@@ -181,35 +181,41 @@ Response error menggunakan format:
 
 Endpoint pemeriksaan kesehatan layanan tersedia di `/api/health`.
 
-## Kontribusi
-
 ## CI/CD dan Deployment
 
-Pipeline GitHub Actions menjalankan CI lint, test, coverage minimum 75%, build
-frontend, dan build Docker untuk Pull Request ke `main` atau `staging` serta
-push branch `feat/*`, `fix/*`, `chore/*`, `test/*`, dan `docs/*`.
+### Alur CI/CD
 
-Deployment dipisahkan berdasarkan branch:
+1. Pull request ke `main`/`staging`: lint, test, coverage, dan build.
+2. Push ke `staging`: deploy staging dengan build di server staging.
+3. Push ke `main`: rilis image bertag versi ke GHCR, lalu deploy production
+   dengan image tersebut.
 
-- Push langsung atau merge ke `staging` langsung menjalankan deployment staging.
-- Push langsung atau merge ke `main` menaikkan versi semver otomatis, push image
-  ke GHCR (`ghcr.io/siapt-unand/siapt-web-app:vX.Y.Z`), membuat git tag, lalu
-  deploy production dari image tersebut. Lihat
-  [Rilis production](#rilis-production).
-- Deployment branch utama tidak menjalankan ulang job coverage; gate coverage
-  hanya diperlukan pada PR dan branch pengembangan.
+Compose lokal/staging membangun image dari `Dockerfile` root dengan `--build`;
+rilis `main` membangun Dockerfile yang sama ke GHCR. Jalankan image lewat
+Compose agar konfigurasi MySQL, Caddy, dan volume ikut tersedia.
 
-Pasang satu GitHub Actions runner Linux pada setiap server:
+### Setup runner (sekali per server)
 
-```bash
-# Jalankan perintah ini di server sebagai pengguna yang terdaftar sebagai
-# runner dan memiliki akses Docker.
-./config.sh --url https://github.com/SIAPT-UNAND/siapt-web-app --token <RUNNER_TOKEN>
-```
+1. Siapkan Linux, Docker Engine, dan Docker Compose v2. Buat pengguna khusus
+   runner dan beri akses Docker. Akses Docker setara root.
+2. Di **Settings → Actions → Runners → New self-hosted runner**, pilih Linux,
+   lalu jalankan perintah download/extract GitHub di server.
+3. Konfigurasikan runner staging. Ambil token sementara dari halaman setup
+   GitHub; jangan commit atau simpan token tersebut.
 
-Daftarkan runner staging dengan label `siapt-staging`, `linux`, dan
-`self-hosted`. Daftarkan runner production dengan label `siapt-production`,
-`linux`, dan `self-hosted`.
+   ```bash
+   ./config.sh --url https://github.com/SIAPT-UNAND/siapt-web-app \
+     --token <TOKEN_SEMENTARA> --name siapt-staging-01 \
+     --labels siapt-staging --unattended
+   sudo ./svc.sh install siapt-runner
+   sudo ./svc.sh start
+   ```
+
+4. Ulangi di server production dengan `--name siapt-production-01` dan
+   `--labels siapt-production`.
+5. Pastikan kedua runner berstatus **Idle**. Linux otomatis mendapat label
+   `self-hosted` dan `linux`; pastikan pengguna runner dapat menjalankan
+   `docker compose`.
 
 Buat GitHub Environments `staging` dan `production`. Konfigurasikan variabel
 serta secret pada masing-masing Environment, sehingga password kedua server
@@ -217,24 +223,30 @@ tidak tercampur:
 
 | Environment | Variables | Secrets |
 |---|---|---|
-| `staging` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
-| `production` | `MYSQL_DATABASE`, `MYSQL_USER`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
+| `staging` | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PORT`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
+| `production` | `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PORT`, `APP_PORT`, `WA_NUMBER`, `GEMINI_MODEL` (opsional) | `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`, `GEMINI_API_KEY` (opsional) |
 
-`WA_NUMBER` adalah nomor WhatsApp Pustakawan (kode negara, hanya angka). Jika kosong,
-tombol WhatsApp pada chatbot tidak muncul, sehingga deployment gagal bila variabel ini belum diisi.
+Untuk deployment Docker, isi `MYSQL_PORT` sebagai GitHub Variable atau di
+`.env.deploy`; default-nya `3306`. Compose meneruskan nilainya ke backend
+dengan nama `DB_PORT`, yaitu variabel yang dibaca aplikasi. `DB_PORT` pada
+tabel konfigurasi lokal di atas hanya untuk `backend/app/.env`—jangan buat
+GitHub Variable bernama `DB_PORT`.
 
 Docker Compose menjalankan tiga service:
 
 - `app`: Express API sekaligus aset build frontend.
 - `db`: MySQL yang hanya dapat diakses pada jaringan Compose.
 - `caddy`: reverse proxy lokal yang meneruskan request ke `app`.
-Backend dan database tidak dipublikasikan ke host. Caddy hanya bind ke loopback
-pada port `APP_PORT` (default `8080`). Cloudflare Tunnel, jika dipasang,
-menjadi service atau instalasi terpisah di luar repository dan harus mengarah
-ke `http://127.0.0.1:8080`.
+Backend dan database tidak dipublikasikan ke host. `MYSQL_PORT` mengatur port
+internal MySQL dan tidak membuka port ke host. Caddy hanya bind ke loopback
+pada port `APP_PORT` (default `8080`).
+Cloudflare Tunnel, jika dipasang, harus mengarah ke
+`http://127.0.0.1:<APP_PORT>`.
 
-Salin `.env.deploy.example` menjadi `.env.deploy` di server lalu ubah nilai
-password dan domain. Jalankan lokal untuk memverifikasi Compose:
+Untuk menjalankan Compose secara manual, salin `.env.deploy.example` menjadi
+`.env.deploy` lalu isi nilai server. Pada deployment GitHub Actions, runner
+membuat `.env.deploy` otomatis dari variables dan secrets GitHub Environment.
+Jalankan lokal untuk memverifikasi Compose:
 
 ```bash
 docker compose --env-file .env.deploy up -d --build
@@ -286,6 +298,62 @@ git tag v1.0.0 origin/main
 git push origin v1.0.0
 ```
 
+#### Menjalankan image GHCR
+
+Image GHCR bersifat public; tidak perlu `docker login`. Workflow membangunnya
+dari `Dockerfile` dan memberi tag versi, misalnya `v1.2.3`.
+
+**Compose (menjalankan app, MySQL, dan Caddy):**
+
+1. Di checkout repository, salin `.env.deploy.example` ke `.env.deploy`, isi
+   konfigurasi server, lalu set `SEED_ON_START=false` dan `APP_IMAGE`:
+
+   ```dotenv
+   APP_IMAGE=ghcr.io/siapt-unand/siapt-web-app:v1.2.3
+   ```
+
+2. Jalankan:
+
+   ```bash
+   docker compose -p siapt-web-app --env-file .env.deploy pull app
+   docker compose -p siapt-web-app --env-file .env.deploy up -d --no-build --remove-orphans
+   ```
+
+**Docker CLI (menjalankan app saja; MySQL harus sudah tersedia dan bisa dijangkau):**
+
+1. Siapkan `.env.docker` di server:
+
+   ```dotenv
+   DB_HOST=<host-mysql-yang-bisa-dijangkau-container>
+   DB_PORT=3306
+   DB_NAME=siapt
+   DB_USER=siapt
+   DB_PASSWORD=<password>
+   JWT_SECRET=<rahasia-minimal-32-karakter>
+   ```
+
+2. Pull image public, atau build image lokal dari `Dockerfile`:
+
+   ```bash
+   docker pull ghcr.io/siapt-unand/siapt-web-app:v1.2.3
+   # Alternatif build lokal:
+   docker build -t siapt-unand:local .
+   ```
+
+3. Jalankan (gunakan salah satu nama image):
+
+   ```bash
+   docker run -d --name siapt-app --restart unless-stopped \
+     --env-file .env.docker -e PORT=8080 -e SEED_ON_START=false \
+     -p 127.0.0.1:8080:8080 \
+     -v siapt_upload:/app/backend/app/public/upload \
+     -v siapt_denda:/app/backend/app/public/denda \
+     ghcr.io/siapt-unand/siapt-web-app:v1.2.3
+   ```
+
+   Untuk image lokal, ganti nama image terakhir menjadi `siapt-unand:local`.
+   Cek: `curl --fail http://127.0.0.1:8080/api/health`.
+
 Menyiapkan environment `production` (sekali saja):
 
 1. **Settings** → **Environments** → **New environment** → nama `production`.
@@ -312,6 +380,7 @@ Rollback: buka run rilis lama di tab **Actions** → **Re-run** job
 `Deploy to production server`. Migrasi database tidak ikut di-rollback, jadi
 pastikan skema masih cocok dengan versi lama.
 
+## Kontribusi
 Baca [`CONTRIBUTING.md`](./CONTRIBUTING.md) sebelum membuat perubahan.
 Dokumen tersebut menjelaskan standar branch, Pull Request, Conventional
 Commits, testing, database migration, dan keamanan.
