@@ -230,6 +230,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: production
+      url: https://siapt.pp.ua
     runs-on: [self-hosted, linux, siapt-production]
     permissions:
       contents: read
