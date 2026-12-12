@@ -99,6 +99,7 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
           APP_PORT: ${{ vars.APP_PORT }}
+          MYSQL_PORT: ${{ vars.MYSQL_PORT }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
@@ -111,15 +112,11 @@ jobs:
           fi
           {
             printf 'APP_PORT=%s\n' "${APP_PORT:-8080}"
+            printf 'MYSQL_PORT=%s\n' "${MYSQL_PORT:-3306}"
             printf 'MYSQL_DATABASE=%s\n' "${MYSQL_DATABASE:-siapt}"
             printf 'MYSQL_USER=%s\n' "${MYSQL_USER:-siapt}"
             printf 'MYSQL_PASSWORD=%s\n' "$MYSQL_PASSWORD"
             printf 'MYSQL_ROOT_PASSWORD=%s\n' "$MYSQL_ROOT_PASSWORD"
-            printf 'DB_HOST=db\n'
-            printf 'DB_PORT=3306\n'
-            printf 'DB_NAME=%s\n' "${MYSQL_DATABASE:-siapt}"
-            printf 'DB_USER=%s\n' "${MYSQL_USER:-siapt}"
-            printf 'DB_PASSWORD=%s\n' "$MYSQL_PASSWORD"
             printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
             printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY"
             printf 'GEMINI_MODEL=%s\n' "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
@@ -230,6 +227,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment:
       name: production
+      url: https://siapt.pp.ua
     runs-on: [self-hosted, linux, siapt-production]
     permissions:
       contents: read
@@ -258,6 +256,7 @@ jobs:
           MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
           APP_PORT: ${{ vars.APP_PORT }}
+          MYSQL_PORT: ${{ vars.MYSQL_PORT }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
@@ -272,15 +271,11 @@ jobs:
           {
             printf 'APP_IMAGE=%s\n' "$APP_IMAGE"
             printf 'APP_PORT=%s\n' "${APP_PORT:-8080}"
+            printf 'MYSQL_PORT=%s\n' "${MYSQL_PORT:-3306}"
             printf 'MYSQL_DATABASE=%s\n' "${MYSQL_DATABASE:-siapt}"
             printf 'MYSQL_USER=%s\n' "${MYSQL_USER:-siapt}"
             printf 'MYSQL_PASSWORD=%s\n' "$MYSQL_PASSWORD"
             printf 'MYSQL_ROOT_PASSWORD=%s\n' "$MYSQL_ROOT_PASSWORD"
-            printf 'DB_HOST=db\n'
-            printf 'DB_PORT=3306\n'
-            printf 'DB_NAME=%s\n' "${MYSQL_DATABASE:-siapt}"
-            printf 'DB_USER=%s\n' "${MYSQL_USER:-siapt}"
-            printf 'DB_PASSWORD=%s\n' "$MYSQL_PASSWORD"
             printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
             printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY"
             printf 'GEMINI_MODEL=%s\n' "${GEMINI_MODEL:-gemini-3.5-flash-lite}"
