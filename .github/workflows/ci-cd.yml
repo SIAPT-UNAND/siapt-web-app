@@ -27,6 +27,7 @@ jobs:
     name: Lint, test, coverage, build
     if: >-
       github.event_name == 'pull_request' ||
+      github.ref == 'refs/heads/main' ||
       startsWith(github.ref, 'refs/heads/feat/') ||
       startsWith(github.ref, 'refs/heads/fix/') ||
       startsWith(github.ref, 'refs/heads/chore/') ||
@@ -150,6 +151,7 @@ jobs:
   release:
     name: Release image to GHCR
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write

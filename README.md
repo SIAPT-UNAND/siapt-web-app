@@ -8,6 +8,8 @@
   integrasi data antar sistem.
 </div>
 
+<p align="center"><a href="https://github.com/SIAPT-UNAND/siapt-web-app/actions/workflows/ci-cd.yml?query=branch%3Amain"><img alt="CI main" src="https://img.shields.io/github/actions/workflow/status/SIAPT-UNAND/siapt-web-app/ci-cd.yml?branch=main&amp;label=CI%20main"></a> <a href="https://github.com/SIAPT-UNAND/siapt-web-app/deployments/production"><img alt="Production" src="https://img.shields.io/github/deployments/SIAPT-UNAND/siapt-web-app/production?label=Production"></a> <a href="https://github.com/SIAPT-UNAND/siapt-web-app/tags"><img alt="Main version" src="https://img.shields.io/github/v/tag/SIAPT-UNAND/siapt-web-app?label=Main%20version"></a></p>
+
 ## Struktur Proyek
 
 ```text
@@ -283,11 +285,11 @@ docker compose --env-file .env.deploy exec app npm run seed -w @siapt/backend-ap
 ### Rilis production
 
 Setiap push atau merge ke `main` (normalnya PR `staging` → `main`) menjalankan
-job `release` lalu `deploy-production`:
+CI. Jika lulus, workflow:
 
-1. `release` menghitung versi, build image, push ke GHCR sebagai `:vX.Y.Z`,
+1. Menghitung versi, build image, push ke GHCR sebagai `:vX.Y.Z`,
    `:latest`, dan `:sha-<commit>`, lalu membuat git tag `vX.Y.Z`.
-2. `deploy-production` di runner `siapt-production` menjalankan
+2. Deploy ke runner `siapt-production` dengan
    `docker compose pull app` dan `up -d --no-build` dengan image versi itu.
    Server production tidak build image sendiri.
 
